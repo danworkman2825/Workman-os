@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
+/* Workman OS tokens: WSAi look (Montserrat, black/white, 12px cards, 8px buttons) + one accent, volt. */
+@theme {
+  --color-canvas: var(--wos-canvas);
+  --color-card: var(--wos-card);
+  --color-line: var(--wos-line);
+  --color-ink: var(--wos-ink);
+  --color-muted: var(--wos-muted);
+  --color-soft: var(--wos-soft);
+  --color-ring: var(--wos-ring);
+  --color-inv: var(--wos-inv);
+  --color-oninv: var(--wos-oninv);
+  --color-volt: #d4ff3a;
+  --color-onvolt: #111214;
+  --radius-card: 12px;
+  --radius-btn: 8px;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --wos-canvas: #f2f3f5;
+  --wos-card: #ffffff;
+  --wos-line: #e2e4e8;
+  --wos-ink: #111214;
+  --wos-muted: #5e6066;
+  --wos-soft: #e4e5e9;
+  --wos-ring: #c9cbd0;
+  --wos-inv: #111214;
+  --wos-oninv: #ffffff;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root[data-theme="dark"] {
+  --wos-canvas: #0a0a0a;
+  --wos-card: #141414;
+  --wos-line: #2a2a2a;
+  --wos-ink: #fafafa;
+  --wos-muted: #a8a29e;
+  --wos-soft: #1f1f1f;
+  --wos-ring: #3a3a3a;
+  --wos-inv: #fafafa;
+  --wos-oninv: #111214;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--wos-canvas);
+  color: var(--wos-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Display type: 900 italic caps, tight. */
+.display {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wos-muted);
 }

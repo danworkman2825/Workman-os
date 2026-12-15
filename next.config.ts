@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
+// Every screen is live family data, so pages render per request (no Cache Components).
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
