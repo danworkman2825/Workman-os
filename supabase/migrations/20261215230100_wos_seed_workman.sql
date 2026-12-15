@@ -1,25 +1,25 @@
 -- Seed the Workman family and starting responsibilities (from the summer list, ages updated).
--- PINs are set later by a parent in the app.
+-- Starting PIN is 1234 for everyone with a PIN (Rome taps in). Change them once the PIN screen ships.
 do $$
 declare fam uuid; dan uuid; sensi uuid; leo uuid; rocky uuid; goldie uuid; rome uuid;
 begin
-  insert into families (name) values ('Workman') returning id into fam;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_families (name) values ('Workman') returning id into fam;
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'dad','Dad','D','parent',1) returning id into dan;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'mom','Mom','M','parent',2) returning id into sensi;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'leo','Leo','L','teen',3) returning id into leo;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'rocky','Rocky','R','kid',4) returning id into rocky;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'goldie','Goldie','G','kid',5) returning id into goldie;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'rome','Rome','Ro','little',6) returning id into rome;
-  insert into people (family_id, slug, display_name, initials, role, sort_order) values
+  insert into wos_people (family_id, slug, display_name, initials, role, sort_order) values
     (fam,'kitchen','Kitchen','K','kitchen',99);
 
-  insert into responsibilities (family_id, person_id, title, pillar, part, sort_order) values
+  insert into wos_responsibilities (family_id, person_id, title, pillar, part, sort_order) values
     (fam,rome,'Get dressed + toss pull-up','character','morning',1),
     (fam,rome,'Feed Blue + Darla breakfast','legacy','morning',2),
     (fam,rome,'Brush teeth','vitality','morning',3),
@@ -57,11 +57,14 @@ begin
     (fam,leo,'50 jump squats','vitality','evening',6),
     (fam,leo,'Journal','soul','evening',7);
 
-  insert into responsibilities (family_id, person_id, title, pillar, part, weekday, sort_order) values
+  insert into wos_responsibilities (family_id, person_id, title, pillar, part, weekday, sort_order) values
     (fam,rocky,'Pick up poop in the yard','legacy','weekly',6,20),
     (fam,leo,'Mow the lawn','legacy','weekly',6,20),
     (fam,goldie,'Take garbages out','legacy','weekly',1,20),
     (fam,rocky,'Clean bathroom mirrors, counter + sink','legacy','weekly',6,21),
     (fam,goldie,'Clean toilets','legacy','weekly',6,21),
     (fam,leo,'Clean basement bathroom','legacy','weekly',6,21);
+
+  update wos_people set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf'))
+  where family_id = fam and role in ('parent','teen','kid');
 end $$;

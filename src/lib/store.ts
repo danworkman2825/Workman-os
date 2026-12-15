@@ -71,13 +71,13 @@ const supaStore: Store = {
   async people() {
     const sb = await supabaseServer();
     const { data, error } = await sb
-      .from("people")
+      .from("wos_people")
       .select("id, slug, display_name, initials, role, sort_order")
       .eq("active", true)
       .neq("role", "kitchen")
       .order("sort_order");
     if (error) throw error;
-    const { data: pins } = await sb.rpc("people_with_pin");
+    const { data: pins } = await sb.rpc("wos_people_with_pin");
     const withPin = new Set<string>((pins ?? []).map((p: { id: string }) => p.id));
     return (data ?? []).map((p) => ({
       id: p.id,
@@ -91,7 +91,7 @@ const supaStore: Store = {
   async responsibilities() {
     const sb = await supabaseServer();
     const { data, error } = await sb
-      .from("responsibilities")
+      .from("wos_responsibilities")
       .select("id, person_id, title, pillar, part, weekday, sort_order")
       .eq("active", true)
       .order("sort_order");
@@ -109,7 +109,7 @@ const supaStore: Store = {
   async doneIds() {
     const sb = await supabaseServer();
     const { data, error } = await sb
-      .from("completions")
+      .from("wos_completions")
       .select("responsibility_id, on_date")
       .in("on_date", [todayISO(), weekStartISO()]);
     if (error) throw error;
@@ -117,38 +117,38 @@ const supaStore: Store = {
   },
   async moods(date) {
     const sb = await supabaseServer();
-    const { data } = await sb.from("moods").select("person_id, level").eq("on_date", date);
+    const { data } = await sb.from("wos_moods").select("person_id, level").eq("on_date", date);
     return new Map((data ?? []).map((m) => [m.person_id as string, m.level as Mood]));
   },
   async verifyPin(personId, pin) {
     const sb = await supabaseServer();
-    const { data } = await sb.rpc("verify_pin", { p_person: personId, p_pin: pin });
+    const { data } = await sb.rpc("wos_verify_pin", { p_person: personId, p_pin: pin });
     return data === true;
   },
   async setDone(r, done, doneBy) {
     const sb = await supabaseServer();
     const onDate = completionDate(r);
     if (done) {
-      const { data: fam } = await sb.rpc("my_family_id");
-      const { error } = await sb.from("completions").upsert(
+      const { data: fam } = await sb.rpc("wos_my_family_id");
+      const { error } = await sb.from("wos_completions").upsert(
         { family_id: fam, responsibility_id: r.id, person_id: r.personId, on_date: onDate, done_by: doneBy },
         { onConflict: "responsibility_id,on_date", ignoreDuplicates: true },
       );
       if (error) throw error;
     } else {
-      const { error } = await sb.from("completions").delete().eq("responsibility_id", r.id).eq("on_date", onDate);
+      const { error } = await sb.from("wos_completions").delete().eq("responsibility_id", r.id).eq("on_date", onDate);
       if (error) throw error;
     }
   },
   async setMood(personId, mood) {
     const sb = await supabaseServer();
-    const { error } = await sb.rpc("log_mood", { p_person: personId, p_level: mood });
+    const { error } = await sb.rpc("wos_log_mood", { p_person: personId, p_level: mood });
     if (error) throw error;
   },
   async addResponsibility(input) {
     const sb = await supabaseServer();
-    const { data: fam } = await sb.rpc("my_family_id");
-    const { error } = await sb.from("responsibilities").insert({
+    const { data: fam } = await sb.rpc("wos_my_family_id");
+    const { error } = await sb.from("wos_responsibilities").insert({
       family_id: fam,
       person_id: input.personId,
       title: input.title,
@@ -161,7 +161,7 @@ const supaStore: Store = {
   },
   async removeResponsibility(id) {
     const sb = await supabaseServer();
-    const { error } = await sb.from("responsibilities").update({ active: false }).eq("id", id);
+    const { error } = await sb.from("wos_responsibilities").update({ active: false }).eq("id", id);
     if (error) throw error;
   },
 };
