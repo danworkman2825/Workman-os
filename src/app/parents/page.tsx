@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { addResponsibility, doneForNow, removeResponsibility, setTheme } from "@/app/actions";
+import { EnablePush } from "@/components/enable-push";
 import { Avatar, PillarTag } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -66,6 +67,8 @@ export default async function Parents() {
           </form>
         </div>
       </header>
+
+      {me && <EnablePush />}
 
       <form action={addResponsibility} className="grid gap-2 rounded-card border border-line bg-card p-4 md:grid-cols-[1fr_2fr_1fr_1fr_1fr_auto]">
         <select name="personId" className="rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" aria-label="Who">

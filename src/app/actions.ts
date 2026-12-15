@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { actingAs, canActFor, currentParent, startActingAs, stopActing } from "@/lib/acting";
+import { notify } from "@/lib/push";
+import { hasSupabase, supabaseServer } from "@/lib/supabase";
 import { store } from "@/lib/store";
 import { MOODS, PILLARS, type Mood, type Part, type Pillar } from "@/lib/types";
 
@@ -26,7 +28,32 @@ export async function toggleDone(responsibilityId: string, done: boolean) {
   if (!r) throw new Error("Not found");
   const who = await requireActing(r.personId);
   await store.setDone(r, done, who);
+  if (done && r.part !== "weekly") await tellParentsIfRingClosed(r.personId);
   revalidatePath("/", "layout");
+}
+
+async function tellParentsIfRingClosed(personId: string) {
+  const [people, resp, doneIds] = await Promise.all([store.people(), store.responsibilities(), store.doneIds()]);
+  const daily = resp.filter((x) => x.personId === personId && x.part !== "weekly");
+  if (!daily.length || !daily.every((x) => doneIds.has(x.id))) return;
+  const kid = people.find((p) => p.id === personId);
+  const parents = people.filter((p) => p.role === "parent").map((p) => p.id);
+  if (kid) await notify(parents, { title: `${kid.displayName} closed the ring`, body: "Every job done today. Tell them you noticed.", url: "/" });
+}
+
+export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }) {
+  if (!hasSupabase) return { ok: false as const, reason: "demo" };
+  const me = await store.me();
+  if (!me) return { ok: false as const, reason: "Sign in on your own phone to get notifications." };
+  const sb = await supabaseServer();
+  const { data: fam } = await sb.rpc("wos_my_family_id");
+  const { error } = await sb.from("wos_push_subscriptions").upsert(
+    { family_id: fam, person_id: me.id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth },
+    { onConflict: "endpoint" },
+  );
+  if (error) return { ok: false as const, reason: "Couldn't save this device." };
+  await notify([me.id], { title: "Notifications are on", body: "You'll hear from Workman on this phone.", url: "/" });
+  return { ok: true as const };
 }
 
 export async function logMood(personId: string, mood: Mood) {
