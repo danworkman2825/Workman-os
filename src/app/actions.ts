@@ -3,14 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { actingAs, startActingAs, stopActing } from "@/lib/acting";
+import { actingAs, canActFor, currentParent, startActingAs, stopActing } from "@/lib/acting";
 import { store } from "@/lib/store";
 import { MOODS, PILLARS, type Mood, type Part, type Pillar } from "@/lib/types";
 
 async function requireActing(personId: string) {
-  const who = await actingAs();
-  if (who !== personId) throw new Error("Enter your PIN first.");
-  return who;
+  if (!(await canActFor(personId))) throw new Error("Enter your PIN first.");
+  const me = await store.me();
+  return (await actingAs()) ?? me?.id ?? personId;
 }
 
 export async function enterPin(personId: string, slug: string, pin: string) {
@@ -46,11 +46,9 @@ export async function setTheme(theme: "light" | "dark") {
   revalidatePath("/", "layout");
 }
 
-// Parents' editor. Phase 1: guarded by the parent's PIN session (acting as Dad or Mom).
+// Parents' editor: a parent signed in on their phone, or a parent PIN on the kitchen iPad.
 async function requireParent() {
-  const who = await actingAs();
-  const p = (await store.people()).find((x) => x.id === who);
-  if (!p || p.role !== "parent") throw new Error("Parents only.");
+  if (!(await currentParent())) throw new Error("Parents only.");
 }
 
 export async function addResponsibility(form: FormData) {

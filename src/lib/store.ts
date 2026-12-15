@@ -7,6 +7,8 @@ import type { Mood, Part, Person, Pillar, Responsibility } from "./types";
 /** Everything the screens need. One implementation per backend. */
 export interface Store {
   people(): Promise<Person[]>;
+  /** The person linked to the signed-in account (phones), or null (kitchen / demo). */
+  me(): Promise<Person | null>;
   responsibilities(): Promise<Responsibility[]>;
   /** responsibility ids done for today (daily) or this week (weekly) */
   doneIds(): Promise<Set<string>>;
@@ -30,6 +32,9 @@ const demo = (g.__wosDemo ??= { resp: [...SEED_RESPONSIBILITIES], done: new Map(
 const demoStore: Store = {
   async people() {
     return SEED_PEOPLE;
+  },
+  async me() {
+    return null;
   },
   async responsibilities() {
     return demo.resp;
@@ -87,6 +92,16 @@ const supaStore: Store = {
       role: p.role,
       hasPin: withPin.has(p.id),
     }));
+  },
+  async me() {
+    const sb = await supabaseServer();
+    const {
+      data: { user },
+    } = await sb.auth.getUser();
+    if (!user) return null;
+    const { data } = await sb.from("wos_people").select("id").eq("auth_user_id", user.id).maybeSingle();
+    if (!data) return null;
+    return (await this.people()).find((p) => p.id === data.id) ?? null;
   },
   async responsibilities() {
     const sb = await supabaseServer();

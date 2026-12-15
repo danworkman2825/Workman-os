@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
 import { Avatar, Ring } from "@/components/ui";
-import { actingAs } from "@/lib/acting";
+import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
 import { PART_LABEL, type Part } from "@/lib/types";
 import { MoodTap } from "./mood-tap";
@@ -13,7 +13,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const { slug } = await params;
   const day = await getDay(slug);
   if (!day) notFound();
-  if ((await actingAs()) !== day.person.id) redirect(`/who/${slug}`);
+  if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
   const now = currentPart();
   const groups = ORDER.map((part) => ({ part, items: day.items.filter((i) => i.part === part) })).filter((g) => g.items.length);
   const closed = day.total > 0 && day.done === day.total;

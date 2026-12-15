@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { addResponsibility, doneForNow, removeResponsibility, setTheme } from "@/app/actions";
 import { Avatar, PillarTag } from "@/components/ui";
-import { actingAs } from "@/lib/acting";
+import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
 import { store } from "@/lib/store";
 import { PART_LABEL, PILLAR_LABEL, PILLARS } from "@/lib/types";
@@ -11,8 +11,18 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default async function Parents() {
   const people = await store.people();
-  const who = await actingAs();
-  const parent = people.find((p) => p.id === who && p.role === "parent");
+  const parent = await currentParent();
+
+  const me = await store.me();
+  if (!parent && me) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col gap-6 px-6 pt-[max(28px,env(safe-area-inset-top))]">
+        <Link href="/" className="eyebrow">← Board</Link>
+        <h1 className="display text-[40px]">Parents</h1>
+        <p className="text-base font-medium text-muted">Edit jobs from Workman on your phone, signed in as Dad or Mom.</p>
+      </main>
+    );
+  }
 
   if (!parent) {
     return (

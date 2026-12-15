@@ -39,3 +39,25 @@ export async function actingAs(): Promise<string | null> {
 export async function stopActing() {
   (await cookies()).delete(NAME);
 }
+
+/**
+ * Who may act right now: the kid or parent who entered a PIN on the kitchen iPad,
+ * or the person signed in on their own phone.
+ */
+export async function canActFor(personId: string): Promise<boolean> {
+  const { store } = await import("./store");
+  if ((await actingAs()) === personId) return true;
+  const me = await store.me();
+  return Boolean(me && (me.id === personId || me.role === "parent"));
+}
+
+/** The parent editing: signed in on their phone, or PIN-verified on the kitchen iPad. */
+export async function currentParent() {
+  const { store } = await import("./store");
+  const me = await store.me();
+  if (me?.role === "parent") return me;
+  // The kitchen account can't write jobs (database rules), so a PIN only unlocks editing in demo mode.
+  if (me) return null;
+  const who = await actingAs();
+  return (await store.people()).find((p) => p.id === who && p.role === "parent") ?? null;
+}
