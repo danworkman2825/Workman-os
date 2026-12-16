@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { doneForNow } from "@/app/actions";
 import { Avatar, Card } from "@/components/ui";
 import { brainReady } from "@/lib/agent/brain";
@@ -44,6 +44,9 @@ export default async function ScoutPage() {
   const recent = recentAll.filter((a) => a.personId !== speaker.id && a.status !== "proposed");
   const name = (id: string) => people.find((p) => p.id === id)?.displayName ?? "Someone";
   const back = speaker.role === "parent" ? (onKitchen ? "/" : "/parents") : `/me/${speaker.slug}`;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "workman-os.vercel.app";
+  const mcp = `${host.startsWith("localhost") ? "http" : "https"}://${host}/api/mcp`;
   const ready = brainReady();
 
   return (
@@ -115,6 +118,24 @@ export default async function ScoutPage() {
         ideas={suggestions(speaker)}
         readAloud={speaker.role === "little"}
       />
+
+      {speaker.role === "parent" && !onKitchen && (
+        <details className="group rounded-card border border-line bg-card px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-baseline justify-between">
+            <span className="eyebrow">Run Workman OS from ChatGPT</span>
+            <span className="text-xs font-bold text-muted group-open:hidden">Set up</span>
+          </summary>
+          <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-sm font-medium">
+            <li>On a computer, open <b>chatgpt.com/plugins</b>, tap <b>+</b>, then <b>Add custom MCP server</b>.</li>
+            <li>
+              Name it Workman OS. Server URL: <code className="break-all rounded bg-soft px-1 font-bold">{mcp}</code>
+            </li>
+            <li>Pick <b>OAuth</b> for authentication, accept the warning, create it, and install it.</li>
+            <li>Sign in with your email code. Then ask things like &quot;add Rocky&apos;s game Saturday at 10&quot;.</li>
+          </ol>
+          <p className="mt-2 text-xs font-semibold text-muted">Runs on your own ChatGPT plan. Only Mom and Dad can connect it. The same address works as a custom connector in Claude.</p>
+        </details>
+      )}
 
     </main>
   );

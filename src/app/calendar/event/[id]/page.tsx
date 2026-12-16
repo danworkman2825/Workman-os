@@ -5,6 +5,7 @@ import { EventForm } from "@/components/calendar/event-form";
 import { Who } from "@/components/calendar/who";
 import { Card, InkCard } from "@/components/ui";
 import { calendarEditor } from "@/lib/calendar/access";
+import { colorFor, inkOn } from "@/lib/calendar/colors";
 import { calendar } from "@/lib/calendar/data";
 import { nameFor } from "@/lib/calendar/people";
 import { dayLabel, denverDay, timeLabel } from "@/lib/calendar/time";
@@ -34,7 +35,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ca
         <>
           <h1 className="display text-[34px]">Edit</h1>
           {ev.recurring && <p className="text-sm font-medium text-muted">This repeats. Changes apply to every time it happens{src ? `, in Workman and in ${src.name}` : ""}.</p>}
-          <EventForm values={valuesFor(ev)} people={people.map((p) => ({ id: p.id, name: p.displayName, initials: p.initials }))} calendars={[]} editing />
+          <EventForm values={valuesFor(ev)} people={people.map((p) => ({ id: p.id, name: p.displayName, initials: p.initials, color: colorFor(p.id, people), ink: inkOn(colorFor(p.id, people)) }))} calendars={[]} editing />
         </>
       ) : (
         <>

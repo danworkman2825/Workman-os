@@ -124,9 +124,14 @@ export async function gigStep(gigId: string, personId: string, step: "claim" | "
 export async function payGig(gigId: string) {
   await requireParent();
   const gig = (await family.gigs()).find((g) => g.id === gigId);
+  const { prizes } = await import("@/lib/prizes");
+  const { isDemo } = await import("@/lib/store");
+  const pts = (await prizes.gigPoints()).get(gigId) ?? 0;
   await family.payGig(gigId);
+  if (isDemo && gig?.claimedBy && pts > 0) await prizes.give(gig.claimedBy, pts, gig.title); // the database does this itself
+  const paid = [gig && gig.payCents > 0 ? dollars(gig.payCents) : null, pts ? `${pts} points` : null].filter(Boolean).join(" and ");
   if (gig?.claimedBy)
-    await notify([gig.claimedBy], { title: "Payday", body: `${gig.title}: ${dollars(gig.payCents)} is yours.`, url: "/" });
+    await notify([gig.claimedBy], { title: "Payday", body: `${gig.title}: ${paid} ${pts && gig.payCents ? "are" : "is"} yours.`, url: "/" });
   revalidatePath("/", "layout");
 }
 
@@ -143,8 +148,9 @@ export async function addGig(form: FormData) {
   await requireParent();
   const title = text(form.get("title"));
   const payCents = cents(form.get("pay"));
+  const points = Math.max(0, Math.min(500, Math.round(Number(form.get("points") ?? 0)) || 0));
   const pillar = String(form.get("pillar")) as Pillar;
-  if (!title || payCents <= 0 || !PILLARS.includes(pillar)) return;
+  if (!title || (payCents <= 0 && points <= 0) || !PILLARS.includes(pillar)) return;
   await family.addGig({
     title,
     payCents,
@@ -153,6 +159,11 @@ export async function addGig(form: FormData) {
     goalId: text(form.get("goalId")),
     dueLabel: text(form.get("due")),
   });
+  if (points > 0) {
+    const { prizes } = await import("@/lib/prizes");
+    const made = (await family.gigs()).filter((g) => g.title === title && g.status === "open").at(-1);
+    if (made) await prizes.setGigPoints(made.id, points);
+  }
   revalidatePath("/", "layout");
 }
 

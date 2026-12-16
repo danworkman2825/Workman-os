@@ -14,7 +14,10 @@ export default async function Gigs() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[900px] flex-col gap-4 px-5 pb-10 pt-[max(22px,env(safe-area-inset-top))]">
       <Link href="/" className="eyebrow">← Board</Link>
-      <h1 className="display text-[44px]">Gigs</h1>
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="display text-[44px]">Gigs</h1>
+        <Link href="/prizes" className="mb-1 rounded-btn border border-ink px-3.5 py-2 text-[13px] font-extrabold uppercase">Prize store →</Link>
+      </div>
       <p className="-mt-2 text-sm font-semibold text-muted">Finish your jobs, then tap your card on the board to claim one.</p>
 
       {familyGoal?.targetCents ? (

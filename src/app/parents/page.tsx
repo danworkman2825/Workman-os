@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { addGig, addToGoal, doneForNow, payGig, removeGig, saveGoal, setTheme, setWeeklyNote } from "@/app/actions";
 import { EnablePush } from "@/components/enable-push";
+import { prizes } from "@/lib/prizes";
+import { loadPrizesCard, PrizesCard } from "./prizes-card";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -23,8 +25,11 @@ export default async function Parents() {
     family.balances(),
     family.events(hoursFromNow(-1), hoursFromNow(14 * 24)),
     family.weeklyNote(weekStartISO()),
+    prizes.gigPoints(),
   ]);
-  dataP.catch(() => {}); // the kitchen screens below return early without reading it
+  const prizesP = loadPrizesCard();
+  dataP.catch(() => {});
+  prizesP.catch(() => {}); // the kitchen screens below return early without reading it
   const [people, parent, me] = await Promise.all([store.people(), currentParent(), store.me()]);
 
   if (!parent && me) {
@@ -54,7 +59,7 @@ export default async function Parents() {
     );
   }
 
-  const [days, goals, gigs, balances, events, note] = await dataP;
+  const [days, goals, gigs, balances, events, note, gigPts] = await dataP;
   const kids = people.filter((p) => p.role !== "parent");
   const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
   const familyGoal = goals.find((g) => g.personId === null);
@@ -95,10 +100,10 @@ export default async function Parents() {
           <ul className="mt-2">
             {payday.map((g) => (
               <li key={g.id} className="flex items-center gap-3 border-t border-white/10 py-3 first:border-0">
-                <span className="display w-16 text-[24px]">{dollars(g.payCents)}</span>
+                <span className="display w-16 text-[24px]">{g.payCents ? dollars(g.payCents) : `${gigPts.get(g.id) ?? 0}pt`}</span>
                 <div className="min-w-0 flex-1">
                   <p className="font-extrabold">{g.title}</p>
-                  <p className="text-xs text-[#D6D7D9]">{name(g.claimedBy)} says it&apos;s done{g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}</p>
+                  <p className="text-xs text-[#D6D7D9]">{name(g.claimedBy)} says it&apos;s done{g.payCents && gigPts.get(g.id) ? ` · +${gigPts.get(g.id)} pts` : ""}{g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}</p>
                 </div>
                 <form action={payGig.bind(null, g.id)}>
                   <button className={volt}>Pay</button>
@@ -135,13 +140,14 @@ export default async function Parents() {
         <ul className="mt-1">
           {active.map((g) => (
             <li key={g.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
-              <span className="w-14 font-extrabold">{dollars(g.payCents)}</span>
+              <span className="w-14 font-extrabold">{g.payCents ? dollars(g.payCents) : `${gigPts.get(g.id) ?? 0} pts`}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold">{g.title}</p>
                 <p className="text-xs text-muted">
                   {g.status === "claimed" ? `${name(g.claimedBy)} is on it` : g.forPerson ? `For ${name(g.forPerson)}` : "Open to anyone"}
                   {g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}
                   {g.dueLabel ? ` · ${g.dueLabel}` : ""}
+                  {g.payCents && gigPts.get(g.id) ? ` · +${gigPts.get(g.id)} pts` : ""}
                 </p>
               </div>
               <form action={removeGig.bind(null, g.id)}>
@@ -152,7 +158,8 @@ export default async function Parents() {
         </ul>
         <form action={addGig} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-6">
           <input name="title" required placeholder="New gig" className={`${field} col-span-2 md:col-span-2`} />
-          <input name="pay" required inputMode="decimal" placeholder="$ pay" className={field} />
+          <input name="pay" inputMode="decimal" placeholder="$ pay" className={field} />
+          <input name="points" inputMode="numeric" placeholder="Points" className={field} />
           <select name="forPerson" className={field} aria-label="Who">
             <option value="">Anyone</option>
             {kids.filter((k) => k.role !== "kitchen").map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
@@ -169,6 +176,8 @@ export default async function Parents() {
           <button className={`${volt} col-span-2`}>Add gig</button>
         </form>
       </Card>
+
+      <PrizesCard people={people} data={prizesP} />
 
       {/* Family goal */}
       <Card className="p-4">

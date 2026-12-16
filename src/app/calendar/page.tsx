@@ -5,6 +5,7 @@ import { Who } from "@/components/calendar/who";
 import { Card, InkCard } from "@/components/ui";
 import { calendarEditor } from "@/lib/calendar/access";
 import { calendar } from "@/lib/calendar/data";
+import { colorFor, edgeStyle, inkOn } from "@/lib/calendar/colors";
 import { initialsFor, nameFor } from "@/lib/calendar/people";
 import { addDays, dayLabel, denverDay, denverToDate, nowMs, timeLabel, weekdayOf } from "@/lib/calendar/time";
 import { GRANDPARENTS, type CalEvent, type CalSource } from "@/lib/calendar/types";
@@ -165,7 +166,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         {filterPeople.map((x) => (
           <Link key={x.id} href={href(p, { who: x.id })} title={x.name}
             className={`flex flex-none items-center gap-1.5 rounded-btn py-1.5 pl-1.5 pr-3 text-xs font-bold ${who === x.id ? "bg-inv text-oninv" : "border border-line bg-card"}`}>
-            <span className={`grid h-6 w-6 place-items-center rounded-full text-[10px] font-black italic uppercase ${who === x.id ? "bg-volt text-onvolt" : "bg-soft"}`}>{x.initials}</span>
+            <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-black italic uppercase" style={{ background: colorFor(x.id, people), color: inkOn(colorFor(x.id, people)) }}>{x.initials}</span>
             {x.name}
           </Link>
         ))}
@@ -173,7 +174,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
 
       {view === "agenda" && <Agenda from={from} days={days} today={today} grouped={grouped} people={people} sources={sources} editor={Boolean(editor)} />}
       {view === "week" && <Week from={from} today={today} grouped={grouped} people={people} />}
-      {view === "month" && <Month from={from} month={d.slice(0, 7)} today={today} grouped={grouped} p={p} />}
+      {view === "month" && <Month from={from} month={d.slice(0, 7)} today={today} grouped={grouped} people={people} p={p} />}
 
       {who && <p className="text-xs text-muted">Showing {nameFor(who, people)}&apos;s events plus whole-family ones.</p>}
     </main>
@@ -237,10 +238,17 @@ function Week({ from, today, grouped, people }: { from: string; today: string; g
             <div className="flex flex-col gap-1.5">
               {evs.length === 0 && <span className="text-xs text-muted">Free</span>}
               {evs.map((e) => (
-                <Link key={e.id} href={`/calendar/event/${encodeURIComponent(e.id)}`} className={`rounded-[8px] px-2.5 py-2 transition active:opacity-60 ${e.allDay ? "bg-inv text-oninv" : "bg-soft"}`}>
+                <Link key={e.id} href={`/calendar/event/${encodeURIComponent(e.id)}`} className={`relative overflow-hidden rounded-[8px] py-2 pl-3.5 pr-2.5 transition active:opacity-60 ${e.allDay ? "bg-inv text-oninv" : "bg-soft"}`}>
+                  <i className="absolute inset-y-0 left-0 w-[5px]" style={edgeStyle(e.people, people)} aria-hidden />
                   <span className="block text-[11px] font-extrabold">{e.allDay ? "All day" : timeLabel(e.start)}</span>
                   <span className="line-clamp-2 block text-[13px] font-bold leading-tight">{e.title}</span>
-                  {e.people.length > 0 && <span className={`mt-1 block text-[10px] font-black italic uppercase tracking-wide ${e.allDay ? "text-oninv/70" : "text-muted"}`}>{e.people.map((x) => initialsFor(x, people)).join(" · ")}</span>}
+                  {e.people.length > 0 && (
+                    <span className="mt-1.5 flex flex-wrap gap-1">
+                      {e.people.map((x) => (
+                        <span key={x} className="rounded-[4px] px-1 py-px text-[9px] font-black italic uppercase" style={{ background: colorFor(x, people), color: inkOn(colorFor(x, people)) }}>{initialsFor(x, people)}</span>
+                      ))}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>
@@ -251,7 +259,7 @@ function Week({ from, today, grouped, people }: { from: string; today: string; g
   );
 }
 
-function Month({ from, month, today, grouped, p }: { from: string; month: string; today: string; grouped: Map<string, CalEvent[]>; p: { view: View; d: string; who: string | null } }) {
+function Month({ from, month, today, grouped, people, p }: { from: string; month: string; today: string; grouped: Map<string, CalEvent[]>; people: Person[]; p: { view: View; d: string; who: string | null } }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-card">
       <div className="grid grid-cols-7 border-b border-line">
@@ -267,7 +275,7 @@ function Month({ from, month, today, grouped, p }: { from: string; month: string
               <span className={`grid h-7 w-7 place-items-center rounded-full text-[13px] font-black italic ${day === today ? "bg-volt text-onvolt" : ""}`}>{Number(day.slice(8))}</span>
               <span className="hidden flex-col gap-0.5 md:flex">
                 {evs.slice(0, 3).map((e) => (
-                  <span key={e.id} className={`truncate rounded-[4px] px-1.5 py-0.5 text-[11px] font-bold ${e.allDay ? "bg-inv text-oninv" : "bg-soft"}`}>
+                  <span key={e.id} className={`truncate rounded-[4px] border-l-[4px] px-1.5 py-0.5 text-[11px] font-bold ${e.allDay ? "bg-inv text-oninv" : "bg-soft"}`} style={{ borderLeftColor: e.people.length ? colorFor(e.people[0], people) : "var(--wos-ink)" }}>
                     {!e.allDay && <b className="mr-1 font-extrabold">{timeLabel(e.start)}</b>}{e.title}
                   </span>
                 ))}
@@ -275,7 +283,7 @@ function Month({ from, month, today, grouped, p }: { from: string; month: string
               </span>
               {evs.length > 0 && (
                 <span className="flex gap-0.5 md:hidden" aria-label={`${evs.length} events`}>
-                  {evs.slice(0, 4).map((e) => <i key={e.id} className={`h-1.5 w-1.5 rounded-full ${e.allDay ? "bg-volt ring-1 ring-ink" : "bg-ink"}`} />)}
+                  {evs.slice(0, 4).map((e) => <i key={e.id} className="h-1.5 w-1.5 rounded-full" style={{ background: e.people.length ? colorFor(e.people[0], people) : "var(--wos-ink)" }} />)}
                 </span>
               )}
               {evs.length > 0 && <span className="sr-only">{evs.map((e) => e.title).join(", ")}</span>}

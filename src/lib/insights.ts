@@ -23,6 +23,13 @@ async function history(since: string) {
 export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibility[]>): Promise<PillarWeek> {
   const start = weekStartISO();
   const today = todayISO();
+  // Workouts load in the same round as the jobs; they're matched to people with jobs below.
+  const workoutsP = (async () => {
+    const { gym } = await import("./gym/data");
+    const everyone = (await store.people()).map((p) => p.id);
+    return gym.sessions(everyone.length ? everyone : ["dad", "mom"], start);
+  })();
+  workoutsP.catch(() => {});
   const [resp, done] = await Promise.all([respIn, history(start)]);
   const days: string[] = [];
   for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
@@ -37,6 +44,15 @@ export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibili
         if (done.has(`${r.id}|${d}`)) out[r.pillar].done += 1;
       }
     }
+  }
+  // Finished workouts in the gym app count toward Vitality.
+  try {
+    const people = new Set(resp.map((r) => r.personId));
+    const done = (await workoutsP).filter((x) => x.status === "done" && (people.size === 0 || people.has(x.personId))).length;
+    out.vitality.done += done;
+    out.vitality.due += done;
+  } catch {
+    // gym tables not there yet
   }
   return out;
 }

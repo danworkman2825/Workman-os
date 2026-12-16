@@ -19,12 +19,17 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
   const since = addDays(week, -35);
   // Parents also see the family pulse; its mood history loads in the same round.
   const moodsP = v.role === "parent" ? mvscl.moodHistory(45) : null;
-  const [habits, logs, checkins, goals] = await Promise.all([
+  const { gym } = await import("@/lib/gym/data");
+  const [habits, logs, checkins, goals, sessions] = await Promise.all([
     mvscl.habits(v.id),
     mvscl.habitLogs(v.id, addDays(today, -60)),
     mvscl.checkins(since),
     family.goals(),
+    gym.sessions([v.id], addDays(today, -60)).catch(() => []),
   ]);
+  // A finished workout in the gym app checks off the Vitality habit for that day.
+  const workouts = new Set(sessions.filter((x) => x.status === "done").map((x) => x.onDate));
+  for (const h of habits) if (h.pillar === "vitality") for (const d of workouts) logs.get(h.id)?.add(d);
   const mine = checkins.filter((c) => c.personId === v.id);
   const thisWeek = mine.find((c) => c.weekOf === week);
   const grown = v.role === "parent" || v.role === "teen";

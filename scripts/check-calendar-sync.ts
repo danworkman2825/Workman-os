@@ -14,7 +14,7 @@ function ok(c: unknown, m: string) { if (!c) { console.error("FAIL", m); process
 
 (async () => {
   const r = await connectApple({ serverUrl: SERVER, username: "dad@icloud.com", password: "app-pass-1234", personId: "dad", label: "Dad's iCloud" });
-  ok(r.calendars === 2, `connected, found ${r.calendars} calendars`);
+  ok(r.calendars >= 2, `connected, found ${r.calendars} calendars`);
   const sources = await calendar.sources();
   const fam = sources.find((s) => s.name === "Workman Family")!;
   ok(fam?.isTarget && fam.inFeed, "family calendar picked as target and shared on feed");

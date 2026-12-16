@@ -5,7 +5,9 @@ import { CopyLink, ConnectForm, LinkForm } from "@/components/calendar/settings-
 import { SubmitButton } from "@/components/submit-button";
 import { Card, InkCard } from "@/components/ui";
 import { calendarEditor } from "@/lib/calendar/access";
+import { colorFor, inkOn } from "@/lib/calendar/colors";
 import { calendar } from "@/lib/calendar/data";
+import { personalCalendars } from "@/lib/calendar/routing";
 import { GRANDPARENTS, type CalSource } from "@/lib/calendar/types";
 import { store } from "@/lib/store";
 import type { Person } from "@/lib/types";
@@ -17,7 +19,7 @@ function ago(iso: string | null) {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} hr ago`;
 }
 
-function SourceRow({ s, people }: { s: CalSource; people: Person[] }) {
+function SourceRow({ s, people, ownerName }: { s: CalSource; people: Person[]; ownerName?: string }) {
   const everyone = [...people.map((p) => ({ id: p.id, initials: p.initials, name: p.displayName })), { id: GRANDPARENTS, initials: "GP", name: "Grandparents" }];
   return (
     <form action={saveSourceAction} className="flex flex-col gap-3 border-t border-line py-4 first:border-0">
@@ -28,6 +30,7 @@ function SourceRow({ s, people }: { s: CalSource; people: Person[] }) {
             {s.color && <i className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: s.color }} aria-hidden />}
             {s.name}
             {s.isTarget && <span className="rounded-[6px] bg-volt px-1.5 py-0.5 text-[10px] font-black uppercase italic text-onvolt">New events go here</span>}
+            {ownerName && <span className="rounded-[6px] border border-line px-1.5 py-0.5 text-[10px] font-black uppercase italic">{ownerName}&apos;s events go here</span>}
           </p>
           <p className="text-xs text-muted">{s.kind === "ics" ? "Read-only link" : "Apple Calendar"} · synced {ago(s.lastSyncedAt)}</p>
           {s.lastError && <p className="mt-1 text-xs font-bold">{s.lastError}</p>}
@@ -43,7 +46,7 @@ function SourceRow({ s, people }: { s: CalSource; people: Person[] }) {
             <label key={p.id} className="cursor-pointer">
               <input type="checkbox" name="people" value={p.id} defaultChecked={s.people.includes(p.id)} className="peer sr-only" />
               <span className="flex items-center gap-1.5 rounded-btn border border-line py-1 pl-1 pr-2.5 text-xs font-bold peer-checked:border-ink peer-checked:bg-inv peer-checked:text-oninv peer-focus-visible:ring-2 peer-focus-visible:ring-ink">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-soft text-[10px] font-black italic uppercase text-ink">{p.initials}</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-black italic uppercase" style={{ background: colorFor(p.id, people), color: inkOn(colorFor(p.id, people)) }}>{p.initials}</span>
                 {p.name}
               </span>
             </label>
@@ -80,6 +83,7 @@ export default async function CalendarSettings({ searchParams }: PageProps<"/cal
   const feedWebcal = feedHttps.replace(/^https?:/, "webcal:");
   const sitterUrl = `${proto}://${host}/sitter/${sitter}`;
   const links = sources.filter((s) => s.kind === "ics");
+  const owners = new Map([...personalCalendars(sources, people)].map(([pid, s]) => [s.id, people.find((p) => p.id === pid)?.displayName ?? ""]));
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[760px] flex-col gap-4 px-5 pb-14 pt-[max(22px,env(safe-area-inset-top))]">
@@ -104,7 +108,7 @@ export default async function CalendarSettings({ searchParams }: PageProps<"/cal
                 <form action={refreshCalendarsAction.bind(null, a.id)}><SubmitButton pending="Looking…" className="rounded-btn border border-line px-3 py-2 text-xs font-bold uppercase">Find new calendars</SubmitButton></form>
               </div>
             </div>
-            <div className="mt-2">{mine.map((s) => <SourceRow key={s.id} s={s} people={people} />)}</div>
+            <div className="mt-2">{mine.map((s) => <SourceRow key={s.id} s={s} people={people} ownerName={owners.get(s.id)} />)}</div>
             <form action={removeAccountAction.bind(null, a.id)} className="border-t border-line pt-3">
               <SubmitButton pending="Disconnecting…" className="text-xs font-bold uppercase text-muted">Disconnect this Apple ID</SubmitButton>
             </form>

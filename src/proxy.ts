@@ -7,6 +7,9 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return NextResponse.next();
+  // The ChatGPT / Claude connector signs in with its own token, not this browser's cookies.
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/api/mcp") || path.startsWith("/oauth/") || path.startsWith("/.well-known/")) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
