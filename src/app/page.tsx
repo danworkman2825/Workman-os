@@ -9,6 +9,8 @@ import { isDemo, store } from "@/lib/store";
 import { dollars, PILLAR_LABEL, PILLAR_LETTER, PILLARS } from "@/lib/types";
 import { KitchenTraining } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
+import { KitchenReading, KitchenShelves } from "@/components/reading/cards";
+import { loadReading } from "@/lib/reading";
 
 function greeting() {
   const h = hourNow();
@@ -19,13 +21,14 @@ export default async function KitchenBoard() {
   // Everything in one parallel round: the MVSCL bars start as soon as the jobs list arrives.
   void upNextData().catch(() => {}); // starts the calendar card's queries now; the card reads the same result
   const respP = store.responsibilities();
-  const [days, week, goals, gigs, note, training] = await Promise.all([
+  const [days, week, goals, gigs, note, training, read] = await Promise.all([
     getDays(),
     pillarWeek(respP),
     family.goals(),
     family.gigs(),
     family.weeklyNote(weekStartISO()),
     athletes(),
+    loadReading(),
   ]);
   const trainingRows = days
     .filter((d) => training.has(d.person.id))
@@ -119,12 +122,16 @@ export default async function KitchenBoard() {
             </div>
           </section>
         )}
+
+        <KitchenShelves books={read.books} logs={read.logs} people={days.map((d) => d.person)} />
       </div>
 
       <aside className="flex flex-col gap-3.5">
         <UpNext />
 
         <KitchenTraining rows={trainingRows} />
+
+        <KitchenReading books={read.books} logs={read.logs} trail={read.trail} people={days.map((d) => d.person)} />
 
         <Card className="px-[18px] py-4">
           <div className="flex justify-between">
