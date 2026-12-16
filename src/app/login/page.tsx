@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/ui";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
@@ -21,6 +22,24 @@ async function verifyCode(form: FormData) {
   const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
   if (error) redirect(`/login?sent=1&error=code&email=${encodeURIComponent(email)}`);
   redirect("/");
+}
+
+// Kitchen iPad: a family passcode signs in the shared kitchen account (its password stays on the server).
+async function kitchenSignIn(form: FormData) {
+  "use server";
+  const want = process.env.KITCHEN_PASSCODE ?? "";
+  const got = String(form.get("passcode") ?? "").replace(/\D/g, "");
+  const ok = want.length > 0 && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
+  if (!ok) {
+    await new Promise((r) => setTimeout(r, 1200)); // slow down guessing
+    redirect("/login?error=kitchen");
+  }
+  const sb = await supabaseServer();
+  const { error } = await sb.auth.signInWithPassword({
+    email: process.env.KITCHEN_EMAIL ?? "",
+    password: process.env.KITCHEN_PASSWORD ?? "",
+  });
+  redirect(error ? "/login?error=kitchen" : "/");
 }
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
@@ -48,6 +67,20 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               </p>
             )}
             <button className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt">Email me a code</button>
+          </form>
+          <form action={kitchenSignIn} className="flex flex-col gap-3 border-t border-line pt-6">
+            <p className="eyebrow">Kitchen iPad</p>
+            <input
+              name="passcode"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              required
+              placeholder="Family passcode"
+              className={`${field} text-center text-xl tracking-[0.3em]`}
+            />
+            {error === "kitchen" && <p className="text-sm font-semibold" role="alert">That passcode didn&apos;t work.</p>}
+            <button className="rounded-btn bg-inv py-4 font-black uppercase italic text-oninv">Set up kitchen</button>
           </form>
         </>
       ) : (
