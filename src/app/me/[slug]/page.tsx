@@ -9,6 +9,7 @@ import { store } from "@/lib/store";
 import { dollars, PART_LABEL, PILLAR_LABEL, type Part } from "@/lib/types";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
+import { PointsRow } from "./points-row";
 import { TaskRow } from "./task-row";
 import { TrainingCard } from "@/components/training/training-card";
 import { athleteFor } from "@/lib/training/load";
@@ -131,6 +132,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           </Card>
         ))}
       </div>
+
+      <PointsRow personId={me.id} slug={me.slug} />
 
       <MoodTap personId={me.id} current={day.mood} />
 
