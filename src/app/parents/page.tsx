@@ -2,7 +2,7 @@ import Link from "next/link";
 import { addGig, addToGoal, doneForNow, payGig, removeGig, saveGoal, setTheme, setWeeklyNote } from "@/app/actions";
 import { EnablePush } from "@/components/enable-push";
 import { prizes } from "@/lib/prizes";
-import { PrizesCard } from "./prizes-card";
+import { PinsCard, PrizesCard } from "./prizes-card";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -172,6 +172,7 @@ export default async function Parents() {
       </Card>
 
       <PrizesCard people={people} />
+      <PinsCard people={people} />
 
       {/* Family goal */}
       <Card className="p-4">

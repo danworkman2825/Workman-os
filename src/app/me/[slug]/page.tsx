@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
@@ -136,6 +137,10 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       <PointsRow personId={me.id} slug={me.slug} />
 
       <MoodTap personId={me.id} current={day.mood} />
+
+      {me.hasPin && (
+        <Link href={`/me/${me.slug}/pin`} className="text-center text-[12px] font-bold uppercase tracking-wide text-muted">Change my PIN</Link>
+      )}
 
       <form action={doneForNow} className="mt-1">
         <button className="w-full rounded-btn bg-inv py-4 text-base font-black uppercase italic text-oninv">Done for now</button>

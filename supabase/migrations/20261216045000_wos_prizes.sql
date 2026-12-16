@@ -126,3 +126,16 @@ select f.id, t.title, t.cost from wos_families f
 cross join (values ('Extra bedtime story', 5), ('Pick the family movie', 10), ('Ice cream after dinner', 15),
   ('Pick Saturday breakfast', 15), ('Stay up 30 minutes late', 20), ('Day out with Dad', 50), ('Day out with Mom', 50), ('Friend sleepover', 60)) t(title, cost)
 where not exists (select 1 from wos_prizes);
+
+-- Kids change their own PIN: they must know the current one. Parents can still reset any PIN (wos_set_pin).
+create or replace function wos_change_pin(p_person uuid, p_old text, p_new text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_new !~ '^[0-9]{4}$' then raise exception 'PIN must be 4 digits'; end if;
+  if not wos_verify_pin(p_person, coalesce(p_old, '')) then return false; end if;
+  update wos_people set pin_hash = crypt(p_new, gen_salt('bf'))
+  where id = p_person and family_id = wos_my_family_id();
+  return true;
+end $$;
+revoke all on function wos_change_pin(uuid, text, text) from public, anon;
+grant execute on function wos_change_pin(uuid, text, text) to authenticated;

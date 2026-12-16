@@ -71,3 +71,28 @@ export async function givePoints(form: FormData) {
   if (delta > 0) await notify([personId], { title: `+${delta} points`, body: reason, url: "/" });
   revalidatePath("/", "layout");
 }
+
+// ---------- PINs ----------
+export async function changeMyPin(personId: string, oldPin: string, newPin: string) {
+  if (!(await canActFor(personId))) throw new Error("Enter your PIN first.");
+  if (!/^\d{4}$/.test(newPin)) return { ok: false as const, message: "Pick 4 numbers." };
+  const { hasSupabase, supabaseServer } = await import("@/lib/supabase");
+  if (!hasSupabase) return { ok: true as const }; // demo PINs stay 1234
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("wos_change_pin", { p_person: personId, p_old: oldPin, p_new: newPin });
+  if (error) return { ok: false as const, message: "Couldn't save that. Ask Mom or Dad." };
+  return data ? { ok: true as const } : { ok: false as const, message: "Your old PIN didn't match." };
+}
+
+export async function resetPin(form: FormData) {
+  await requireParent();
+  const personId = String(form.get("personId") ?? "");
+  const pin = String(form.get("pin") ?? "");
+  if (!/^\d{4}$/.test(pin)) return;
+  const { hasSupabase, supabaseServer } = await import("@/lib/supabase");
+  if (!hasSupabase) return;
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("wos_set_pin", { p_person: personId, p_pin: pin });
+  if (error) throw error;
+  revalidatePath("/parents");
+}

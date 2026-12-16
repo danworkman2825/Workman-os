@@ -1,4 +1,4 @@
-import { addPrize, answerPrize, givePoints, removePrize } from "@/app/prize-actions";
+import { addPrize, answerPrize, givePoints, removePrize, resetPin } from "@/app/prize-actions";
 import { Avatar, Card } from "@/components/ui";
 import { prizes } from "@/lib/prizes";
 import type { Person } from "@/lib/types";
@@ -101,6 +101,24 @@ export async function PrizesCard({ people }: { people: Person[] }) {
           Lately: {recent.map((a) => `${name(a.personId)}, ${a.title} (${a.status === "yes" ? "yes" : "not today"})`).join(" · ")}
         </p>
       )}
+    </Card>
+  );
+}
+
+/** Reset a kid's kitchen PIN (they can also change their own from their screen). */
+export function PinsCard({ people }: { people: Person[] }) {
+  const kids = people.filter((p) => p.hasPin && p.role !== "parent");
+  return (
+    <Card className="p-4">
+      <p className="eyebrow">Kitchen PINs</p>
+      <p className="mt-1 text-xs text-muted">Kids can change their own PIN from their screen. Forgot it? Set a new one here.</p>
+      <form action={resetPin} className="mt-2 grid grid-cols-3 gap-2">
+        <select name="personId" required className={field} aria-label="Who">
+          {kids.map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
+        </select>
+        <input name="pin" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="4 digits" className={field} />
+        <button className="rounded-btn bg-inv px-3 py-2.5 text-sm font-extrabold uppercase text-oninv">Set PIN</button>
+      </form>
     </Card>
   );
 }
