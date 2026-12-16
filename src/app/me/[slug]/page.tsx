@@ -10,6 +10,8 @@ import { dollars, PART_LABEL, PILLAR_LABEL, type Part } from "@/lib/types";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
 import { TaskRow } from "./task-row";
+import { TrainingCard } from "@/components/training/training-card";
+import { athleteFor } from "@/lib/training/load";
 
 const ORDER: Part[] = ["morning", "afternoon", "evening", "weekly"];
 
@@ -19,7 +21,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
 
-  const [resp, goals, gigs, balances] = await Promise.all([store.responsibilities(), family.goals(), family.gigs(), family.balances()]);
+  const [resp, goals, gigs, balances, athlete] = await Promise.all([store.responsibilities(), family.goals(), family.gigs(), family.balances(), athleteFor(day.person.id)]);
   const streak = (await streaks(resp)).get(day.person.id) ?? 0;
   const me = day.person;
   const now = currentPart();
@@ -99,6 +101,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           </Card>
         );
       })}
+
+      {athlete && <TrainingCard a={athlete} slug={me.slug} />}
 
       <Card className="px-4 py-3">
         <div className="flex items-baseline justify-between">

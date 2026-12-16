@@ -12,7 +12,7 @@ export const NAV: { href: string; label: string }[] = [
   { href: "/gigs", label: "Gigs" },
   { href: "/mvscl", label: "MVSCL" },
   // { href: "/calendar", label: "Calendar" },   // Apple Calendar thread
-  // { href: "/training", label: "Training" },   // kids' athletic training thread
+  { href: "/training", label: "Train" },
   { href: "/gym", label: "Gym" },
   // { href: "/agent", label: "Ask" },           // family AI agent thread
   { href: "/parents", label: "Parents" },
@@ -33,7 +33,7 @@ export function Nav() {
             <Link
               href={n.href}
               aria-current={active(n.href) ? "page" : undefined}
-              className={`flex h-14 items-center justify-center text-[12px] font-extrabold uppercase tracking-wide md:h-9 md:rounded-btn md:px-3.5 ${
+              className={`flex h-14 items-center justify-center text-[11px] font-extrabold uppercase tracking-wide md:h-9 md:text-[12px] md:rounded-btn md:px-3.5 ${
                 active(n.href) ? "text-ink md:bg-inv md:text-oninv" : "text-muted"
               }`}
             >
