@@ -3,6 +3,7 @@ import { addGig, addToGoal, doneForNow, payGig, removeGig, saveGoal, setTheme, s
 import { EnablePush } from "@/components/enable-push";
 import { prizes } from "@/lib/prizes";
 import { loadPrizesCard, PinsCard, PrizesCard } from "./prizes-card";
+import { HomeworkParents } from "./homework-card";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -113,6 +114,8 @@ export default async function Parents() {
           </ul>
         )}
       </InkCard>
+
+      <HomeworkParents people={people} />
 
       {/* Money */}
       <Card className="p-4">

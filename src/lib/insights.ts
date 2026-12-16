@@ -66,11 +66,21 @@ export async function streaks(respIn: Responsibility[] | Promise<Responsibility[
   const out = new Map<string, number>();
   for (const [pid, list] of byPerson) {
     const full = (d: string) => list.every((r) => done.has(`${r.id}|${d}`));
-    let n = full(today) ? 1 : 0;
+    let n = full(today) && (await homeworkOk(pid, today)) ? 1 : 0;
     for (let d = addDays(today, -1); full(d); d = addDays(d, -1)) n++;
     out.set(pid, n);
   }
   return out;
+}
+
+/** Today's homework, for school-age kids on school days. Earlier days count by their jobs alone. */
+async function homeworkOk(personId: string, today: string) {
+  const { hasHomework, homework, homeworkDone, homeworkReady, isSchoolDay } = await import("./homework");
+  const { store } = await import("./store");
+  const p = (await store.people()).find((x) => x.id === personId);
+  if (!p || !hasHomework(p) || !isSchoolDay() || !(await homeworkReady())) return true;
+  const [items, days] = await Promise.all([homework.items(today), homework.days(today)]);
+  return homeworkDone(personId, items, days, today);
 }
 
 /** Gigs open up once the jobs due so far today are done. */

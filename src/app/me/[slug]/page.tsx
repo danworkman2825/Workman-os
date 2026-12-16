@@ -12,6 +12,9 @@ import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
 import { loadPointsRow, PointsRow } from "./points-row";
 import { TaskRow } from "./task-row";
+import { HomeworkCard } from "./homework-card";
+import { homework } from "@/lib/homework";
+import { todayISO } from "@/lib/dates";
 import { TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 
@@ -37,6 +40,14 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const athlete = athletesAll.get(day.person.id) ?? null;
   const streak = streakMap.get(day.person.id) ?? 0;
   const me = day.person;
+  const hw = day.items.some((i) => i.id.startsWith("hw:"))
+    ? await (async () => {
+        const today = todayISO();
+        const [items, days] = await Promise.all([homework.items(today), homework.days(today)]);
+        const d = days.find((x) => x.personId === me.id && x.onDate === today);
+        return { today, items: items.filter((i) => i.personId === me.id), none: Boolean(d?.noHomework), checkedBy: d?.checkedBy ?? null };
+      })()
+    : null;
   const now = currentPart();
   const groups = ORDER.map((part) => ({ part, items: day.items.filter((i) => i.part === part) })).filter((g) => g.items.length);
   const left = day.total - day.done;
@@ -107,9 +118,13 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
               {part === now && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-onvolt">Now</span>}
             </div>
             <ul>
-              {items.map((i) => (
-                <TaskRow key={i.id} id={i.id} title={i.title} pillar={i.pillar} done={i.done} />
-              ))}
+              {items.map((i) =>
+                i.id.startsWith("hw:") && hw ? (
+                  <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
+                ) : (
+                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={i.pillar} done={i.done} />
+                ),
+              )}
             </ul>
           </Card>
         );
