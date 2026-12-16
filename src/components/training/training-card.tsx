@@ -46,6 +46,20 @@ export function TrainingCard({ a, slug }: { a: Athlete; slug: string }) {
           <i key={s.key} className={`h-[5px] flex-1 rounded-[3px] ${s.done ? "bg-ink" : "bg-ring"}`} />
         ))}
       </div>
+      {a.daily && (
+        <Link href={`/train/${slug}/${a.daily.session.key}`} className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+          <span className={`grid h-7 w-7 flex-none place-items-center rounded-full border-2 ${a.daily.session.done ? "border-ink bg-ink text-oninv" : "border-ink"}`} aria-hidden>
+            {a.daily.session.done && (
+              <svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            )}
+          </span>
+          <span className="min-w-0 flex-1 text-sm font-extrabold">
+            {a.daily.session.title}
+            <span className="font-semibold text-muted"> · {a.daily.streak > 0 ? `${a.daily.streak}-day streak` : `${a.daily.session.minutes} min`}</span>
+          </span>
+          {!a.daily.session.done && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-onvolt">Today</span>}
+        </Link>
+      )}
     </section>
   );
 }
@@ -73,6 +87,43 @@ export function KitchenTraining({ rows }: { rows: { slug: string; name: string; 
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+/** The every-day routine: today's status, a 7-day strip and the streak. */
+export function DailyCard({ a, slug, compact = false }: { a: Athlete; slug: string; compact?: boolean }) {
+  const d = a.daily;
+  if (!d) return null;
+  const done = !!d.session.done;
+  const days = ["S", "M", "T", "W", "T", "F", "S"];
+  return (
+    <section className={`rounded-card border ${done ? "border-line bg-card" : "border-ink bg-card"} p-4`}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <span className="eyebrow">{d.session.title} · every day</span>
+          <p className={`display mt-1 ${compact ? "text-[22px]" : "text-[26px]"}`}>
+            {done ? "Done today" : d.streak > 0 ? `${d.streak}-day streak` : "Start a streak"}
+          </p>
+          <p className="text-[13px] text-muted">
+            {done ? (d.streak > 1 ? `${d.streak} days in a row. Same time tomorrow.` : "Nice. Come back tomorrow.") : `${d.session.minutes} min · ${d.streak > 0 ? "keep it alive today" : d.session.focus}`}
+          </p>
+        </div>
+        <Link
+          href={`/train/${slug}/${d.session.key}`}
+          className={`flex-none rounded-btn px-4 py-3 text-xs font-black uppercase italic ${done ? "border border-line" : "bg-volt text-onvolt"}`}
+        >
+          {done ? "View" : "Go"}
+        </Link>
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1" aria-label="Last 7 days">
+        {d.last7.map((x) => (
+          <div key={x.date} className="flex flex-col items-center gap-1">
+            <i className={`h-[6px] w-full rounded-[3px] ${x.done ? "bg-ink" : "bg-ring"}`} />
+            <span className="text-[10px] font-bold text-muted">{days[new Date(`${x.date}T12:00:00Z`).getUTCDay()]}</span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

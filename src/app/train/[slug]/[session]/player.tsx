@@ -161,6 +161,12 @@ export function Player(props: {
                       <p className={`text-[15px] leading-snug ${on ? "font-semibold text-muted" : "font-extrabold"}`}>{it.name}</p>
                       <p className="mt-0.5 text-sm font-bold">{it.dose}</p>
                       {it.cue && !on && <p className="mt-0.5 text-[13px] text-muted">{it.cue}</p>}
+                      {it.parent && !on && (
+                        <p className="mt-1.5 rounded-[8px] bg-soft px-2.5 py-1.5 text-[13px]">
+                          <b className="text-[10px] font-extrabold uppercase tracking-[0.12em]">Parent&apos;s job </b>
+                          {it.parent}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-none flex-col items-end gap-1.5">
                       <span className="rounded-[6px] border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">{KIND_LABEL[it.kind]}</span>

@@ -14,6 +14,8 @@ export type Item = {
   rest?: number;
   /** Ask for a result when the session ends. */
   test?: string;
+  /** What the helping parent does, for drills that need a feeder or catcher. */
+  parent?: string;
 };
 
 export type Block = { title: string; note?: string; items: Item[] };
@@ -28,6 +30,8 @@ export type Session = {
   blocks: Block[];
   /** What to do instead when it's snowing or there's no space. */
   swap?: string;
+  /** Extra session: shows on the week but never counts against it. */
+  optional?: boolean;
 };
 
 export type Week = {
@@ -42,7 +46,7 @@ export type Week = {
 export type Metric = {
   key: string;
   label: string;
-  unit: "s" | "in" | "reps" | "count";
+  unit: "s" | "in" | "ft" | "reps" | "count";
   /** For a sprint time, lower is better. */
   lowerIsBetter?: boolean;
   how: string;
@@ -71,4 +75,6 @@ export type Program = {
   /** Levels for the little kids' screens: name per week band. */
   levels?: { name: string; fromWeek: number }[];
   weeks: Week[];
+  /** A short routine done every day (e.g. soccer touches). Content by program week. Logged once per day. */
+  daily?: (week: number) => Omit<Session, "key">;
 };

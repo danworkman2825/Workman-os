@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { actingAs, canActFor, currentParent } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
+import { todayISO } from "@/lib/dates";
 import { better, fmt, parseMark, sessionByKey } from "@/lib/training/engine";
 import { athleteFor } from "@/lib/training/load";
 import { programByKey } from "@/lib/training/programs";
@@ -23,8 +24,10 @@ export async function logTraining(input: {
   if (!(await canActFor(input.personId))) return { ok: false, error: "Enter your PIN first." };
   const athlete = await athleteFor(input.personId);
   if (!athlete) return { ok: false, error: "No training plan yet. Ask Mom or Dad." };
-  const hit = sessionByKey(athlete.program, input.sessionKey);
+  const hit = sessionByKey(athlete.program, input.sessionKey, athlete.plan.startedOn);
   if (!hit) return { ok: false, error: "That session isn't in your plan." };
+  const daily = input.sessionKey.match(/-daily-(\d{4}-\d{2}-\d{2})$/)?.[1];
+  if (daily && daily !== todayISO()) return { ok: false, error: "Daily touches log for today only." };
 
   const effort = input.effort && input.effort >= 1 && input.effort <= 10 ? Math.round(input.effort) : null;
   const body = BODIES.includes(input.body as Body) ? (input.body as Body) : null;
