@@ -19,6 +19,8 @@ import { TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { MyReadingCard } from "@/components/reading/cards";
 import { reading } from "@/lib/reading";
+import { NotesStrip } from "@/components/notes";
+import { notes as boardNotes } from "@/lib/notes";
 
 const ORDER: Part[] = ["morning", "afternoon", "evening", "weekly"];
 
@@ -28,7 +30,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const respP = store.responsibilities();
   const pointsP = loadPointsRow();
   pointsP.catch(() => {});
-  const [day, , streakMap, goals, gigs, balances, athletesAll, books, readLogs] = await Promise.all([
+  const [day, , streakMap, goals, gigs, balances, athletesAll, books, readLogs, notesNow, people] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
@@ -38,6 +40,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
     athletes(),
     reading.books(),
     reading.logs("2000-01-01"),
+    boardNotes.active(),
+    store.people(),
   ]);
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
@@ -76,6 +80,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       <p className="-mt-1 text-sm font-semibold text-muted">
         {left === 0 ? "Every job done. You're clear to earn." : clear ? `${left} left today. You're clear to earn now.` : `${left} left. Finish what's due, then gigs open up.`}
       </p>
+
+      <NotesStrip notes={notesNow} people={people} me={me} />
 
       {goal && (
         <InkCard className="flex items-center gap-4 p-[18px]">
