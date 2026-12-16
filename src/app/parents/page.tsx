@@ -239,6 +239,10 @@ export default async function Parents() {
         </form>
       </Card>
 
+      <Link href="/parents/training" className="rounded-card border border-line bg-card p-4 text-sm font-extrabold">
+        Kids&apos; training → <span className="font-medium text-muted">plans, sessions, effort and records</span>
+      </Link>
+
       <Link href="/parents/jobs" className="rounded-card border border-line bg-card p-4 text-sm font-extrabold">
         Jobs and pillars → <span className="font-medium text-muted">{days.reduce((n, d) => n + d.items.length, 0)} jobs across {days.filter((d) => d.items.length).length} kids</span>
       </Link>

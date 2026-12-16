@@ -61,3 +61,12 @@ export async function currentParent() {
   const who = await actingAs();
   return (await store.people()).find((p) => p.id === who && p.role === "parent") ?? null;
 }
+
+/** Whose screen this is: the person signed in on their phone, or the person who entered a PIN on the kitchen iPad. */
+export async function viewer() {
+  const { store } = await import("./store");
+  const me = await store.me();
+  if (me) return me;
+  const who = await actingAs();
+  return (await store.people()).find((p) => p.id === who) ?? null;
+}
