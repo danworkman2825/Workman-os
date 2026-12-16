@@ -11,6 +11,8 @@ import { KitchenTraining } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { KitchenReading, KitchenShelves } from "@/components/reading/cards";
 import { loadReading } from "@/lib/reading";
+import { NotesStrip } from "@/components/notes";
+import { notes as boardNotes } from "@/lib/notes";
 
 function greeting() {
   const h = hourNow();
@@ -21,7 +23,7 @@ export default async function KitchenBoard() {
   // Everything in one parallel round: the MVSCL bars start as soon as the jobs list arrives.
   void upNextData().catch(() => {}); // starts the calendar card's queries now; the card reads the same result
   const respP = store.responsibilities();
-  const [days, week, goals, gigs, note, training, read] = await Promise.all([
+  const [days, week, goals, gigs, note, training, read, notesNow, people] = await Promise.all([
     getDays(),
     pillarWeek(respP),
     family.goals(),
@@ -29,6 +31,8 @@ export default async function KitchenBoard() {
     family.weeklyNote(weekStartISO()),
     athletes(),
     loadReading(),
+    boardNotes.active(),
+    store.people(),
   ]);
   const trainingRows = days
     .filter((d) => training.has(d.person.id))
@@ -53,6 +57,7 @@ export default async function KitchenBoard() {
           </span>
         </header>
         <h1 className="display text-[40px] md:text-[46px]">{greeting()}</h1>
+        <NotesStrip notes={notesNow} people={people} />
 
         {familyGoal && (
           <InkCard className="p-6">

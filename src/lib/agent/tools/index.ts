@@ -1,4 +1,5 @@
 import "server-only";
+import { noteTools } from "./notes";
 import type { AgentRole, AgentTool } from "../registry";
 import { coreTools } from "./core";
 import { featureTools } from "./features";
@@ -10,7 +11,7 @@ import { readingTools } from "./reading";
  * Every tool Jarvis knows. Feature threads (calendar sync, training, gym, MVSCL check-ins) add their
  * own file next to core.ts and spread it in here. Order is fixed so the prompt cache stays warm.
  */
-export const ALL_TOOLS: AgentTool[] = [...coreTools, ...featureTools, ...calendarTools, ...moreTools, ...readingTools];
+export const ALL_TOOLS: AgentTool[] = [...coreTools, ...featureTools, ...calendarTools, ...moreTools, ...readingTools, ...noteTools];
 
 export function toolsFor(role: AgentRole): AgentTool[] {
   return ALL_TOOLS.filter((t) => t.access[role]);

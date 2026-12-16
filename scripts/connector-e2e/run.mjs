@@ -50,6 +50,26 @@ const ev = await rpc("tools/call", { name: "add_event", arguments: { title: "Con
 check("add_event works", /Added "Connector test"/.test(ev.result.content[0].text));
 const cal = await rpc("tools/call", { name: "get_calendar", arguments: { date: "2026-12-20" } });
 check("event shows on calendar", /Connector test/.test(cal.result.content[0].text), cal.result.content[0].text.slice(0, 80));
+// Notes and notifications, for parents' scheduled routines.
+check("note tools listed", ["post_note", "send_notification", "list_notes", "clear_note"].every((n) => names.includes(n)));
+check("list_notes marked read-only", list.result.tools.find((t) => t.name === "list_notes").annotations.readOnlyHint === true);
+const pn = await rpc("tools/call", { name: "post_note", arguments: { for: "Rocky", text: "Soccer at 5:30, cleats by the door", hours: 2 } });
+check("post_note works", /Note for Rocky is on the board/.test(pn.result.content[0].text), pn.result.content[0].text);
+const noteId = /note id ([^\]]+)\]/.exec(pn.result.content[0].text)?.[1];
+const pf = await rpc("tools/call", { name: "post_note", arguments: { for: "everyone", text: "Pizza night, home by 6" } });
+check("family note works", /Note for the family/.test(pf.result.content[0].text));
+const pz = await rpc("tools/call", { name: "post_note", arguments: { for: "Bob", text: "hi" } });
+check("unknown person refused", pz.result.isError === true && /No one named/.test(pz.result.content[0].text));
+const sp = await rpc("tools/call", { name: "send_notification", arguments: { to: ["kids"], title: "Leaving in 10" } });
+check("send_notification works", /Sent "Leaving in 10" to Leo, Rocky, Goldie, Rome/.test(sp.result.content[0].text), sp.result.content[0].text);
+const ln = await rpc("tools/call", { name: "list_notes", arguments: {} });
+check("list_notes shows both", /Soccer at 5:30/.test(ln.result.content[0].text) && /Pizza night/.test(ln.result.content[0].text));
+const board = await fetch(`${B}/`).then((x) => x.text());
+check("notes on the kitchen board", board.includes("Soccer at 5:30") && board.includes("For Rocky") && board.includes("Pizza night"));
+const cn = await rpc("tools/call", { name: "clear_note", arguments: { note_id: noteId } });
+check("clear_note works", /taken down/.test(cn.result.content[0].text));
+const board2 = await fetch(`${B}/`).then((x) => x.text());
+check("cleared note gone from board", !board2.includes("Soccer at 5:30") && board2.includes("Pizza night"));
 const bad = await rpc("tools/call", { name: "pay_gig", arguments: { gig: "nope" } });
 check("bad input comes back as a tool error", bad.result.isError === true);
 
