@@ -23,7 +23,9 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && !request.nextUrl.pathname.startsWith("/login")) {
+  // The sitter page and the calendar feed are opened without signing in (they check their own link token).
+  const open = ["/login", "/sitter/", "/api/calendar/feed/"].some((p) => request.nextUrl.pathname.startsWith(p));
+  if (!user && !open) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;

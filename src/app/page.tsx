@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { UpNext } from "@/components/calendar/up-next";
 import { Avatar, Card, InkCard, Segments, VoltBar } from "@/components/ui";
 import { currentPart, getDays } from "@/lib/board";
-import { hourNow, hoursFromNow, longDate, TZ, weekStartISO } from "@/lib/dates";
+import { hourNow, longDate, TZ, weekStartISO } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { pillarWeek } from "@/lib/insights";
 import { isDemo, store } from "@/lib/store";
@@ -12,17 +13,12 @@ function greeting() {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-function time(iso: string) {
-  return new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso)).replace(" ", " ");
-}
-
 export default async function KitchenBoard() {
-  const [days, resp, goals, gigs, events, note] = await Promise.all([
+  const [days, resp, goals, gigs, note] = await Promise.all([
     getDays(),
     store.responsibilities(),
     family.goals(),
     family.gigs(),
-    family.events(hoursFromNow(-0.5), hoursFromNow(36)),
     family.weeklyNote(weekStartISO()),
   ]);
   const week = await pillarWeek(resp);
@@ -118,24 +114,7 @@ export default async function KitchenBoard() {
       </div>
 
       <aside className="flex flex-col gap-3.5">
-        <Card className="px-[18px] py-4">
-          <p className="eyebrow">Up next</p>
-          {events.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">Nothing on the calendar. Parents add events from their phones.</p>
-          ) : (
-            <ul className="mt-1.5">
-              {events.slice(0, 5).map((e, i) => (
-                <li key={e.id} className={`flex gap-3.5 py-2.5 ${i ? "border-t border-line" : ""}`}>
-                  <span className="w-[68px] flex-none text-sm font-extrabold">{time(e.startsAt)}</span>
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-bold">{e.title}</p>
-                    {e.detail && <p className="text-xs text-muted">{e.detail}</p>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <UpNext />
 
         <Card className="px-[18px] py-4">
           <div className="flex justify-between">

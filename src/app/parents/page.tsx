@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { addEvent, addGig, addToGoal, doneForNow, payGig, removeEvent, removeGig, saveGoal, setTheme, setWeeklyNote } from "@/app/actions";
+import { addGig, addToGoal, doneForNow, payGig, removeGig, saveGoal, setTheme, setWeeklyNote } from "@/app/actions";
 import { EnablePush } from "@/components/enable-push";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
-import { hoursFromNow, todayISO, TZ, weekStartISO } from "@/lib/dates";
+import { hoursFromNow, weekStartISO } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { store } from "@/lib/store";
 import { dollars, PILLAR_LABEL, PILLARS } from "@/lib/types";
@@ -12,10 +12,6 @@ import { cookies } from "next/headers";
 
 const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold min-w-0";
 const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt";
-
-function when(iso: string) {
-  return new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
-}
 
 export default async function Parents() {
   const [people, parent, me] = await Promise.all([store.people(), currentParent(), store.me()]);
@@ -221,28 +217,17 @@ export default async function Parents() {
         </form>
       </Card>
 
-      {/* Calendar */}
-      <Card className="p-4">
-        <p className="eyebrow">Calendar</p>
-        <ul className="mt-1">
-          {events.map((e) => (
-            <li key={e.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
-              <span className="w-24 flex-none text-xs font-extrabold uppercase">{when(e.startsAt)}</span>
-              <span className="min-w-0 flex-1 text-sm"><b>{e.title}</b>{e.detail ? ` · ${e.detail}` : ""}</span>
-              <form action={removeEvent.bind(null, e.id)}>
-                <button className="text-xs font-bold uppercase text-muted">Remove</button>
-              </form>
-            </li>
-          ))}
-        </ul>
-        <form action={addEvent} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-5">
-          <input name="title" required placeholder="Rocky to soccer" className={`${field} col-span-2`} />
-          <input name="detail" placeholder="Dad drives" className={field} />
-          <input name="day" type="date" required defaultValue={todayISO()} className={field} />
-          <input name="time" type="time" required defaultValue="17:30" className={field} />
-          <button className={`${volt} col-span-2 md:col-span-5`}>Add to calendar</button>
-        </form>
-      </Card>
+      {/* Calendar lives on its own screen now, synced with Apple Calendar */}
+      <Link href="/calendar" className="flex items-center justify-between rounded-card border border-line bg-card p-4">
+        <span>
+          <span className="eyebrow block">Calendar</span>
+          <span className="mt-1 block text-sm font-extrabold">
+            {events.length ? `${events.length} event${events.length === 1 ? "" : "s"} in the next two weeks` : "Nothing in the next two weeks"}
+          </span>
+          <span className="block text-xs text-muted">Add, edit and sync with Apple Calendar</span>
+        </span>
+        <span className="display text-[22px]">→</span>
+      </Link>
 
       {/* Come, Follow Me */}
       <Card className="p-4">

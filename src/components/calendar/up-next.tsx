@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { Card } from "@/components/ui";
+import { calendar } from "@/lib/calendar/data";
+import { addDays, dayLabel, denverDay } from "@/lib/calendar/time";
+import { store } from "@/lib/store";
+import { EventRow } from "./event-row";
+import { CalendarPulse } from "./pulse";
+
+/** Kitchen board card: what's happening today and tomorrow, from every synced calendar. */
+export async function UpNext() {
+  const now = new Date();
+  const today = denverDay(now);
+  const [events, people, sources] = await Promise.all([
+    calendar.events(new Date(now.getTime() - 30 * 60000).toISOString(), new Date(now.getTime() + 36 * 3600000).toISOString()),
+    store.people(),
+    calendar.sources().catch(() => []),
+  ]);
+  const live = events.filter((e) => !e.end || Date.parse(e.end) > now.getTime()).slice(0, 6);
+  const dayOf = (e: (typeof live)[number]) => (e.allDay ? (e.start < now.toISOString() ? today : denverDay(e.start)) : denverDay(e.start));
+  return (
+    <Card className="px-[18px] py-4">
+      <CalendarPulse />
+      <div className="flex items-baseline justify-between">
+        <p className="eyebrow">Up next</p>
+        <Link href="/calendar" className="eyebrow">Calendar →</Link>
+      </div>
+      {live.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Nothing on the calendar today or tomorrow.</p>
+      ) : (
+        <div className="mt-1">
+          {live.map((e, i) => {
+            const d = dayOf(e);
+            const prev = i === 0 ? today : dayOf(live[i - 1]);
+            const header = d !== prev ? (d === addDays(today, 1) ? "Tomorrow" : dayLabel(d)) : null;
+            return (
+              <div key={e.id}>
+                {header && <p className="eyebrow mt-3">{header}</p>}
+                <EventRow e={e} people={people} sources={sources} first={i === 0 || Boolean(header)} compact />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
