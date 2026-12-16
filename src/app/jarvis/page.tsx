@@ -122,7 +122,7 @@ export default async function JarvisPage() {
       {speaker.role === "parent" && !onKitchen && (
         <details className="group rounded-card border border-line bg-card px-4 py-3">
           <summary className="flex cursor-pointer list-none items-baseline justify-between">
-            <span className="eyebrow">Run Workman OS from ChatGPT</span>
+            <span className="eyebrow">Connect your own AI (ChatGPT, Claude)</span>
             <span className="text-xs font-bold text-muted group-open:hidden">Set up</span>
           </summary>
           <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-sm font-medium">
@@ -133,7 +133,7 @@ export default async function JarvisPage() {
             <li>Pick <b>OAuth</b> for authentication, accept the warning, create it, and install it.</li>
             <li>Sign in with your email code. Then ask things like &quot;add Rocky&apos;s game Saturday at 10&quot;.</li>
           </ol>
-          <p className="mt-2 text-xs font-semibold text-muted">Runs on your own ChatGPT plan. Only Mom and Dad can connect it. The same address works as a custom connector in Claude.</p>
+          <p className="mt-2 text-xs font-semibold text-muted">Runs on your own plan. Each parent connects separately with their own email code, and it acts as them. Works in ChatGPT, as a custom connector in Claude, or in any agent that speaks MCP. It covers the whole app: jobs, gigs, goals, money, calendar, prizes, homework, training, gym, check-ins and the family pulse.</p>
         </details>
       )}
 

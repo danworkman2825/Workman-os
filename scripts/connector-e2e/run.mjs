@@ -53,6 +53,33 @@ check("event shows on calendar", /Connector test/.test(cal.result.content[0].tex
 const bad = await rpc("tools/call", { name: "pay_gig", arguments: { gig: "nope" } });
 check("bad input comes back as a tool error", bad.result.isError === true);
 
+// The rest of the app
+const call = async (name, args = {}) => (await rpc("tools/call", { name, arguments: args })).result;
+const txt = (r) => r.content[0].text;
+for (const t of ["get_prizes", "give_points", "add_prize", "get_homework", "log_gym_sets", "finish_workout", "get_lift_history", "log_training", "get_checkin_questions", "save_checkin", "get_checkins", "family_pulse", "answer_prize", "check_homework"])
+  check(`tool listed: ${t}`, names.includes(t));
+check("kid-only prize ask hidden from parents", !names.includes("ask_for_prize"));
+let x = await call("get_prizes");
+check("prize store lists prizes and points", /Pick the family movie: 10 pts/.test(txt(x)) && /Rocky: \d+ pts/.test(txt(x)));
+x = await call("give_points", { person: "Rocky", points: 5, reason: "Helped unload groceries" });
+check("give points", /\+5 points for Rocky/.test(txt(x)));
+x = await call("add_prize", { title: "Pick dinner", cost: 25 });
+check("add prize", /Added prize Pick dinner/.test(txt(x)) && /Pick dinner: 25 pts/.test(txt(await call("get_prizes"))));
+x = await call("get_homework");
+check("homework overview", /Leo:|Rocky:|Goldie:/.test(txt(x)), txt(x).slice(0, 60));
+x = await call("log_gym_sets", { exercise: "Back squat", sets: [{ weight: 405, reps: 5 }, { weight: 405, reps: 5 }] });
+check("log gym sets (PR shows)", /Logged 2 set\(s\) of Back squat/.test(txt(x)) && /PR/.test(txt(x)), txt(x));
+x = await call("get_lift_history", { exercise: "back squat" });
+check("lift history", /Best estimated 1RM: \d+ lb/.test(txt(x)) && /405 lb x5/.test(txt(x)), txt(x).slice(0, 120));
+x = await call("finish_workout", { feel: 4, notes: "Felt strong" });
+check("finish workout", /Finished /.test(txt(x)), txt(x));
+x = await call("get_checkin_questions");
+check("check-in questions", /Mind: .+\?/.test(txt(x)));
+x = await call("family_pulse");
+check("family pulse", /Rocky.*last 7 days/.test(txt(x)));
+x = await call("log_gym_sets", { exercise: "Nope", sets: [] });
+check("bad gym input is a tool error", x.isError === true);
+
 // Consent screen
 const q = new URLSearchParams({ response_type: "code", client_id: "https://chatgpt.com/oauth/client.json", redirect_uri: redirect, state: "s1", code_challenge: challenge, code_challenge_method: "S256", scope: "family", resource: `${B}/api/mcp` });
 const browser = await chromium.launch();
