@@ -55,10 +55,7 @@ alter table wos_checkins enable row level security;
 alter table wos_checkin_ratings enable row level security;
 alter table wos_checkin_notes enable row level security;
 
-create or replace function wos_my_person_id() returns uuid
-language sql stable security definer set search_path = public as $$
-  select id from wos_people where auth_user_id = auth.uid() limit 1
-$$;
+-- wos_my_person_id() comes from the gym migration (20261216040000_wos_gym.sql).
 
 -- Habits: you see and manage your own; parents see everyone's.
 create policy habits_read on wos_habits for select to authenticated
@@ -122,11 +119,9 @@ language sql stable security definer set search_path = public as $$
     and on_date >= (now() at time zone 'America/Denver')::date - p_days
 $$;
 
-revoke all on function wos_my_person_id() from public, anon;
 revoke all on function wos_save_checkin(uuid, date, jsonb, jsonb, wos_pillar, text) from public, anon;
 revoke all on function wos_checkin_status(date) from public, anon;
 revoke all on function wos_mood_history(int) from public, anon;
-grant execute on function wos_my_person_id() to authenticated;
 grant execute on function wos_save_checkin(uuid, date, jsonb, jsonb, wos_pillar, text) to authenticated;
 grant execute on function wos_checkin_status(date) to authenticated;
 grant execute on function wos_mood_history(int) to authenticated;
