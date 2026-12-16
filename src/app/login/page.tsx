@@ -2,33 +2,78 @@ import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/ui";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
 
-async function signIn(form: FormData) {
+// Email passcodes: type your email, get a code, type the code. No passwords.
+async function sendCode(form: FormData) {
   "use server";
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!email) redirect("/login");
   const sb = await supabaseServer();
-  const { error } = await sb.auth.signInWithPassword({
-    email: String(form.get("email") ?? "").trim(),
-    password: String(form.get("password") ?? ""),
-  });
-  if (error) redirect("/login?error=1");
+  // Only people already in the family can sign in; no new accounts from this page.
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  redirect(error ? `/login?error=send&email=${encodeURIComponent(email)}` : `/login?sent=1&email=${encodeURIComponent(email)}`);
+}
+
+async function verifyCode(form: FormData) {
+  "use server";
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const token = String(form.get("code") ?? "").replace(/\D/g, "");
+  const sb = await supabaseServer();
+  const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+  if (error) redirect(`/login?sent=1&error=code&email=${encodeURIComponent(email)}`);
   redirect("/");
 }
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
   if (!hasSupabase) redirect("/");
-  const { error } = await searchParams;
+  const q = await searchParams;
+  const email = typeof q.email === "string" ? q.email : "";
+  const sent = q.sent === "1";
+  const error = typeof q.error === "string" ? q.error : null;
+  const field = "rounded-btn border border-line bg-card px-4 py-3.5 font-semibold";
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-[400px] flex-col justify-center gap-6 px-6">
       <Wordmark />
-      <div>
-        <h1 className="display text-[40px]">Sign in</h1>
-        <p className="mt-2 text-sm font-medium text-muted">The kitchen iPad signs in once with the family account and stays signed in.</p>
-      </div>
-      <form action={signIn} className="flex flex-col gap-3">
-        <input name="email" type="email" autoComplete="email" required placeholder="Email" className="rounded-btn border border-line bg-card px-4 py-3.5 font-semibold" />
-        <input name="password" type="password" autoComplete="current-password" required placeholder="Password" className="rounded-btn border border-line bg-card px-4 py-3.5 font-semibold" />
-        {error && <p className="text-sm font-semibold" role="alert">That email and password didn&apos;t match.</p>}
-        <button className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt">Sign in</button>
-      </form>
+      {!sent ? (
+        <>
+          <div>
+            <h1 className="display text-[40px]">Sign in</h1>
+            <p className="mt-2 text-sm font-medium text-muted">Enter your email and we&apos;ll send you a code. No password to remember.</p>
+          </div>
+          <form action={sendCode} className="flex flex-col gap-3">
+            <input name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} placeholder="Email" className={field} />
+            {error === "send" && (
+              <p className="text-sm font-semibold" role="alert">
+                We couldn&apos;t send a code to that email. Check it&apos;s the one your family account uses, or wait a minute and try again.
+              </p>
+            )}
+            <button className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt">Email me a code</button>
+          </form>
+        </>
+      ) : (
+        <>
+          <div>
+            <h1 className="display text-[40px]">Check your email</h1>
+            <p className="mt-2 text-sm font-medium text-muted">
+              We sent a code to <b className="text-ink">{email}</b>. Type it here.
+            </p>
+          </div>
+          <form action={verifyCode} className="flex flex-col gap-3">
+            <input type="hidden" name="email" value={email} />
+            <input
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              placeholder="123456"
+              className={`${field} text-center text-2xl tracking-[0.3em]`}
+            />
+            {error === "code" && <p className="text-sm font-semibold" role="alert">That code didn&apos;t work. Check the newest email and try again.</p>}
+            <button className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt">Sign in</button>
+          </form>
+          <a href={`/login?email=${encodeURIComponent(email)}`} className="eyebrow text-center">Use a different email or resend</a>
+        </>
+      )}
     </main>
   );
 }
