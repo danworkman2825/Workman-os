@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
-import { ScoutButton } from "@/components/scout-button";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
@@ -11,6 +10,8 @@ import { dollars, PART_LABEL, PILLAR_LABEL, type Part } from "@/lib/types";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
 import { TaskRow } from "./task-row";
+import { TrainingCard } from "@/components/training/training-card";
+import { athleteFor } from "@/lib/training/load";
 
 const ORDER: Part[] = ["morning", "afternoon", "evening", "weekly"];
 
@@ -20,7 +21,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
 
-  const [resp, goals, gigs, balances] = await Promise.all([store.responsibilities(), family.goals(), family.gigs(), family.balances()]);
+  const [resp, goals, gigs, balances, athlete] = await Promise.all([store.responsibilities(), family.goals(), family.gigs(), family.balances(), athleteFor(day.person.id)]);
   const streak = (await streaks(resp)).get(day.person.id) ?? 0;
   const me = day.person;
   const now = currentPart();
@@ -40,12 +41,9 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           <Avatar initials={me.initials} size={44} done={left === 0} />
           <h1 className="display text-[32px]">Hey {me.displayName}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          {streak > 0 && (
-            <span className="rounded-full bg-volt px-3 py-1 text-xs font-extrabold text-onvolt">{streak}-day streak</span>
-          )}
-          <ScoutButton label="Scout" />
-        </div>
+        {streak > 0 && (
+          <span className="rounded-full bg-volt px-3 py-1 text-xs font-extrabold text-onvolt">{streak}-day streak</span>
+        )}
       </header>
       <p className="-mt-1 text-sm font-semibold text-muted">
         {left === 0 ? "Every job done. You're clear to earn." : clear ? `${left} left today. You're clear to earn now.` : `${left} left. Finish what's due, then gigs open up.`}
@@ -103,6 +101,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           </Card>
         );
       })}
+
+      {athlete && <TrainingCard a={athlete} slug={me.slug} />}
 
       <Card className="px-4 py-3">
         <div className="flex items-baseline justify-between">

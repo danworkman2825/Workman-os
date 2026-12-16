@@ -6,6 +6,8 @@ import { family } from "@/lib/family";
 import { pillarWeek } from "@/lib/insights";
 import { isDemo, store } from "@/lib/store";
 import { dollars, PILLAR_LABEL, PILLAR_LETTER, PILLARS } from "@/lib/types";
+import { KitchenTraining } from "@/components/training/training-card";
+import { athletes } from "@/lib/training/load";
 
 function greeting() {
   const h = hourNow();
@@ -17,14 +19,18 @@ function time(iso: string) {
 }
 
 export default async function KitchenBoard() {
-  const [days, resp, goals, gigs, events, note] = await Promise.all([
+  const [days, resp, goals, gigs, events, note, training] = await Promise.all([
     getDays(),
     store.responsibilities(),
     family.goals(),
     family.gigs(),
     family.events(hoursFromNow(-0.5), hoursFromNow(36)),
     family.weeklyNote(weekStartISO()),
+    athletes(),
   ]);
+  const trainingRows = days
+    .filter((d) => training.has(d.person.id))
+    .map((d) => ({ slug: d.person.slug, name: d.person.displayName, initials: d.person.initials, a: training.get(d.person.id)! }));
   const week = await pillarWeek(resp);
   const crew = days.filter((d) => d.total > 0);
   const part = currentPart();
@@ -136,6 +142,8 @@ export default async function KitchenBoard() {
             </ul>
           )}
         </Card>
+
+        <KitchenTraining rows={trainingRows} />
 
         <Card className="px-[18px] py-4">
           <div className="flex justify-between">

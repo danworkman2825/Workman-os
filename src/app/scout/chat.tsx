@@ -181,7 +181,7 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
           e.preventDefault();
           send(text);
         }}
-        className="sticky bottom-0 -mx-5 mt-auto flex items-end gap-2 border-t border-line bg-canvas px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3"
+        className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] -mx-5 mt-auto flex items-end gap-2 border-t border-line bg-canvas px-5 pb-3 pt-3 md:bottom-0 md:pb-[max(14px,env(safe-area-inset-bottom))]"
       >
         {!empty && (
           <button

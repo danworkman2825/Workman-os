@@ -3,12 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { actingAs, canActFor, currentParent, startActingAs, stopActing } from "@/lib/acting";
+import { actingAs, canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
 import { store } from "@/lib/store";
 import { family } from "@/lib/family";
-import { weekStartISO } from "@/lib/dates";
+import { todayISO, weekStartISO } from "@/lib/dates";
+import { mvscl, type Checkin, type Rating } from "@/lib/mvscl";
 import { dollars } from "@/lib/types";
 import { MOODS, PILLARS, type Mood, type Part, type Pillar } from "@/lib/types";
 
@@ -22,7 +23,7 @@ export async function enterPin(personId: string, slug: string, pin: string, next
   const ok = await store.verifyPin(personId, pin);
   if (!ok) return { ok: false as const };
   await startActingAs(personId);
-  if (next === "/scout") redirect(next);
+  if (next && next.startsWith("/") && !next.startsWith("//")) redirect(next);
   const person = (await store.people()).find((p) => p.id === personId);
   redirect(person?.role === "parent" ? "/parents" : `/me/${slug}`);
 }
@@ -217,4 +218,77 @@ export async function setWeeklyNote(form: FormData) {
   if (!heading) return;
   await family.setWeeklyNote(weekStartISO(), { heading, body: text(form.get("body")) });
   revalidatePath("/", "layout");
+}
+
+// ---------- MVSCL: daily habits, season goals, weekly check-in ----------
+
+async function requireViewer() {
+  const v = await viewer();
+  if (!v) throw new Error("Enter your PIN first.");
+  return v;
+}
+
+export async function toggleHabit(habitId: string, done: boolean) {
+  const v = await requireViewer();
+  if (!(await mvscl.habits(v.id)).some((h) => h.id === habitId)) throw new Error("Not your habit.");
+  await mvscl.setHabitDone(habitId, todayISO(), done);
+  revalidatePath("/mvscl");
+}
+
+export async function addHabit(form: FormData) {
+  const v = await requireViewer();
+  const title = String(form.get("title") ?? "").trim().slice(0, 80);
+  const pillar = String(form.get("pillar") ?? "") as Pillar;
+  if (!title || !PILLARS.includes(pillar)) return;
+  await mvscl.addHabit({ personId: v.id, pillar, title });
+  revalidatePath("/mvscl");
+}
+
+export async function removeHabit(id: string) {
+  const v = await requireViewer();
+  if (!(await mvscl.habits(v.id)).some((h) => h.id === id)) return;
+  await mvscl.removeHabit(id);
+  revalidatePath("/mvscl");
+}
+
+export async function addSeasonGoal(form: FormData) {
+  const v = await requireViewer();
+  const title = String(form.get("title") ?? "").trim().slice(0, 80);
+  const pillar = String(form.get("pillar") ?? "") as Pillar;
+  if (!title || !PILLARS.includes(pillar)) return;
+  await family.saveGoal({ personId: v.id, title, detail: null, targetCents: null, pillar });
+  revalidatePath("/mvscl");
+}
+
+export async function saveCheckin(input: {
+  ratings: Partial<Record<Pillar, Rating>>;
+  notes: { pillar: Pillar; question: string; answer: string; private: boolean }[];
+  focusPillar: Pillar | null;
+  focusText: string | null;
+}) {
+  const v = await requireViewer();
+  const { canKeepPrivate } = await import("@/lib/mvscl");
+  const ratings = Object.fromEntries(
+    Object.entries(input.ratings).filter(([p, r]) => PILLARS.includes(p as Pillar) && [1, 2, 3].includes(Number(r))),
+  ) as Checkin["ratings"];
+  const notes = input.notes
+    .filter((n) => PILLARS.includes(n.pillar) && n.answer.trim())
+    .map((n) => ({ pillar: n.pillar, question: n.question.slice(0, 200), answer: n.answer.trim().slice(0, 2000), private: canKeepPrivate(v.role) && Boolean(n.private) }));
+  await mvscl.saveCheckin({
+    personId: v.id,
+    weekOf: weekStartISO(),
+    ratings,
+    notes,
+    focusPillar: input.focusPillar && PILLARS.includes(input.focusPillar) ? input.focusPillar : null,
+    focusText: input.focusText?.trim().slice(0, 200) || null,
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function startHabits() {
+  const v = await requireViewer();
+  const { starterHabits } = await import("@/lib/mvscl");
+  if ((await mvscl.habits(v.id)).length) return;
+  for (const h of starterHabits(v.id, v.role)) await mvscl.addHabit(h);
+  revalidatePath("/mvscl");
 }

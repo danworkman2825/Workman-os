@@ -41,7 +41,7 @@ function script(body) {
       if (line) return { tool: { name: "claim_gig", input: { gig_id: line.match(/\[id ([^\]]+)\]/)[1] } } };
     }
     if (r.is_error) return { text: `Hmm, that didn't work: ${out}` };
-    return { text: `All set. ${out.split("\n")[0]}` };
+    return { text: `All set. ${out.split("\n").slice(0, 3).join(" ")}` };
   }
 
   if (ask.includes("what gigs") || ask.includes("claim")) return { tool: { name: "list_gigs", input: {} } };
@@ -50,6 +50,9 @@ function script(body) {
   if (ask.includes("goal")) return { tool: { name: "set_goal", input: { title: "Juggle 75 in a row", pillar: "vitality", target_count: 75, detail: "Practice 10 minutes after school" } } };
   if (ask.includes("hack")) return { tool: { name: "pay_gig", input: { gig_id: "k3" } } };
   if (ask.includes("sad")) return { tool: { name: "tell_parents_now", input: { summary: "Says kids at school were mean and feels really sad" } } };
+  if (ask.includes("training")) return { tool: { name: "get_training", input: {} } };
+  if (ask.includes("workout")) return { tool: { name: "get_workout", input: {} } };
+  if (ask.includes("habit")) return { tool: { name: "get_habits", input: {} } };
   if (ask.includes("today")) return { tool: { name: "get_jobs_today", input: {} } };
   return { text: "Hey! I can check your jobs, gigs, goals and the calendar. What do you need?" };
 }

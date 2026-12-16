@@ -5,14 +5,14 @@ import { enterPin } from "@/app/actions";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
 
-export function PinPad({ personId, slug, hasPin, nextPath }: { personId: string; slug: string; hasPin: boolean; nextPath?: string }) {
+export function PinPad({ personId, slug, hasPin, next }: { personId: string; slug: string; hasPin: boolean; next?: string }) {
   const [pin, setPin] = useState("");
   const [wrong, setWrong] = useState(false);
   const [pending, start] = useTransition();
 
   function submit(value: string) {
     start(async () => {
-      const res = await enterPin(personId, slug, value, nextPath);
+      const res = await enterPin(personId, slug, value, next);
       if (res && !res.ok) {
         setWrong(true);
         setPin("");
