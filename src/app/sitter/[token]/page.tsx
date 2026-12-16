@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, InkCard } from "@/components/ui";
+import { colorFor, inkOn } from "@/lib/calendar/colors";
 import { calendar } from "@/lib/calendar/data";
 import { expandLocal } from "@/lib/calendar/ics";
 import { addDays, dayLabel, denverDay, nowMs, timeLabel } from "@/lib/calendar/time";
@@ -28,6 +29,7 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
     return end > from.getTime() && Date.parse(r.starts_at) < to.getTime() ? [{ ...r, key: r.id + r.recurrence_id }] : [];
   }).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 
+  const slugged = info.people.map((p) => ({ id: p.id, slug: p.name.toLowerCase() }));
   const kids = info.people.filter((p) => p.role !== "parent" && p.role !== "guest");
   const wd = weekdayIndex();
   const evening = hourNow() >= 12;
@@ -78,7 +80,7 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
           return (
             <Card key={k.id} className="px-[18px] py-4">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-inv text-[15px] font-black italic uppercase text-oninv">{k.initials}</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full text-[15px] font-black italic uppercase" style={{ background: colorFor(k.id, slugged), color: inkOn(colorFor(k.id, slugged)) }}>{k.initials}</span>
                 <p className="display text-[22px]">{k.name}</p>
               </div>
               {groups.map((g) => (

@@ -5,7 +5,7 @@ import { saveEvent, type FormState } from "@/app/calendar/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { REPEAT_LABEL, GRANDPARENTS, type Repeat } from "@/lib/calendar/types";
 
-export type FormPerson = { id: string; name: string; initials: string };
+export type FormPerson = { id: string; name: string; initials: string; color: string; ink: string };
 export type FormValues = {
   id?: string;
   title: string; notes: string; location: string;
@@ -18,17 +18,19 @@ export type FormValues = {
 const field = "w-full min-w-0 rounded-btn border border-line bg-canvas px-3 py-3 text-[15px] font-semibold";
 const label = "eyebrow mb-1.5 block";
 
-export function EventForm({ values, people, calendars, editing }: {
+export function EventForm({ values, people, calendars, editing, personal = {} }: {
   values: FormValues;
   people: FormPerson[];
   calendars: { id: string; name: string; isTarget: boolean }[];
   editing: boolean;
+  /** person id → their own Apple calendar's name */
+  personal?: Record<string, string>;
 }) {
   const [state, action] = useActionState<FormState, FormData>(saveEvent, { error: null });
   const [allDay, setAllDay] = useState(values.allDay);
   const [who, setWho] = useState<string[]>(values.people);
   const toggle = (id: string) => setWho((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
-  const everyone = [...people, { id: GRANDPARENTS, name: "Grandparents", initials: "GP" }];
+  const everyone = [...people, { id: GRANDPARENTS, name: "Grandparents", initials: "GP", color: "#7C3AED", ink: "#FFFFFF" }];
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -46,7 +48,7 @@ export function EventForm({ values, people, calendars, editing }: {
             return (
               <button key={p.id} type="button" onClick={() => toggle(p.id)} aria-pressed={on}
                 className={`flex items-center gap-2 rounded-btn border py-2 pl-2 pr-3 text-sm font-bold transition ${on ? "border-ink bg-inv text-oninv" : "border-line bg-card"}`}>
-                <span className={`grid h-7 w-7 place-items-center rounded-full text-[11px] font-black italic uppercase ${on ? "bg-volt text-onvolt" : "bg-soft"}`}>{p.initials}</span>
+                <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-black italic uppercase" style={{ background: p.color, color: p.ink }}>{p.initials}</span>
                 {p.name}
               </button>
             );
@@ -100,10 +102,16 @@ export function EventForm({ values, people, calendars, editing }: {
         {!editing && (
           <div>
             <label className={label} htmlFor="calendar">Save to</label>
-            <select id="calendar" name="calendar" defaultValue={calendars.find((c) => c.isTarget)?.id ?? "workman"} className={field}>
+            <select id="calendar" name="calendar" defaultValue={Object.keys(personal).length ? "auto" : calendars.find((c) => c.isTarget)?.id ?? "workman"} className={field}>
+              {Object.keys(personal).length > 0 && <option value="auto">Automatic: by who it&apos;s for</option>}
               {calendars.map((c) => <option key={c.id} value={c.id}>{c.name} (Apple)</option>)}
               <option value="workman">Workman only</option>
             </select>
+            {Object.keys(personal).length > 0 && (
+              <p className="mt-1.5 text-xs text-muted">
+                Automatic goes to {who.length === 1 && personal[who[0]] ? `${personal[who[0]]}, so it shows in that color on every iPhone` : calendars.find((c) => c.isTarget)?.name ?? "Workman only"}.
+              </p>
+            )}
           </div>
         )}
       </div>

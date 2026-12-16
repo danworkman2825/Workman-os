@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CalEvent, CalSource } from "@/lib/calendar/types";
+import { edgeStyle } from "@/lib/calendar/colors";
 import { nowMs, timeLabel } from "@/lib/calendar/time";
 import type { Person } from "@/lib/types";
 import { Who } from "./who";
@@ -17,9 +18,10 @@ export function EventRow({ e, people, sources, first = false, compact = false, n
   return (
     <Link
       href={`/calendar/event/${encodeURIComponent(e.id)}`}
-      className={`flex items-center gap-3.5 py-3 transition active:opacity-60 ${first ? "" : "border-t border-line"} ${past ? "opacity-50" : ""}`}
+      className={`flex items-center gap-3 py-3 transition active:opacity-60 ${first ? "" : "border-t border-line"} ${past ? "opacity-50" : ""}`}
     >
-      <span className={`flex-none text-sm font-extrabold ${compact ? "w-[52px]" : "w-[64px]"}`}>
+      <i className="w-1 flex-none self-stretch rounded-full" style={edgeStyle(e.people, people)} aria-hidden />
+      <span className={`flex-none text-sm font-extrabold ${compact ? "w-[48px]" : "w-[60px]"}`}>
         {whenLabel(e)}
         {!e.allDay && e.end && !compact && <span className="block text-[11px] font-semibold text-muted">{timeLabel(e.end)}</span>}
       </span>
