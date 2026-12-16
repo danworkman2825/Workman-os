@@ -6,8 +6,8 @@ import type { Person } from "@/lib/types";
 import { FinishRewardPick, RewardDone, ShelveButtons, TrailEditor } from "./reading-parts";
 
 /** Parents: books to shelve (with the kid's tell-back), rewards owed, Read to Me for Rome, and the trail. */
-export async function ReadingParents({ people, parent }: { people: Person[]; parent: Person }) {
-  const { books, logs, trail, finishReward } = await loadReading();
+export async function ReadingParents({ people, parent, data }: { people: Person[]; parent: Person; data?: ReturnType<typeof loadReading> }) {
+  const { books, logs, trail, finishReward } = await (data ?? loadReading());
   const name = (id: string) => people.find((p) => p.id === id)?.displayName ?? "Someone";
   const toShelve = books.filter((b) => b.status === "finished");
   const owed = books.filter((b) => b.status === "shelved" && ((finishReward !== "points" && !b.rewardDoneAt) || (b.hasMovie && !b.movieDoneAt)));

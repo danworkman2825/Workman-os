@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { supabaseFetch } from "./supabase-fetch";
 
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -21,7 +22,7 @@ export function withBearer<T>(jwt: string, fn: () => Promise<T>): Promise<T> {
 export function supabaseDetached(jwt?: string) {
   const sb = createClient(SUPABASE_URL!, SUPABASE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: jwt ? { headers: { Authorization: `Bearer ${jwt}` } } : undefined,
+    global: jwt ? { headers: { Authorization: `Bearer ${jwt}` }, fetch: supabaseFetch } : { fetch: supabaseFetch },
   });
   if (jwt) {
     const getUser = sb.auth.getUser.bind(sb.auth);
@@ -32,6 +33,7 @@ export function supabaseDetached(jwt?: string) {
 
 function cookieClient(store: Awaited<ReturnType<typeof cookies>>) {
   return createServerClient(SUPABASE_URL!, SUPABASE_KEY!, {
+    global: { fetch: supabaseFetch },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
