@@ -14,7 +14,7 @@ export const NAV: { href: string; label: string }[] = [
   { href: "/calendar", label: "Calendar" },
   { href: "/training", label: "Train" },
   { href: "/gym", label: "Gym" },
-  // { href: "/agent", label: "Ask" },           // family AI agent thread
+  { href: "/scout", label: "Scout" },
   { href: "/parents", label: "Parents" },
 ];
 
