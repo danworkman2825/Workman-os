@@ -34,7 +34,6 @@ export default async function KitchenBoard() {
           <p className="display mt-2 text-[34px] md:text-[42px]">
             {familyDone} of {familyTotal} done
           </p>
-          <p className="mt-2 text-sm font-medium opacity-80">Kind leadership. Not rage.</p>
         </div>
         <div className="text-right">
           <p className="display text-[54px] leading-none">{familyTotal ? Math.round((familyDone / familyTotal) * 100) : 0}%</p>

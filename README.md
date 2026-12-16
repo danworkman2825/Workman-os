@@ -1,7 +1,7 @@
 # Workman OS
 
 The Workman family's app: responsibilities by MVSCL pillar (Mind, Vitality, Soul, Character, Legacy),
-gigs, goals, check-ins and the family calendar. Kind leadership. Not rage.
+gigs, goals, check-ins and the family calendar.
 
 Stack: Next.js 16 (App Router), React 19, Tailwind 4, Supabase (Postgres + auth + RLS), Vercel.
 Installed as a home-screen web app on the kitchen iPad and phones; Capacitor wrap later.

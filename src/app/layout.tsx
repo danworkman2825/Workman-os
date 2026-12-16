@@ -12,7 +12,7 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   title: "Workman OS",
-  description: "Kind leadership. Not rage.",
+  description: "The Workman family app.",
   appleWebApp: { capable: true, title: "Workman", statusBarStyle: "default" },
 };
 
