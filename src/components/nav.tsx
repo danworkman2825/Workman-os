@@ -27,9 +27,9 @@ export function Nav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:mx-auto md:mt-2 md:max-w-[1240px] md:border-0 md:bg-transparent md:px-8 md:pb-0"
     >
-      <ul className="flex md:justify-start md:gap-2">
+      <ul className="flex overflow-x-auto [scrollbar-width:none] md:justify-start md:gap-2">
         {NAV.map((n) => (
-          <li key={n.href} className="flex-1 md:flex-none">
+          <li key={n.href} className="min-w-[62px] flex-1 md:min-w-0 md:flex-none">
             <Link
               href={n.href}
               aria-current={active(n.href) ? "page" : undefined}
