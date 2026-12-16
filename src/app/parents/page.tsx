@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { addEvent, addGig, addToGoal, doneForNow, payGig, removeEvent, removeGig, saveGoal, setTheme, setWeeklyNote } from "@/app/actions";
 import { EnablePush } from "@/components/enable-push";
+import { ScoutButton } from "@/components/scout-button";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -70,6 +71,7 @@ export default async function Parents() {
           <h1 className="display mt-2 text-[36px]">Hey {parent.displayName}</h1>
         </div>
         <div className="flex gap-2">
+          <ScoutButton label="Scout" />
           <form action={setTheme.bind(null, dark ? "light" : "dark")}>
             <button className="rounded-btn border border-line bg-card px-3 py-2 text-xs font-bold uppercase tracking-wide">{dark ? "Light" : "Dark"}</button>
           </form>

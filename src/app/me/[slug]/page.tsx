@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
+import { ScoutButton } from "@/components/scout-button";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
@@ -39,9 +40,12 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           <Avatar initials={me.initials} size={44} done={left === 0} />
           <h1 className="display text-[32px]">Hey {me.displayName}</h1>
         </div>
-        {streak > 0 && (
-          <span className="rounded-full bg-volt px-3 py-1 text-xs font-extrabold text-onvolt">{streak}-day streak</span>
-        )}
+        <div className="flex items-center gap-2">
+          {streak > 0 && (
+            <span className="rounded-full bg-volt px-3 py-1 text-xs font-extrabold text-onvolt">{streak}-day streak</span>
+          )}
+          <ScoutButton label="Scout" />
+        </div>
       </header>
       <p className="-mt-1 text-sm font-semibold text-muted">
         {left === 0 ? "Every job done. You're clear to earn." : clear ? `${left} left today. You're clear to earn now.` : `${left} left. Finish what's due, then gigs open up.`}

@@ -18,10 +18,11 @@ async function requireActing(personId: string) {
   return (await actingAs()) ?? me?.id ?? personId;
 }
 
-export async function enterPin(personId: string, slug: string, pin: string) {
+export async function enterPin(personId: string, slug: string, pin: string, next?: string) {
   const ok = await store.verifyPin(personId, pin);
   if (!ok) return { ok: false as const };
   await startActingAs(personId);
+  if (next === "/scout") redirect(next);
   const person = (await store.people()).find((p) => p.id === personId);
   redirect(person?.role === "parent" ? "/parents" : `/me/${slug}`);
 }
