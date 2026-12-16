@@ -77,17 +77,18 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   } else { from = d; days = 14; }
   const to = addDays(from, days);
 
-  const [people, editor, sources, all] = await Promise.all([
+  const startMs = nowMs();
+  const [people, editor, sources, all, soon] = await Promise.all([
     store.people(),
     calendarEditor(),
     calendar.sources().catch(() => [] as CalSource[]),
     calendar.events(denverToDate(from).toISOString(), denverToDate(to).toISOString()),
+    calendar.events(new Date(startMs - 3600000).toISOString(), new Date(startMs + 14 * 86400000).toISOString()),
   ]);
   const events = who ? all.filter((e) => e.people.length === 0 || e.people.includes(who)) : all;
   const grouped = byDay(events);
   const nowIso = new Date().toISOString();
-  const now = nowMs();
-  const upcoming = (await calendar.events(new Date(now - 3600000).toISOString(), new Date(now + 14 * 86400000).toISOString()))
+  const upcoming = soon
     .filter((e) => !e.allDay && (!e.end || e.end > nowIso) && (!who || e.people.length === 0 || e.people.includes(who)));
   const next = upcoming[0];
   const synced = syncedLabel(sources);

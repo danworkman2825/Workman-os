@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { KeepWarm } from "@/components/keep-warm";
 import { NavPlaceholder } from "@/components/nav";
 import { NavForViewer } from "@/components/nav-server";
 import "./globals.css";
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" data-theme={theme} className={`${montserrat.variable} h-full antialiased`}>
       <body className="min-h-full pb-[calc(56px+env(safe-area-inset-bottom))] font-sans">
         {children}
+        <KeepWarm />
         <Suspense fallback={<NavPlaceholder />}>
           <NavForViewer />
         </Suspense>

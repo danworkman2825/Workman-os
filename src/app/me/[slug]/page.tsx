@@ -28,6 +28,10 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const respP = store.responsibilities();
   const pointsP = loadPointsRow();
   pointsP.catch(() => {});
+  // Homework loads in the same round; it's only used when the day has a homework job.
+  const hwToday = todayISO();
+  const hwP = Promise.all([homework.items(hwToday), homework.days(hwToday)]);
+  hwP.catch(() => {});
   const [day, , streakMap, goals, gigs, balances, athletesAll, books, readLogs] = await Promise.all([
     getDay(slug),
     respP,
@@ -46,8 +50,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const me = day.person;
   const hw = day.items.some((i) => i.id.startsWith("hw:"))
     ? await (async () => {
-        const today = todayISO();
-        const [items, days] = await Promise.all([homework.items(today), homework.days(today)]);
+        const today = hwToday;
+        const [items, days] = await hwP;
         const d = days.find((x) => x.personId === me.id && x.onDate === today);
         return { today, items: items.filter((i) => i.personId === me.id), none: Boolean(d?.noHomework), checkedBy: d?.checkedBy ?? null };
       })()

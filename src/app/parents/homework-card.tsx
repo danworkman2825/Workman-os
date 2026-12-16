@@ -5,10 +5,16 @@ import { hasHomework, homework, homeworkDone, homeworkReady, isSchoolDay } from 
 import type { Person } from "@/lib/types";
 
 /** Parents' phone: each school-age kid's homework today, and a "Checked it" tap. */
-export async function HomeworkParents({ people }: { people: Person[] }) {
-  if (!(await homeworkReady())) return null;
+/** The card's data. The page starts it early so it loads alongside everything else. */
+export async function loadHomeworkParents() {
   const today = todayISO();
-  const [items, days] = await Promise.all([homework.items(today), homework.days(today)]);
+  const [ready, items, days] = await Promise.all([homeworkReady(), homework.items(today), homework.days(today)]);
+  return { ready, today, items, days };
+}
+
+export async function HomeworkParents({ people, data }: { people: Person[]; data?: ReturnType<typeof loadHomeworkParents> }) {
+  const { ready, today, items, days } = await (data ?? loadHomeworkParents());
+  if (!ready) return null;
   const kids = people.filter(hasHomework);
   const school = isSchoolDay();
   const parentName = (id: string | null) => people.find((p) => p.id === id)?.displayName;

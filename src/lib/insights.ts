@@ -26,8 +26,7 @@ export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibili
   // Workouts load in the same round as the jobs; they're matched to people with jobs below.
   const workoutsP = (async () => {
     const { gym } = await import("./gym/data");
-    const everyone = (await store.people()).map((p) => p.id);
-    return gym.sessions(everyone.length ? everyone : ["dad", "mom"], start);
+    return gym.sessions(null, start);
   })();
   workoutsP.catch(() => {});
   const [resp, done] = await Promise.all([respIn, history(start)]);

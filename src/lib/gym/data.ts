@@ -11,7 +11,8 @@ export type NewSet = { exerciseKey: string; exOrder: number; setNo: number; weig
 export interface GymData {
   profile(personId: string, sexHint: "m" | "f"): Promise<Profile & { saved: boolean }>;
   saveProfile(p: Profile): Promise<void>;
-  sessions(personIds: string[], fromISO: string): Promise<GymSession[]>;
+  /** personIds null = the whole family (row security limits it to the signer's family). */
+  sessions(personIds: string[] | null, fromISO: string): Promise<GymSession[]>;
   session(id: string): Promise<{ session: GymSession; sets: SetRow[] } | null>;
   start(s: Omit<GymSession, "id" | "status" | "startedAt" | "finishedAt" | "feel" | "notes">): Promise<string>;
   setItems(id: string, items: SessionItem[]): Promise<void>;
@@ -83,7 +84,7 @@ const demoData: GymData = {
   },
   async saveProfile(p) { demo.profiles.set(p.personId, p); },
   async sessions(ids, from) {
-    return demo.sessions.filter((s) => ids.includes(s.personId) && s.onDate >= from).sort((a, b) => b.onDate.localeCompare(a.onDate) || b.startedAt.localeCompare(a.startedAt));
+    return demo.sessions.filter((s) => (!ids || ids.includes(s.personId)) && s.onDate >= from).sort((a, b) => b.onDate.localeCompare(a.onDate) || b.startedAt.localeCompare(a.startedAt));
   },
   async session(id) {
     const s = demo.sessions.find((x) => x.id === id);
@@ -150,7 +151,9 @@ const supaData: GymData = {
   },
   async sessions(ids, from) {
     const sb = await supabaseServer();
-    const rows = check(await sb.from("wos_gym_sessions").select("*").in("person_id", ids).gte("on_date", from).order("on_date", { ascending: false }).order("started_at", { ascending: false })) ?? [];
+    let q = sb.from("wos_gym_sessions").select("*");
+    if (ids) q = q.in("person_id", ids);
+    const rows = check(await q.gte("on_date", from).order("on_date", { ascending: false }).order("started_at", { ascending: false })) ?? [];
     return rows.map(toSession);
   },
   async session(id) {

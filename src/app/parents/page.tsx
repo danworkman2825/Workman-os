@@ -3,8 +3,9 @@ import { addGig, addToGoal, doneForNow, payGig, removeGig, saveGoal, setTheme, s
 import { EnablePush } from "@/components/enable-push";
 import { prizes } from "@/lib/prizes";
 import { loadPrizesCard, PinsCard, PrizesCard } from "./prizes-card";
-import { HomeworkParents } from "./homework-card";
+import { HomeworkParents, loadHomeworkParents } from "./homework-card";
 import { ReadingParents } from "./reading-card";
+import { loadReading } from "@/lib/reading";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -30,6 +31,10 @@ export default async function Parents() {
     prizes.gigPoints(),
   ]);
   const prizesP = loadPrizesCard();
+  const homeworkP = loadHomeworkParents();
+  const readingP = loadReading();
+  homeworkP.catch(() => {});
+  readingP.catch(() => {});
   dataP.catch(() => {});
   prizesP.catch(() => {}); // the kitchen screens below return early without reading it
   const [people, parent, me] = await Promise.all([store.people(), currentParent(), store.me()]);
@@ -116,9 +121,9 @@ export default async function Parents() {
         )}
       </InkCard>
 
-      <HomeworkParents people={people} />
+      <HomeworkParents people={people} data={homeworkP} />
 
-      <ReadingParents people={people} parent={parent} />
+      <ReadingParents people={people} parent={parent} data={readingP} />
 
       {/* Money */}
       <Card className="p-4">

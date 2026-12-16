@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { supabaseFetch } from "@/lib/supabase-fetch";
 
 // Keeps the Supabase session fresh and sends signed-out devices to /login.
 // Without Supabase env vars (demo mode) it does nothing.
@@ -13,6 +14,7 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
+    global: { fetch: supabaseFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
@@ -28,7 +30,7 @@ export async function proxy(request: NextRequest) {
   const user = data?.claims?.sub ?? null;
 
   // The sitter page and the calendar feed are opened without signing in (they check their own link token).
-  const open = ["/login", "/sitter/", "/api/calendar/feed/"].some((p) => request.nextUrl.pathname.startsWith(p));
+  const open = ["/login", "/sitter/", "/api/calendar/feed/", "/api/warm"].some((p) => request.nextUrl.pathname.startsWith(p));
   if (!user && !open) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
