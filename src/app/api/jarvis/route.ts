@@ -5,11 +5,11 @@ import { currentSpeaker } from "@/lib/agent/speaker";
 
 export const maxDuration = 120;
 
-/** POST { text } -> newline-delimited JSON events while Scout works. */
+/** POST { text } -> newline-delimited JSON events while Jarvis works. */
 export async function POST(request: Request) {
   const { speaker, people } = await currentSpeaker();
   if (!speaker) return Response.json({ error: "Pick who you are first." }, { status: 401 });
-  if (!brainReady()) return Response.json({ error: "Scout isn't switched on yet." }, { status: 503 });
+  if (!brainReady()) return Response.json({ error: "Jarvis isn't switched on yet." }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as { text?: unknown } | null;
   const text = typeof body?.text === "string" ? body.text.trim().slice(0, 2000) : "";
@@ -27,8 +27,8 @@ export async function POST(request: Request) {
       try {
         await runTurn({ speaker, people, text, emit, startNew });
       } catch (e) {
-        console.error("[scout] turn failed", e);
-        emit({ type: "error", message: "Scout hit a snag. Try again in a minute." });
+        console.error("[jarvis] turn failed", e);
+        emit({ type: "error", message: "Jarvis hit a snag. Try again in a minute." });
       } finally {
         controller.close();
       }

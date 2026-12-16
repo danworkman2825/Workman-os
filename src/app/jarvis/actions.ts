@@ -11,7 +11,7 @@ import { notify } from "@/lib/push";
 
 type Result = { ok: true; summary: string } | { ok: false; message: string };
 
-/** The person taps Confirm on something Scout proposed (paying a gig, deleting an event...). */
+/** The person taps Confirm on something Jarvis proposed (paying a gig, deleting an event...). */
 export async function confirmAction(actionId: string): Promise<Result> {
   const { speaker, people } = await currentSpeaker();
   const action = await agentDb.action(actionId);
@@ -43,7 +43,7 @@ export async function cancelAction(actionId: string): Promise<Result> {
   return { ok: true, summary: action.summary };
 }
 
-/** A parent says yes or not now to something a kid asked for through Scout. */
+/** A parent says yes or not now to something a kid asked for through Jarvis. */
 export async function decideRequest(requestId: string, yes: boolean): Promise<Result> {
   const { speaker, people } = await currentSpeaker();
   if (!speaker || speaker.role !== "parent") return { ok: false, message: "Parents only." };
@@ -65,11 +65,11 @@ export async function decideRequest(requestId: string, yes: boolean): Promise<Re
   await agentDb.decideRequest(req.id, yes ? "approved" : "declined", speaker.id);
   if (kid)
     await notify([kid.id], !req.payload.tool
-      ? { title: `${speaker.displayName} saw your message`, body: req.summary.replace(`${kid.displayName}: `, ""), url: "/scout" }
+      ? { title: `${speaker.displayName} saw your message`, body: req.summary.replace(`${kid.displayName}: `, ""), url: "/jarvis" }
       : {
           title: yes ? `${speaker.displayName} said yes` : `${speaker.displayName} saw your request`,
           body: yes ? summary : `Not this time: ${req.summary.replace(`${kid.displayName} `, "")}. Talk it over together.`,
-          url: "/scout",
+          url: "/jarvis",
         });
   // No revalidate here: the card stays on screen showing what happened. Every page reads fresh data on load.
   return { ok: true, summary };
@@ -79,5 +79,5 @@ export async function newChat() {
   const { speaker } = await currentSpeaker();
   if (!speaker) return;
   (await cookies()).set(FRESH_COOKIE, speaker.id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 12 });
-  revalidatePath("/scout");
+  revalidatePath("/jarvis");
 }

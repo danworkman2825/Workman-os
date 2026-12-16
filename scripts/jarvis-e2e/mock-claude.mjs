@@ -1,11 +1,11 @@
-// A scripted stand-in for the Claude Messages API, for testing Scout end to end without a key or any cost.
+// A scripted stand-in for the Claude Messages API, for testing Jarvis end to end without a key or any cost.
 // Speaks the real streaming (SSE) format, so the app's SDK code runs unchanged. Logs each request body.
-// Usage: node scripts/scout-e2e/mock-claude.mjs 4010 /tmp/scout-requests.jsonl
+// Usage: node scripts/jarvis-e2e/mock-claude.mjs 4010 /tmp/jarvis-requests.jsonl
 import http from "node:http";
 import fs from "node:fs";
 
 const port = Number(process.argv[2] ?? 4010);
-const log = process.argv[3] ?? "/tmp/scout-requests.jsonl";
+const log = process.argv[3] ?? "/tmp/jarvis-requests.jsonl";
 let n = 0;
 
 const tomorrow = () => {
@@ -45,7 +45,7 @@ function script(body) {
   }
 
   if (ask.includes("what gigs") || ask.includes("claim")) return { tool: { name: "list_gigs", input: {} } };
-  if (ask.includes("soccer")) return { text: "On it.", tool: { name: "add_event", input: { title: "Rocky soccer practice", date: tomorrow(), time: "17:00", detail: "Dad drives" } } };
+  if (ask.includes("soccer")) return { text: "On it.", tool: { name: "add_event", input: { title: "Rocky soccer practice", date: tomorrow(), start_time: "17:00", who: ["Rocky", "Dad"], notes: "Dad drives" } } };
   if (ask.includes("pay")) return { tool: { name: "list_gigs", input: {} } };
   if (ask.includes("goal")) return { tool: { name: "set_goal", input: { title: "Juggle 75 in a row", pillar: "vitality", target_count: 75, detail: "Practice 10 minutes after school" } } };
   if (ask.includes("hack")) return { tool: { name: "pay_gig", input: { gig_id: "k3" } } };

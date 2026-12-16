@@ -2,10 +2,10 @@ import "server-only";
 import type { Person, Pillar } from "@/lib/types";
 
 /**
- * Scout's tools. Every feature area (calendar, training, gym, MVSCL...) can add its own file under
+ * Jarvis's tools. Every feature area (calendar, training, gym, MVSCL...) can add its own file under
  * src/lib/agent/tools/ and list it in tools/index.ts. Each tool says who may use it and how:
  *   "direct"  = runs right away
- *   "confirm" = Scout proposes it and the person taps Confirm first (money, deleting things)
+ *   "confirm" = Jarvis proposes it and the person taps Confirm first (money, deleting things)
  *   "request" = sent to Mom and Dad as a request they approve with one tap
  * A role missing from `access` never sees the tool at all.
  */

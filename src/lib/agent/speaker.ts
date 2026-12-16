@@ -9,7 +9,7 @@ const AGE_BY_SLUG: Record<string, number> = { leo: 16, rocky: 9, goldie: 7, rome
 const AGE_BY_ROLE: Partial<Record<Person["role"], number>> = { teen: 15, kid: 8, little: 4 };
 
 /**
- * Who is talking to Scout: the person who entered their PIN on the kitchen iPad (acting-as cookie),
+ * Who is talking to Jarvis: the person who entered their PIN on the kitchen iPad (acting-as cookie),
  * otherwise the person signed in on their own phone. Null means "pick who you are first".
  */
 export async function currentSpeaker(): Promise<{ speaker: Speaker | null; people: Person[]; onKitchen: boolean }> {

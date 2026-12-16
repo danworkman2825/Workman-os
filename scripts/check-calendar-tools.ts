@@ -1,4 +1,4 @@
-// Scout's calendar tools against a local CalDAV server (Radicale), demo mode.
+// Jarvis's calendar tools against a local CalDAV server (Radicale), demo mode.
 // Setup as in check-calendar-sync.ts, plus a calendar named "Rocky" for dad@icloud.com.
 // npx tsx --conditions=react-server scripts/check-calendar-tools.ts
 import { calendar } from "@/lib/calendar/data";

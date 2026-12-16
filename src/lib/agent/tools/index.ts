@@ -5,7 +5,7 @@ import { featureTools } from "./features";
 import { calendarTools } from "./calendar";
 
 /**
- * Every tool Scout knows. Feature threads (calendar sync, training, gym, MVSCL check-ins) add their
+ * Every tool Jarvis knows. Feature threads (calendar sync, training, gym, MVSCL check-ins) add their
  * own file next to core.ts and spread it in here. Order is fixed so the prompt cache stays warm.
  */
 export const ALL_TOOLS: AgentTool[] = [...coreTools, ...featureTools, ...calendarTools];

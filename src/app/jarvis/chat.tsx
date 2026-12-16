@@ -76,10 +76,10 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
       }
     };
     try {
-      const res = await fetch("/api/scout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: msg }) });
+      const res = await fetch("/api/jarvis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: msg }) });
       if (!res.ok || !res.body) {
         const j = (await res.json().catch(() => ({}))) as { error?: string };
-        apply({ type: "error", message: j.error ?? "Scout couldn't answer. Try again." });
+        apply({ type: "error", message: j.error ?? "Jarvis couldn't answer. Try again." });
       } else {
         const reader = res.body.getReader();
         const dec = new TextDecoder();
@@ -139,9 +139,9 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
           <p className="display mt-1.5 text-[28px]">Hey {name}. What do you need?</p>
           <p className="mt-1.5 text-[13px] text-[#D6D7D9]">
             {role === "parent"
-              ? "Ask, or tell Scout what to do: calendar, gigs, payday, goals, jobs."
+              ? "Ask, or tell Jarvis what to do: calendar, gigs, payday, goals, jobs."
               : role === "little"
-                ? "Tap the mic and talk. Scout reads the answer out loud."
+                ? "Tap the mic and talk. Jarvis reads the answer out loud."
                 : "Ask what's on, check off a job, grab a gig, or work on a goal."}
           </p>
           <div className="mt-3.5 flex flex-wrap gap-2">
@@ -203,8 +203,8 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
           }}
           rows={1}
           disabled={!ready}
-          placeholder={ready ? (listening ? "Listening..." : "Ask Scout") : "Scout is almost ready"}
-          aria-label="Message Scout"
+          placeholder={ready ? (listening ? "Listening..." : "Ask Jarvis") : "Jarvis is almost ready"}
+          aria-label="Message Jarvis"
           className="max-h-32 min-h-12 flex-1 resize-none rounded-btn border border-line bg-card px-3.5 py-3 text-[15px] font-medium outline-none focus:border-ink"
         />
         {canListen && (
@@ -212,7 +212,7 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
             type="button"
             onClick={listen}
             disabled={!ready || busy}
-            aria-label={listening ? "Stop listening" : "Talk to Scout"}
+            aria-label={listening ? "Stop listening" : "Talk to Jarvis"}
             className={`grid h-12 w-12 flex-none place-items-center rounded-btn border ${listening ? "border-ink bg-inv text-oninv" : "border-line bg-card"} disabled:opacity-50`}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>

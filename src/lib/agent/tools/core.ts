@@ -471,7 +471,7 @@ const askParents: AgentTool = {
     if (!msg) throw new ToolInputError("What should I tell them?");
     const kind = (read.str(input, "kind") as "help" | "gig_idea" | "other" | null) ?? "other";
     await agentDb.createRequest({ fromPerson: ctx.speaker.id, kind, summary: `${ctx.speaker.displayName}: ${msg}`, payload: {} });
-    await notify(parentIds(ctx), { title: `${ctx.speaker.displayName} sent you something`, body: msg, url: "/scout" });
+    await notify(parentIds(ctx), { title: `${ctx.speaker.displayName} sent you something`, body: msg, url: "/jarvis" });
     return { content: "Sent to Mom and Dad.", summary: "Sent to Mom and Dad" };
   },
 };
@@ -486,7 +486,7 @@ const safety: AgentTool = {
   async run(ctx, input) {
     const summary = read.str(input, "summary", 400) ?? "Needs you";
     await agentDb.createRequest({ fromPerson: ctx.speaker.id, kind: "safety", summary: `${ctx.speaker.displayName}: ${summary}`, payload: {} });
-    await notify(parentIds(ctx), { title: `Check on ${ctx.speaker.displayName}`, body: summary, url: "/scout" });
+    await notify(parentIds(ctx), { title: `Check on ${ctx.speaker.displayName}`, body: summary, url: "/jarvis" });
     return { content: "Mom and Dad were notified.", summary: "Let Mom and Dad know" };
   },
 };

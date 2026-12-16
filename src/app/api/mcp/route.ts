@@ -9,7 +9,7 @@ import { hasSupabase, supabaseDetached, withBearer } from "@/lib/supabase";
 /**
  * Workman OS as an MCP server, for ChatGPT developer mode and Claude custom connectors.
  * Mom and Dad sign in through /oauth/authorize; every call runs as that parent with the same
- * tools and row security Scout uses. Stateless Streamable HTTP: JSON in, JSON out.
+ * tools and row security Jarvis uses. Stateless Streamable HTTP: JSON in, JSON out.
  */
 export const maxDuration = 60;
 

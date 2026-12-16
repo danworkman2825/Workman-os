@@ -24,7 +24,7 @@ export type AgentEvent =
 type Content = Anthropic.Beta.BetaContentBlockParam;
 
 /**
- * One turn: the person's message in, Scout's reply out, with any number of tool calls in between.
+ * One turn: the person's message in, Jarvis's reply out, with any number of tool calls in between.
  * History is replayed exactly as stored (thinking blocks included) and never edited.
  */
 export async function runTurn(opts: {
@@ -37,7 +37,7 @@ export async function runTurn(opts: {
 }) {
   const { speaker, people, emit } = opts;
   const role = agentRole(speaker);
-  if (!role) throw new Error("This profile can't use Scout.");
+  if (!role) throw new Error("This profile can't use Jarvis.");
   const convo = await agentDb.conversation(speaker.id, opts.startNew);
   const ctx: ToolContext = { speaker, people, conversationId: convo.id };
   const tools = toolsFor(role);
@@ -122,7 +122,7 @@ export async function runTool(
     return { content: res.content, isError: res.isError };
   } catch (e) {
     if (e instanceof ToolInputError) return { content: e.message, isError: true };
-    console.error(`[scout] ${name} failed`, e);
+    console.error(`[jarvis] ${name} failed`, e);
     const summary = `Couldn't finish: ${tool.status.toLowerCase()}`;
     const id = await agentDb
       .logAction({ personId: ctx.speaker.id, conversationId: ctx.conversationId, tool: tool.name, input, summary, status: "failed" })
@@ -151,7 +151,7 @@ async function sendRequest(ctx: ToolContext, tool: AgentTool, input: Record<stri
   const filled = "person" in props && !input.person ? { ...input, person: ctx.speaker.displayName } : input;
   await agentDb.createRequest({ fromPerson: ctx.speaker.id, kind, summary, payload: { tool: tool.name, input: filled } });
   const parents = ctx.people.filter((p) => p.role === "parent").map((p) => p.id);
-  await notify(parents, { title: `${ctx.speaker.displayName} is asking`, body: summary, url: "/scout" });
+  await notify(parents, { title: `${ctx.speaker.displayName} is asking`, body: summary, url: "/jarvis" });
   const line = "Sent to Mom and Dad for a yes";
   const id = await agentDb.logAction({ personId: ctx.speaker.id, conversationId: ctx.conversationId, tool: tool.name, input, summary: `${line}: ${summary.replace(`${ctx.speaker.displayName} `, "")}`, status: "done" });
   emit({ type: "action", action: { id, summary: line, status: "request" } });

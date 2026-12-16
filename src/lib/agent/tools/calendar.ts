@@ -11,8 +11,8 @@ import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } fr
 import { fmtWhen } from "../time";
 
 /**
- * Scout's calendar tools. They read and write the same calendar as the Calendar screen, so an event
- * Scout adds lands in Apple Calendar too (in that person's own calendar when there is one).
+ * Jarvis's calendar tools. They read and write the same calendar as the Calendar screen, so an event
+ * Jarvis adds lands in Apple Calendar too (in that person's own calendar when there is one).
  */
 
 const REPEATS = Object.keys(REPEAT_RULE) as Repeat[];

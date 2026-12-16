@@ -2,9 +2,9 @@ import "server-only";
 import type { Person } from "@/lib/types";
 import { agentRole, type Speaker } from "./registry";
 
-export const AGENT_NAME = "Scout";
+export const AGENT_NAME = "Jarvis";
 /** Set by "New chat": the next message from this person starts a fresh conversation. */
-export const FRESH_COOKIE = "wos-scout-fresh";
+export const FRESH_COOKIE = "wos-jarvis-fresh";
 
 /** The same for every family member, so it caches. */
 function base(people: Person[]): string {

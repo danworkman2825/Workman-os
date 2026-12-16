@@ -1,11 +1,11 @@
-// End-to-end check of Scout against the mock model. Needs the app on BASE (demo mode) and mock-claude.mjs running.
-// node scripts/scout-e2e/run.mjs http://127.0.0.1:3100 /tmp/scout-shots
+// End-to-end check of Jarvis against the mock model. Needs the app on BASE (demo mode) and mock-claude.mjs running.
+// node scripts/jarvis-e2e/run.mjs http://127.0.0.1:3100 /tmp/jarvis-shots
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import fs from "node:fs";
 
 const BASE = process.argv[2] ?? "http://127.0.0.1:3100";
-const OUT = process.argv[3] ?? "/tmp/scout-shots";
+const OUT = process.argv[3] ?? "/tmp/jarvis-shots";
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? ` (${extra})` : ""}`); };
@@ -15,15 +15,16 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, de
 const page = await ctx.newPage();
 
 async function signIn(slug) {
-  await page.goto(`${BASE}/who/${slug}?next=/scout`);
+  await page.goto(`${BASE}/who/${slug}?next=/jarvis`);
   const tap = page.getByRole("button", { name: "That's me" });
   if (await tap.count()) await tap.click();
   else for (const d of "1234") await page.getByRole("button", { name: d, exact: true }).click();
-  await page.waitForURL(`${BASE}/scout`);
+  await page.waitForURL(`${BASE}/jarvis`);
+  await page.getByLabel("Message Jarvis").waitFor(); // pages stream in behind a loading skeleton
 }
 async function ask(text) {
   const before = await page.locator("ol > li").count();
-  await page.getByLabel("Message Scout").fill(text);
+  await page.getByLabel("Message Jarvis").fill(text);
   await page.getByRole("button", { name: "Send" }).click();
   await page.waitForFunction((n) => document.querySelectorAll("ol > li").length > n + 1, before, { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('[role="status"]'), null, { timeout: 20000 });
@@ -33,7 +34,7 @@ const body = async () => (await page.locator("main").textContent()) ?? "";
 
 // ---- Rocky, 9, on the kitchen iPad
 await signIn("rocky");
-check("kid lands on Scout with kid suggestions", (await body()).includes("What gigs can I do?"));
+check("kid lands on Jarvis with kid suggestions", (await body()).includes("What gigs can I do?"));
 await page.screenshot({ path: `${OUT}/1-rocky-start.png` });
 await ask("What gigs can I do?");
 check("kid can list gigs", (await body()).includes("Clear to earn right now"));
@@ -70,9 +71,9 @@ check("Confirm pays Rocky", (await body()).includes("Paid Rocky $6 for Wipe down
 await page.screenshot({ path: `${OUT}/5-dad-paid.png`, fullPage: true });
 
 // ---- Board shows it
-await page.goto(`${BASE}/parents`);
-const parents = (await page.locator("main").textContent()) ?? "";
-check("event is on the calendar", parents.includes("Rocky soccer practice"));
+await page.goto(`${BASE}/calendar`);
+const onCal = await page.waitForSelector("text=Rocky soccer practice", { timeout: 15000 }).then(() => true, () => false);
+check("event is on the calendar", onCal);
 
 // ---- Rome, 4
 await signIn("rome");

@@ -5,7 +5,7 @@ import { decideRequest } from "./actions";
 
 const LABEL: Record<string, string> = { goal: "Goal", event: "Calendar", gig_idea: "Gig idea", help: "Needs you", safety: "Check on them", other: "Message" };
 
-/** A kid's request that came in through Scout. One tap to say yes (Scout then does it) or not now. */
+/** A kid's request that came in through Jarvis. One tap to say yes (Jarvis then does it) or not now. */
 export function RequestCard({ id, who, summary, kind, canApprove, when }: { id: string; who: string; summary: string; kind: string; canApprove: boolean; when: string }) {
   const [pending, start] = useTransition();
   const [done, setDone] = useState<string | null>(null);

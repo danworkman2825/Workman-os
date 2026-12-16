@@ -56,7 +56,7 @@ export function fmtTime(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
-/** The "right now" block Scout gets with every message: date, time and the next 7 days, all in Denver time. */
+/** The "right now" block Jarvis gets with every message: date, time and the next 7 days, all in Denver time. */
 export function nowContext(now = new Date()): string {
   const today = todayISO(now);
   const clock = new Intl.DateTimeFormat("en-US", {
