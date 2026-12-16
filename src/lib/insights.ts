@@ -20,10 +20,17 @@ async function history(since: string) {
   return set;
 }
 
-export async function pillarWeek(resp: Responsibility[]): Promise<PillarWeek> {
+export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibility[]>): Promise<PillarWeek> {
   const start = weekStartISO();
   const today = todayISO();
-  const done = await history(start);
+  // Workouts load in the same round as the jobs; they're matched to people with jobs below.
+  const workoutsP = (async () => {
+    const { gym } = await import("./gym/data");
+    const everyone = (await store.people()).map((p) => p.id);
+    return gym.sessions(everyone.length ? everyone : ["dad", "mom"], start);
+  })();
+  workoutsP.catch(() => {});
+  const [resp, done] = await Promise.all([respIn, history(start)]);
   const days: string[] = [];
   for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
   const out = Object.fromEntries(PILLARS.map((p) => [p, { done: 0, due: 0 }])) as PillarWeek;
@@ -40,9 +47,8 @@ export async function pillarWeek(resp: Responsibility[]): Promise<PillarWeek> {
   }
   // Finished workouts in the gym app count toward Vitality.
   try {
-    const { gym } = await import("./gym/data");
-    const people = [...new Set(resp.map((r) => r.personId))];
-    const done = (await gym.sessions(people.length ? people : ["dad", "mom"], start)).filter((x) => x.status === "done").length;
+    const people = new Set(resp.map((r) => r.personId));
+    const done = (await workoutsP).filter((x) => x.status === "done" && (people.size === 0 || people.has(x.personId))).length;
     out.vitality.done += done;
     out.vitality.due += done;
   } catch {
@@ -52,9 +58,9 @@ export async function pillarWeek(resp: Responsibility[]): Promise<PillarWeek> {
 }
 
 /** Days in a row with every daily job done. Today counts once it's finished. */
-export async function streaks(resp: Responsibility[]): Promise<Map<string, number>> {
+export async function streaks(respIn: Responsibility[] | Promise<Responsibility[]>): Promise<Map<string, number>> {
   const today = todayISO();
-  const done = await history(addDays(today, -60));
+  const [resp, done] = await Promise.all([respIn, history(addDays(today, -60))]);
   const byPerson = new Map<string, Responsibility[]>();
   for (const r of resp) if (r.part !== "weekly") byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), r]);
   const out = new Map<string, number>();

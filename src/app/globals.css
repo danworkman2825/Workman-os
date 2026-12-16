@@ -65,3 +65,15 @@ body {
   text-transform: uppercase;
   color: var(--wos-muted);
 }
+
+/* Loading placeholders: a soft pulse in the card colors, calm in both themes. */
+.wos-shimmer {
+  background: var(--wos-soft);
+  animation: wos-pulse 1.2s ease-in-out infinite;
+}
+@keyframes wos-pulse {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wos-shimmer { animation: none; }
+}

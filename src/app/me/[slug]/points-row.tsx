@@ -2,8 +2,11 @@ import Link from "next/link";
 import { prizes } from "@/lib/prizes";
 
 /** Points and a way into the prize store, under the money cards. */
-export async function PointsRow({ personId, slug }: { personId: string; slug: string }) {
-  const [balances, list] = await Promise.all([prizes.balances(), prizes.prizes()]);
+export const loadPointsRow = () => Promise.all([prizes.balances(), prizes.prizes()]);
+
+/** Pass `data` from loadPointsRow() started at the top of the page so it loads alongside everything else. */
+export async function PointsRow({ personId, slug, data }: { personId: string; slug: string; data?: ReturnType<typeof loadPointsRow> }) {
+  const [balances, list] = await (data ?? loadPointsRow());
   if (!list.length) return null;
   const b = balances.get(personId) ?? { points: 0, held: 0 };
   const free = b.points - b.held;

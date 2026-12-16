@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { Card } from "@/components/ui";
 import { calendar } from "@/lib/calendar/data";
 import { addDays, dayLabel, denverDay } from "@/lib/calendar/time";
@@ -7,14 +8,20 @@ import { EventRow } from "./event-row";
 import { CalendarPulse } from "./pulse";
 
 /** Kitchen board card: what's happening today and tomorrow, from every synced calendar. */
-export async function UpNext() {
+/** The card's data, once per request. Pages call it early (without awaiting) so it loads alongside their own data. */
+export const upNextData = cache(async () => {
   const now = new Date();
-  const today = denverDay(now);
   const [events, people, sources] = await Promise.all([
     calendar.events(new Date(now.getTime() - 30 * 60000).toISOString(), new Date(now.getTime() + 36 * 3600000).toISOString()),
     store.people(),
     calendar.sources().catch(() => []),
   ]);
+  return { now, events, people, sources };
+});
+
+export async function UpNext() {
+  const { now, events, people, sources } = await upNextData();
+  const today = denverDay(now);
   const live = events.filter((e) => !e.end || Date.parse(e.end) > now.getTime()).slice(0, 6);
   const dayOf = (e: (typeof live)[number]) => (e.allDay ? (e.start < now.toISOString() ? today : denverDay(e.start)) : denverDay(e.start));
   return (

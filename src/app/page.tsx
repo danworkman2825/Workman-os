@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UpNext } from "@/components/calendar/up-next";
+import { UpNext, upNextData } from "@/components/calendar/up-next";
 import { Avatar, Card, InkCard, Segments, VoltBar } from "@/components/ui";
 import { currentPart, getDays } from "@/lib/board";
 import { hourNow, longDate, TZ, weekStartISO } from "@/lib/dates";
@@ -16,9 +16,12 @@ function greeting() {
 }
 
 export default async function KitchenBoard() {
-  const [days, resp, goals, gigs, note, training] = await Promise.all([
+  // Everything in one parallel round: the MVSCL bars start as soon as the jobs list arrives.
+  void upNextData().catch(() => {}); // starts the calendar card's queries now; the card reads the same result
+  const respP = store.responsibilities();
+  const [days, week, goals, gigs, note, training] = await Promise.all([
     getDays(),
-    store.responsibilities(),
+    pillarWeek(respP),
     family.goals(),
     family.gigs(),
     family.weeklyNote(weekStartISO()),
@@ -27,7 +30,6 @@ export default async function KitchenBoard() {
   const trainingRows = days
     .filter((d) => training.has(d.person.id))
     .map((d) => ({ slug: d.person.slug, name: d.person.displayName, initials: d.person.initials, a: training.get(d.person.id)! }));
-  const week = await pillarWeek(resp);
   const crew = days.filter((d) => d.total > 0);
   const part = currentPart();
   const { weekday, date } = longDate();

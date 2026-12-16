@@ -10,21 +10,32 @@ import { store } from "@/lib/store";
 import { dollars, PART_LABEL, PILLAR_LABEL, type Part } from "@/lib/types";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
-import { PointsRow } from "./points-row";
+import { loadPointsRow, PointsRow } from "./points-row";
 import { TaskRow } from "./task-row";
 import { TrainingCard } from "@/components/training/training-card";
-import { athleteFor } from "@/lib/training/load";
+import { athletes } from "@/lib/training/load";
 
 const ORDER: Part[] = ["morning", "afternoon", "evening", "weekly"];
 
 export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const { slug } = await params;
-  const day = await getDay(slug);
+  // One parallel round for everything this screen needs; the access check still gates the render.
+  const respP = store.responsibilities();
+  const pointsP = loadPointsRow();
+  pointsP.catch(() => {});
+  const [day, , streakMap, goals, gigs, balances, athletesAll] = await Promise.all([
+    getDay(slug),
+    respP,
+    streaks(respP),
+    family.goals(),
+    family.gigs(),
+    family.balances(),
+    athletes(),
+  ]);
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
-
-  const [resp, goals, gigs, balances, athlete] = await Promise.all([store.responsibilities(), family.goals(), family.gigs(), family.balances(), athleteFor(day.person.id)]);
-  const streak = (await streaks(resp)).get(day.person.id) ?? 0;
+  const athlete = athletesAll.get(day.person.id) ?? null;
+  const streak = streakMap.get(day.person.id) ?? 0;
   const me = day.person;
   const now = currentPart();
   const groups = ORDER.map((part) => ({ part, items: day.items.filter((i) => i.part === part) })).filter((g) => g.items.length);
@@ -134,7 +145,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         ))}
       </div>
 
-      <PointsRow personId={me.id} slug={me.slug} />
+      <PointsRow personId={me.id} slug={me.slug} data={pointsP} />
 
       <MoodTap personId={me.id} current={day.mood} />
 

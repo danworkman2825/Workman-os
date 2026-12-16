@@ -6,8 +6,11 @@ import type { Person } from "@/lib/types";
 const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold min-w-0";
 
 /** Parents' phone: prize asks waiting on a yes, points for everyone, the store's shelf. */
-export async function PrizesCard({ people }: { people: Person[] }) {
-  const [list, balances, asks] = await Promise.all([prizes.prizes(), prizes.balances(), prizes.asks()]);
+export const loadPrizesCard = () => Promise.all([prizes.prizes(), prizes.balances(), prizes.asks()]);
+
+/** Pass `data` from loadPrizesCard() started at the top of the page so it loads alongside everything else. */
+export async function PrizesCard({ people, data }: { people: Person[]; data?: ReturnType<typeof loadPrizesCard> }) {
+  const [list, balances, asks] = await (data ?? loadPrizesCard());
   const kids = people.filter((p) => p.role !== "parent");
   const name = (id: string) => people.find((p) => p.id === id)?.displayName ?? "Someone";
   const open = asks.filter((a) => a.status === "asked");
