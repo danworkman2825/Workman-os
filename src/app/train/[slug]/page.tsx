@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { Spark, WeekStrip } from "@/components/training/bits";
+import { DailyCard } from "@/components/training/training-card";
 import { canActFor } from "@/lib/acting";
 import { store } from "@/lib/store";
 import { BODY_LABEL, fmt, fmtDelta, KID_EFFORT, sessionByKey, shortDate } from "@/lib/training/engine";
@@ -32,7 +33,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
   }
 
   const { program, week } = a;
-  const justDid = typeof sp.done === "string" ? sessionByKey(program, sp.done)?.session : undefined;
+  const justDid = typeof sp.done === "string" ? sessionByKey(program, sp.done, a.plan.startedOn)?.session : undefined;
   const prs = typeof sp.pr === "string" ? sp.pr.split("|").filter(Boolean) : [];
   const phaseIdx = program.phases.findIndex((p) => p.name === week.phase);
   const levelWeeks = a.nextLevel ? program.levels!.find((l) => l.name === a.level)! : null;
@@ -56,7 +57,9 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
           <p className="text-[11px] font-extrabold uppercase tracking-[0.14em]">Logged</p>
           <p className="display mt-1 text-[30px]">{justDid.title} done</p>
           <p className="mt-1 text-sm font-bold">
-            {a.doneThisWeek === a.sessions.length ? `Week ${a.weekNo} complete. ${a.weekStreak > 1 ? `${a.weekStreak} full weeks in a row.` : "That's how it's done."}` : `${a.doneThisWeek} of ${a.sessions.length} this week.`}
+            {justDid.key === a.daily?.session.key
+              ? a.daily.streak > 1 ? `${a.daily.streak} days in a row.` : "Day one of the streak."
+              : justDid.optional ? "Extra work. Nice." : a.doneThisWeek === a.sessions.length ? `Week ${a.weekNo} complete. ${a.weekStreak > 1 ? `${a.weekStreak} full weeks in a row.` : "That's how it's done."}` : `${a.doneThisWeek} of ${a.sessions.length} this week.`}
           </p>
           {prs.length > 0 && <p className="mt-2 text-sm font-black uppercase italic">New best: {prs.join(" · ")}</p>}
         </section>
@@ -96,6 +99,8 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
         )}
       </InkCard>
 
+      <DailyCard a={a} slug={slug} />
+
       <Card className="px-4 py-1">
         <div className="flex items-baseline justify-between pt-3">
           <span className="eyebrow">This week</span>
@@ -134,6 +139,23 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
             </li>
           ))}
         </ul>
+        {a.extras.length > 0 && (
+          <ul className="border-t border-line">
+            {a.extras.map((s) => (
+              <li key={s.key}>
+                <Link href={`/train/${slug}/${s.key}`} className="flex min-h-[52px] items-center gap-3 py-2.5">
+                  <span className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 border-dashed text-[9px] font-black uppercase ${s.done ? "border-ink bg-ink text-oninv" : "border-ring text-muted"}`}>
+                    {s.done ? "✓" : "+"}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-extrabold">{s.title} <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Optional</span></span>
+                    <span className="block text-xs text-muted">{s.done ? shortDate(s.done.onDate) : `${s.minutes} min · ${s.focus}`}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       {a.level && (

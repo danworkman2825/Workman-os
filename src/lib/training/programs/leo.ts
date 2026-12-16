@@ -302,6 +302,34 @@ function inSeason(w: number, which: "A" | "B", test: boolean): Session {
   };
 }
 
+// Leo boxes on a heavy bag in his room. Good conditioning, as long as it never takes from speed days.
+function bagDay(w: number, band: Band): Session {
+  const inSeason = band === 4;
+  const rounds = inSeason ? 4 : band === 1 ? 6 : 8;
+  return {
+    key: `${KEY}-w${w}-bag`,
+    day: "Wed/Sun",
+    title: "Bag rounds",
+    focus: "Optional. Conditioning and fun, never the day before a speed day.",
+    minutes: inSeason ? 15 : 25,
+    optional: true,
+    blocks: [
+      { title: "Warm-up", items: [
+        { kind: "warmup", name: "Jump rope", dose: "3 min", cue: "Light and bouncy. Same stiff ankles as pogos." },
+        { kind: "warmup", name: "Shadowbox", dose: "2 x 2 min", rest: 30, cue: "Hands back to your face after every punch." },
+      ] },
+      { title: "Bag", note: "Wrap your hands. 7 out of 10 effort: you should be able to talk between rounds.", items: [
+        { kind: "conditioning", name: "Bag rounds", dose: `${rounds} x 2 min`, rest: 60, cue: "Exhale on every punch. Turn the back hip and foot on the cross. Move your feet." },
+        { kind: "conditioning", name: "Last 20 seconds of each round: fast straight punches", dose: "every round", cue: "Speed, not power. Stay relaxed." },
+      ] },
+      { title: "Finish", items: [
+        { kind: "core", name: "Dead bug + side plank", dose: "2 x 8 each + 2 x 30s each side" },
+        { kind: "mobility", name: "Doorway pec stretch + thoracic rotations", dose: "45s + 8 each side", cue: "Boxing rounds the shoulders forward. Open them back up." },
+      ] },
+    ],
+  };
+}
+
 function week(n: number): Week {
   const band: Band = n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : 4;
   const easy = n === 6;
@@ -313,7 +341,7 @@ function week(n: number): Week {
     n === 10 ? "Team practice starts. Your coach's plan comes first." :
     n === 12 ? "Final tests. See how far you came." :
     ["", "Posture, landings and the lifts.", "Push the ground. Get strong.", "Fast, loose, elastic.", "Stay strong on top of practice."][band];
-  const sessions = [speedDay(n, band, easy, test), strengthDay(n, band, easy), jumpDay(n, band, easy), capacityDay(n, band, easy)].filter(
+  const sessions = [speedDay(n, band, easy, test), strengthDay(n, band, easy), jumpDay(n, band, easy), capacityDay(n, band, easy), bagDay(n, band)].filter(
     (s): s is Session => s !== null,
   );
   return { n, phase, theme, easy, sessions };
@@ -327,7 +355,7 @@ export const leoTrack: Program = {
   pillar: "vitality",
   tagline: "Twelve weeks to your fastest spring.",
   summary:
-    "A 12-week off-season build for a high school sprinter and long/triple jumper. Four days a week through February: acceleration, strength, jump technique and tempo. When team practice opens in late February it drops to two short strength days so it never competes with the coach.",
+    "A 12-week off-season build for a high school sprinter and long/triple jumper. Four days a week through February: acceleration, strength, jump technique and tempo, plus optional bag rounds for the boxing he already does. When team practice opens in late February it drops to two short strength days so it never competes with the coach.",
   principles: [
     "Speed is trained fresh. Full rest between sprints, and stop the moment form breaks.",
     "Strength makes speed: the trap bar, split squats and Nordics carry the whole plan.",
@@ -335,6 +363,8 @@ export const leoTrack: Program = {
     "Count foot contacts. More plyos is not better; sharper plyos are.",
     "Hand-timed sprints run fast. Compare Leo to Leo, not to meet results.",
     "Once the season starts, the coach's plan wins.",
+    "A gym membership covers everything here: trap bar, sled, boxes, med balls and a track or turf in winter.",
+    "Bag rounds and pickup basketball are great, just not the day before a speed or jump day.",
   ],
   phases: [
     { name: "Foundation", weeks: "Weeks 1-3", goal: "Posture, landings, learn the lifts, baseline tests." },

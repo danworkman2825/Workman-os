@@ -13,7 +13,7 @@ export default async function SessionPage({ params }: PageProps<"/train/[slug]/[
   const [allowed, a, logs, allMarks] = await Promise.all([canActFor(person.id), athleteFor(person.id), training.logs(), training.marks()]);
   if (!allowed) redirect(`/who/${slug}`);
   if (!a) redirect(`/train/${slug}`);
-  const hit = sessionByKey(a.program, key);
+  const hit = sessionByKey(a.program, key, a.plan.startedOn);
   if (!hit) notFound();
   const tested = new Set(hit.session.blocks.flatMap((b) => b.items.map((i) => i.test)).filter(Boolean));
   const done = logs.find((l) => l.planId === a.plan.id && l.sessionKey === key) ?? null;

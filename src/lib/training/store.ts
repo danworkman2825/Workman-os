@@ -48,7 +48,7 @@ function seed(): Demo {
   return {
     plans: [
       { id: "tp-leo", personId: "leo", programKey: "leo-track-2027", startedOn: "2026-12-21", days: [1, 2, 4, 6], active: true },
-      { id: "tp-rocky", personId: "rocky", programKey: "rocky-all-sport", startedOn: "2026-12-14", days: [1, 3, 5], active: true },
+      { id: "tp-rocky", personId: "rocky", programKey: "rocky-all-sport", startedOn: "2026-12-14", days: [1, 2, 4, 6], active: true },
       { id: "tp-goldie", personId: "goldie", programKey: "goldie-tumble", startedOn: "2026-12-14", days: [2, 4, 6], active: true },
       { id: "tp-rome", personId: "rome", programKey: "rome-play-lab", startedOn: "2026-12-14", days: [1, 3, 5], active: true },
     ],

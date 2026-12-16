@@ -70,7 +70,13 @@ export default async function ParentsTraining() {
 
             {a && (
               <>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className={`mt-3 grid gap-2 text-center ${a.daily ? "grid-cols-4" : "grid-cols-3"}`}>
+                  {a.daily && (
+                    <div className="rounded-[10px] bg-soft p-2.5">
+                      <p className="display text-[24px]">{a.daily.last7.filter((x) => x.done).length}/7</p>
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-muted">{a.daily.session.title.replace("Daily ", "")} · {a.daily.streak}d streak</p>
+                    </div>
+                  )}
                   <div className="rounded-[10px] bg-soft p-2.5">
                     <p className="display text-[24px]">{a.doneThisWeek}/{a.sessions.length}</p>
                     <p className="text-[10px] font-bold uppercase tracking-wide text-muted">This week</p>

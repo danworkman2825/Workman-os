@@ -15,6 +15,13 @@ export const shortDate = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${iso}T12:00:00Z`));
 
 export type SessionState = Session & { done: TrainingLog | null };
+export type Daily = {
+  session: SessionState;
+  /** Days in a row with the daily routine done, counting today once it's done. */
+  streak: number;
+  last7: { date: string; done: boolean }[];
+  total: number;
+};
 export type Best = { metric: Metric; best: number | null; first: number | null; last: number | null; history: { onDate: string; value: number; sessionKey: string | null }[] };
 
 export type Athlete = {
@@ -41,12 +48,33 @@ export type Athlete = {
   daysToTarget: number | null;
   recent: (TrainingLog & { title: string; weekNo: number })[];
   weekly: { n: number; done: number; total: number }[];
+  /** Optional sessions this week (shown, never counted against the week). */
+  extras: SessionState[];
+  /** The every-day routine, if the program has one. */
+  daily: Daily | null;
 };
 
-export function sessionByKey(program: Program, key: string): { week: Week; session: Session } | null {
+export const dailyKey = (program: Program, date: string) => `${program.key}-daily-${date}`;
+
+function weekNoOn(program: Program, startedOn: string | undefined, date: string) {
+  if (!startedOn) return 1;
+  return Math.max(1, Math.min(program.weeks.length, Math.floor(daysBetween(startedOn, date) / 7) + 1));
+}
+
+/** Find a session by key. Daily keys carry their date; startedOn picks that day's week. */
+export function sessionByKey(program: Program, key: string, startedOn?: string): { week: Week; session: Session } | null {
+  const prefix = `${program.key}-daily-`;
+  if (program.daily && key.startsWith(prefix)) {
+    const date = key.slice(prefix.length);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const week = program.weeks[weekNoOn(program, startedOn, date) - 1];
+    return { week, session: { ...program.daily(week.n), key } };
+  }
   for (const week of program.weeks) for (const session of week.sessions) if (session.key === key) return { week, session };
   return null;
 }
+
+const counts = (s: Session) => !s.optional;
 
 export function better(metric: Metric, a: number, b: number) {
   return metric.lowerIsBetter ? a < b : a > b;
@@ -63,15 +91,35 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
   const finished = raw > program.weeks.length;
   const weekNo = Math.max(1, Math.min(program.weeks.length, raw));
   const week = program.weeks[weekNo - 1];
-  const sessions = week.sessions.map((s) => ({ ...s, done: byKey.get(s.key) ?? null }));
+  const all = week.sessions.map((s) => ({ ...s, done: byKey.get(s.key) ?? null }));
+  const sessions = all.filter(counts);
+  const extras = all.filter((s) => !counts(s));
   const next = sessions.find((s) => !s.done) ?? null;
+  const counted = (w: Week) => w.sessions.filter(counts);
+  const prefix = `${program.key}-daily-`;
+  const countedKeys = new Set(program.weeks.flatMap((w) => counted(w).map((x) => x.key)));
+  const mainLogs = mine.filter((l) => countedKeys.has(l.sessionKey));
 
   let totalDue = 0;
-  for (const w of program.weeks) if (w.n < weekNo || (w.n === weekNo && finished)) totalDue += w.sessions.length;
-  totalDue += sessions.filter((s) => s.done).length;
+  for (const w of program.weeks) if (w.n < weekNo || (w.n === weekNo && finished)) totalDue += counted(w).length;
+  if (!finished) totalDue += sessions.filter((s) => s.done).length;
+
+  let daily: Daily | null = null;
+  if (program.daily) {
+    const doneDays = new Set(mine.filter((l) => l.sessionKey.startsWith(prefix)).map((l) => l.sessionKey.slice(prefix.length)));
+    const key = dailyKey(program, today);
+    let streak = 0;
+    for (let d = doneDays.has(today) ? today : addDaysISO(today, -1); doneDays.has(d); d = addDaysISO(d, -1)) streak++;
+    daily = {
+      session: { ...program.daily(weekNo), key, done: byKey.get(key) ?? null },
+      streak,
+      last7: Array.from({ length: 7 }, (_, i) => { const date = addDaysISO(today, i - 6); return { date, done: doneDays.has(date) }; }),
+      total: doneDays.size,
+    };
+  }
 
   let weekStreak = 0;
-  const full = (w: Week) => w.sessions.every((s) => byKey.has(s.key));
+  const full = (w: Week) => counted(w).every((s) => byKey.has(s.key));
   if (started) {
     let i = full(week) ? weekNo : weekNo - 1;
     while (i >= 1 && full(program.weeks[i - 1])) { weekStreak++; i--; }
@@ -91,7 +139,7 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
     .sort((a, b) => b.onDate.localeCompare(a.onDate))
     .slice(0, 8)
     .map((l) => {
-      const hit = sessionByKey(program, l.sessionKey);
+      const hit = sessionByKey(program, l.sessionKey, plan.startedOn);
       return { ...l, title: hit?.session.title ?? "Session", weekNo: hit?.week.n ?? 0 };
     });
 
@@ -107,15 +155,17 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
     doneThisWeek: sessions.filter((s) => s.done).length,
     todayIsDay: plan.days.includes(weekdayIndex()),
     doneToday: sessions.filter((s) => s.done?.onDate === today),
-    totalDone: mine.length,
-    totalDue: Math.max(totalDue, mine.length),
+    totalDone: mainLogs.length,
+    totalDue: Math.max(totalDue, mainLogs.length),
     weekStreak,
     level: cur?.name ?? null,
     nextLevel: up ? { name: up.name, inWeeks: up.fromWeek - weekNo } : null,
     bests,
     daysToTarget: program.target ? daysBetween(today, program.target.date) : null,
     recent,
-    weekly: program.weeks.map((w) => ({ n: w.n, total: w.sessions.length, done: w.sessions.filter((x) => byKey.has(x.key)).length })),
+    weekly: program.weeks.map((w) => ({ n: w.n, total: counted(w).length, done: counted(w).filter((x) => byKey.has(x.key)).length })),
+    extras,
+    daily,
   };
 }
 
@@ -127,6 +177,7 @@ export function fmt(metric: Metric, v: number | null) {
     return `${Math.round(v * 10) / 10}"`;
   }
   if (metric.unit === "s") return metric.lowerIsBetter ? `${v.toFixed(2)}s` : `${Math.round(v)}s`;
+  if (metric.unit === "ft") return `${Math.round(v)} ft`;
   return `${Math.round(v)}`;
 }
 
@@ -157,5 +208,6 @@ export function fmtDelta(metric: Metric, delta: number) {
   const v = Math.abs(delta);
   if (metric.unit === "s") return `${sign}${metric.lowerIsBetter ? v.toFixed(2) : Math.round(v)}s`;
   if (metric.unit === "in") return `${sign}${Math.round(v * 10) / 10}"`;
+  if (metric.unit === "ft") return `${sign}${Math.round(v)} ft`;
   return `${sign}${Math.round(v)}`;
 }
