@@ -2,14 +2,14 @@
 
 import { useOptimistic, useTransition } from "react";
 import { toggleDone } from "@/app/actions";
-import { PillarTag } from "@/components/ui";
-import type { Pillar } from "@/lib/types";
+import { PillarPill } from "@/components/ui";
+import { PILLAR_LETTER, type Pillar } from "@/lib/types";
 
 export function TaskRow({ id, title, pillar, done }: { id: string; title: string; pillar: Pillar; done: boolean }) {
   const [optimistic, setOptimistic] = useOptimistic(done);
   const [, start] = useTransition();
   return (
-    <li className="border-b border-line last:border-0">
+    <li className="border-t border-line first:border-0">
       <button
         onClick={() =>
           start(async () => {
@@ -18,10 +18,10 @@ export function TaskRow({ id, title, pillar, done }: { id: string; title: string
           })
         }
         aria-pressed={optimistic}
-        className="flex min-h-[60px] w-full items-center gap-4 px-1 py-3 text-left"
+        className="flex min-h-[54px] w-full items-center gap-3 py-2.5 text-left"
       >
         <span
-          className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 ${
+          className={`grid h-7 w-7 flex-none place-items-center rounded-full border-2 ${
             optimistic ? "border-ink bg-ink text-oninv" : "border-ring"
           }`}
           aria-hidden
@@ -32,8 +32,8 @@ export function TaskRow({ id, title, pillar, done }: { id: string; title: string
             </svg>
           )}
         </span>
-        <span className={`flex-1 text-[16px] font-semibold ${optimistic ? "text-muted line-through" : ""}`}>{title}</span>
-        <PillarTag pillar={pillar} />
+        <span className={`flex-1 text-[15px] ${optimistic ? "font-medium text-muted" : "font-bold"}`}>{title}</span>
+        <PillarPill letter={PILLAR_LETTER[pillar]} />
       </button>
     </li>
   );

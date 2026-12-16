@@ -7,6 +7,9 @@ import { actingAs, canActFor, currentParent, startActingAs, stopActing } from "@
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
 import { store } from "@/lib/store";
+import { family } from "@/lib/family";
+import { weekStartISO } from "@/lib/dates";
+import { dollars } from "@/lib/types";
 import { MOODS, PILLARS, type Mood, type Part, type Pillar } from "@/lib/types";
 
 async function requireActing(personId: string) {
@@ -94,5 +97,123 @@ export async function addResponsibility(form: FormData) {
 export async function removeResponsibility(id: string) {
   await requireParent();
   await store.removeResponsibility(id);
+  revalidatePath("/", "layout");
+}
+
+
+// ---------- Gigs ----------
+export async function gigStep(gigId: string, personId: string, step: "claim" | "done" | "release") {
+  await requireActing(personId);
+  await family.gigStep(gigId, personId, step);
+  if (step === "done") {
+    const [people, gigs] = await Promise.all([store.people(), family.gigs()]);
+    const gig = gigs.find((g) => g.id === gigId);
+    const kid = people.find((p) => p.id === personId);
+    if (gig && kid)
+      await notify(people.filter((p) => p.role === "parent").map((p) => p.id), {
+        title: `${kid.displayName} finished a gig`,
+        body: `${gig.title}, ${dollars(gig.payCents)}. Check it and pay it on the Parents page.`,
+        url: "/parents#payday",
+      });
+  }
+  revalidatePath("/", "layout");
+}
+
+export async function payGig(gigId: string) {
+  await requireParent();
+  const gig = (await family.gigs()).find((g) => g.id === gigId);
+  await family.payGig(gigId);
+  if (gig?.claimedBy)
+    await notify([gig.claimedBy], { title: "Payday", body: `${gig.title}: ${dollars(gig.payCents)} is yours.`, url: "/" });
+  revalidatePath("/", "layout");
+}
+
+function cents(v: FormDataEntryValue | null) {
+  const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+}
+function text(v: FormDataEntryValue | null) {
+  const t = String(v ?? "").trim();
+  return t.length ? t : null;
+}
+
+export async function addGig(form: FormData) {
+  await requireParent();
+  const title = text(form.get("title"));
+  const payCents = cents(form.get("pay"));
+  const pillar = String(form.get("pillar")) as Pillar;
+  if (!title || payCents <= 0 || !PILLARS.includes(pillar)) return;
+  await family.addGig({
+    title,
+    payCents,
+    pillar,
+    forPerson: text(form.get("forPerson")),
+    goalId: text(form.get("goalId")),
+    dueLabel: text(form.get("due")),
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function removeGig(id: string) {
+  await requireParent();
+  await family.removeGig(id);
+  revalidatePath("/", "layout");
+}
+
+// ---------- Goals ----------
+export async function saveGoal(form: FormData) {
+  await requireParent();
+  const title = text(form.get("title"));
+  if (!title) return;
+  const pillar = text(form.get("pillar")) as Pillar | null;
+  const target = cents(form.get("target"));
+  await family.saveGoal({
+    id: text(form.get("id")) ?? undefined,
+    personId: text(form.get("personId")),
+    title,
+    detail: text(form.get("detail")),
+    targetCents: target > 0 ? target : null,
+    pillar: pillar && PILLARS.includes(pillar) ? pillar : null,
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function addToGoal(form: FormData) {
+  await requireParent();
+  const id = text(form.get("id"));
+  const amount = cents(form.get("amount"));
+  if (!id || !amount) return;
+  await family.addToGoal(id, amount);
+  revalidatePath("/", "layout");
+}
+
+// ---------- Calendar + weekly note ----------
+export async function addEvent(form: FormData) {
+  await requireParent();
+  const title = text(form.get("title"));
+  const day = text(form.get("day"));
+  const at = text(form.get("time"));
+  if (!title || !day || !at) return;
+  // Inputs are Mountain time; Denver is UTC-7 in winter, UTC-6 in summer.
+  const probe = new Date(`${day}T12:00:00Z`);
+  const offset = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", timeZoneName: "shortOffset" })
+    .formatToParts(probe).find((p) => p.type === "timeZoneName")?.value.replace("GMT", "") ?? "-7";
+  const sign = offset.startsWith("-") ? "-" : "+";
+  const hours = offset.replace(/[+-]/, "").padStart(2, "0");
+  await family.addEvent({ title, detail: text(form.get("detail")), startsAt: new Date(`${day}T${at}:00${sign}${hours}:00`).toISOString() });
+  revalidatePath("/", "layout");
+}
+
+export async function removeEvent(id: string) {
+  await requireParent();
+  await family.removeEvent(id);
+  revalidatePath("/", "layout");
+}
+
+export async function setWeeklyNote(form: FormData) {
+  await requireParent();
+  const heading = text(form.get("heading"));
+  if (!heading) return;
+  await family.setWeeklyNote(weekStartISO(), { heading, body: text(form.get("body")) });
   revalidatePath("/", "layout");
 }

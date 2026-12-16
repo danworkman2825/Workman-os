@@ -1,101 +1,177 @@
 import Link from "next/link";
-import { Avatar, Ring, Wordmark } from "@/components/ui";
+import { Avatar, Card, InkCard, Segments, VoltBar } from "@/components/ui";
 import { currentPart, getDays } from "@/lib/board";
-import { longDate } from "@/lib/dates";
-import { isDemo } from "@/lib/store";
-import { PART_LABEL } from "@/lib/types";
+import { hourNow, hoursFromNow, longDate, TZ, weekStartISO } from "@/lib/dates";
+import { family } from "@/lib/family";
+import { pillarWeek } from "@/lib/insights";
+import { isDemo, store } from "@/lib/store";
+import { dollars, PILLAR_LABEL, PILLAR_LETTER, PILLARS } from "@/lib/types";
 
-const MOOD_WORD = { rough: "Rough", meh: "Meh", okay: "Okay", good: "Good", great: "Great" } as const;
+function greeting() {
+  const h = hourNow();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+function time(iso: string) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso)).replace(" ", " ");
+}
 
 export default async function KitchenBoard() {
-  const days = (await getDays()).filter((d) => d.total > 0);
+  const [days, resp, goals, gigs, events, note] = await Promise.all([
+    getDays(),
+    store.responsibilities(),
+    family.goals(),
+    family.gigs(),
+    family.events(hoursFromNow(-0.5), hoursFromNow(36)),
+    family.weeklyNote(weekStartISO()),
+  ]);
+  const week = await pillarWeek(resp);
+  const crew = days.filter((d) => d.total > 0);
   const part = currentPart();
   const { weekday, date } = longDate();
-  const familyDone = days.reduce((s, d) => s + d.done, 0);
-  const familyTotal = days.reduce((s, d) => s + d.total, 0);
-  const weekly = days.flatMap((d) => d.items.filter((i) => i.part === "weekly").map((i) => ({ ...i, who: d.person })));
+  const familyGoal = goals.find((g) => g.personId === null);
+  const openGigs = gigs.filter((g) => g.status === "open");
+  const nowTime = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date());
+
+  const weakest = [...PILLARS].filter((p) => week[p].due > 0).sort((a, b) => week[a].done / week[a].due - week[b].done / week[b].due)[0];
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1180px] flex-col gap-5 px-5 pb-8 pt-[max(20px,env(safe-area-inset-top))] md:px-8">
-      <header className="flex items-end justify-between">
-        <div>
-          <p className="eyebrow">{weekday}</p>
-          <h1 className="display text-[44px] md:text-[56px]">{date}</h1>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <Wordmark />
-          {isDemo && <span className="eyebrow">Demo data</span>}
-        </div>
-      </header>
+    <main className="mx-auto grid min-h-dvh max-w-[1240px] gap-5 px-5 pb-8 pt-[max(22px,env(safe-area-inset-top))] md:px-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <header className="flex items-center justify-between">
+          <span className="display text-[20px]">Workman</span>
+          <span className="text-sm font-semibold text-muted">
+            {weekday.slice(0, 3)}, {date} <b className="text-ink">{nowTime}</b>
+            {isDemo && <span className="eyebrow ml-3">Demo</span>}
+          </span>
+        </header>
+        <h1 className="display text-[40px] md:text-[46px]">{greeting()}</h1>
 
-      <section className="flex items-center justify-between gap-6 rounded-card bg-inv p-6 text-oninv">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-70">Team Workman · {PART_LABEL[part]}</p>
-          <p className="display mt-2 text-[34px] md:text-[42px]">
-            {familyDone} of {familyTotal} done
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="display text-[54px] leading-none">{familyTotal ? Math.round((familyDone / familyTotal) * 100) : 0}%</p>
-        </div>
-      </section>
-
-      <section aria-label="Who's here" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {days.map(({ person, items, done, total, mood }) => {
-          const next = items.find((i) => !i.done && i.part === part) ?? items.find((i) => !i.done && i.part !== "weekly");
-          const closed = done === total;
-          return (
-            <Link
-              key={person.id}
-              href={`/who/${person.slug}`}
-              className="flex flex-col gap-4 rounded-card border border-line bg-card p-5 transition active:scale-[0.98]"
-            >
-              <div className="flex items-center justify-between">
-                <Avatar initials={person.initials} done={closed} />
-                <div className="relative grid place-items-center">
-                  <Ring done={done} total={total} />
-                  <span className="absolute text-sm font-extrabold">
-                    {done}/{total}
-                  </span>
+        {familyGoal && (
+          <InkCard className="p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Family goal</p>
+                <p className="display mt-2 text-[34px] md:text-[40px]">{familyGoal.title}</p>
+                {familyGoal.detail && <p className="mt-1 text-sm text-[#D6D7D9]">{familyGoal.detail}</p>}
+              </div>
+              {familyGoal.targetCents ? (
+                <div className="flex-none text-right">
+                  <p className="display text-[44px] md:text-[56px]">{dollars(familyGoal.savedCents)}</p>
+                  <p className="text-[13px] text-[#D6D7D9]">of {dollars(familyGoal.targetCents)}</p>
                 </div>
-              </div>
-              <div>
-                <p className="display text-[26px]">{person.displayName}</p>
-                <p className="mt-1 line-clamp-1 text-sm font-medium text-muted">
-                  {closed ? "All done today" : next ? `Next: ${next.title}` : "Nothing left"}
-                </p>
-              </div>
-              <p className="eyebrow">{mood ? `Feeling ${MOOD_WORD[mood].toLowerCase()}` : "Tap to check in"}</p>
-            </Link>
-          );
-        })}
-      </section>
+              ) : null}
+            </div>
+            {familyGoal.targetCents ? <div className="mt-5"><VoltBar pct={(familyGoal.savedCents / familyGoal.targetCents) * 100} /></div> : null}
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Link href="/gigs" className="rounded-btn bg-volt px-4 py-3 text-sm font-black uppercase italic text-onvolt">
+                {openGigs.length === 1 ? "See 1 open gig" : `See ${openGigs.length} open gigs`}
+              </Link>
+              <span className="rounded-btn border border-[#5E6066] px-4 py-3 text-sm font-bold">
+                {(() => {
+                  const n = gigs.filter((g) => g.goalId === familyGoal.id && g.status === "open").length;
+                  return n === 1 ? "1 gig pays into this" : `${n} gigs pay into this`;
+                })()}
+              </span>
+            </div>
+          </InkCard>
+        )}
 
-      {weekly.length > 0 && (
-        <section className="rounded-card border border-line bg-card p-5">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="display text-[22px]">This week</h2>
-            <p className="eyebrow">
-              {weekly.filter((w) => w.done).length} of {weekly.length} done
-            </p>
-          </div>
-          <ul className="grid gap-2 md:grid-cols-2">
-            {weekly.map((w) => (
-              <li key={w.id} className="flex items-center gap-3 rounded-btn bg-canvas px-3 py-2.5">
-                <Avatar initials={w.who.initials} size={28} done={w.done} />
-                <span className={`text-sm font-semibold ${w.done ? "text-muted line-through" : ""}`}>{w.title}</span>
-              </li>
-            ))}
-          </ul>
+        <section aria-label="Tap your card to start" className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+          {crew.map(({ person, items, done, total }) => {
+            const left = total - done;
+            const next = items.find((i) => !i.done && i.part === part) ?? items.find((i) => !i.done && i.part !== "weekly");
+            return (
+              <Link key={person.id} href={`/who/${person.slug}`} className="flex flex-col gap-3 rounded-card border border-line bg-card p-4 transition active:scale-[0.98]">
+                <Avatar initials={person.initials} size={40} done={left === 0} />
+                <div>
+                  <p className="text-base font-extrabold">{person.displayName}</p>
+                  <p className="mt-0.5 text-[13px] font-bold">{left === 0 ? "All done" : `${left} left`}</p>
+                  <p className="line-clamp-1 text-xs text-muted">{left === 0 ? "Clear to earn" : next?.title}</p>
+                </div>
+                <Segments done={done} total={total} />
+              </Link>
+            );
+          })}
         </section>
-      )}
+        <p className="eyebrow">Tap your card to check off jobs and claim gigs</p>
 
-      <footer className="mt-auto flex items-center justify-between pt-2">
-        <Link href="/parents" className="eyebrow underline-offset-4 hover:underline">
-          Parents
-        </Link>
-        <p className="eyebrow">Tap your card to start</p>
-      </footer>
+        {openGigs.length > 0 && (
+          <section aria-label="Open gigs">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="display text-[22px]">Open gigs</h2>
+              <Link href="/gigs" className="eyebrow">All gigs →</Link>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+              {openGigs.slice(0, 3).map((g) => (
+                <Link key={g.id} href="/gigs" className="flex flex-col gap-1 rounded-card border border-line bg-card p-4">
+                  <span className="display text-[34px]">{dollars(g.payCents)}</span>
+                  <span className="text-[15px] font-extrabold leading-tight">{g.title}</span>
+                  <span className="text-xs text-muted">
+                    {g.goalId && g.goalId === familyGoal?.id ? `Pays into ${familyGoal.title}` : g.dueLabel ?? PILLAR_LABEL[g.pillar]}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-3.5">
+        <Card className="px-[18px] py-4">
+          <p className="eyebrow">Up next</p>
+          {events.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">Nothing on the calendar. Parents add events from their phones.</p>
+          ) : (
+            <ul className="mt-1.5">
+              {events.slice(0, 5).map((e, i) => (
+                <li key={e.id} className={`flex gap-3.5 py-2.5 ${i ? "border-t border-line" : ""}`}>
+                  <span className="w-[68px] flex-none text-sm font-extrabold">{time(e.startsAt)}</span>
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-bold">{e.title}</p>
+                    {e.detail && <p className="text-xs text-muted">{e.detail}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="px-[18px] py-4">
+          <div className="flex justify-between">
+            <span className="eyebrow">MVSCL this week</span>
+            <span className="text-xs font-bold text-muted">Family</span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-5">
+            {PILLARS.map((p) => {
+              const pct = week[p].due ? Math.round((week[p].done / week[p].due) * 100) : 0;
+              return (
+                <div key={p} className="text-center" title={`${PILLAR_LABEL[p]}: ${week[p].done} of ${week[p].due}`}>
+                  <p className="display text-[18px]">{PILLAR_LETTER[p]}</p>
+                  <div className="relative mx-auto mt-1.5 h-14 w-4 overflow-hidden rounded bg-soft">
+                    <i className="absolute inset-x-0 bottom-0 bg-ink" style={{ height: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {weakest && <p className="mt-2.5 text-[13px] text-muted">{PILLAR_LABEL[weakest]} needs the most love this week.</p>}
+        </Card>
+
+        <Card className="flex-1 px-[18px] py-4">
+          <p className="eyebrow">Come, Follow Me</p>
+          {note ? (
+            <>
+              <p className="mt-2 text-base font-extrabold leading-snug">{note.heading}</p>
+              {note.body && <p className="mt-1.5 text-[13px] text-muted">{note.body}</p>}
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-muted">This week&apos;s lesson goes here. Add it from the Parents page on your phone.</p>
+          )}
+        </Card>
+
+        <Link href="/parents" className="eyebrow mt-auto self-end">Parents</Link>
+      </aside>
     </main>
   );
 }

@@ -55,3 +55,40 @@ export function Wordmark() {
     </div>
   );
 }
+
+export function PillarPill({ letter }: { letter: string }) {
+  return (
+    <span className="grid h-[22px] w-[22px] flex-none place-items-center rounded-[6px] border-[1.5px] border-ink text-[11px] font-black italic">
+      {letter}
+    </span>
+  );
+}
+
+/** Segmented progress: one bar per job. */
+export function Segments({ done, total }: { done: number; total: number }) {
+  return (
+    <div className="flex gap-[3px]" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} className={`h-[5px] flex-1 rounded-[3px] ${i < done ? "bg-ink" : "bg-ring"}`} />
+      ))}
+    </div>
+  );
+}
+
+/** Volt progress bar on the ink card. */
+export function VoltBar({ pct, dark = true }: { pct: number; dark?: boolean }) {
+  return (
+    <div className={`h-[10px] overflow-hidden rounded-[5px] ${dark ? "bg-white/15" : "bg-soft"}`}>
+      <div className="h-full rounded-[5px] bg-volt" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    </div>
+  );
+}
+
+export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <section className={`rounded-card border border-line bg-card ${className}`}>{children}</section>;
+}
+
+/** The one dark "featured" card per screen. Stays ink in both themes. */
+export function InkCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <section className={`rounded-card bg-[#111214] text-white ${className}`}>{children}</section>;
+}

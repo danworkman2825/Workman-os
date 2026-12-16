@@ -1,30 +1,34 @@
 import Link from "next/link";
-import { addResponsibility, doneForNow, removeResponsibility, setTheme } from "@/app/actions";
+import { addEvent, addGig, addToGoal, doneForNow, payGig, removeEvent, removeGig, saveGoal, setTheme, setWeeklyNote } from "@/app/actions";
 import { EnablePush } from "@/components/enable-push";
-import { Avatar, PillarTag } from "@/components/ui";
+import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
+import { hoursFromNow, todayISO, TZ, weekStartISO } from "@/lib/dates";
+import { family } from "@/lib/family";
 import { store } from "@/lib/store";
-import { PART_LABEL, PILLAR_LABEL, PILLARS } from "@/lib/types";
+import { dollars, PILLAR_LABEL, PILLARS } from "@/lib/types";
 import { cookies } from "next/headers";
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold min-w-0";
+const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt";
+
+function when(iso: string) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+}
 
 export default async function Parents() {
-  const people = await store.people();
-  const parent = await currentParent();
+  const [people, parent, me] = await Promise.all([store.people(), currentParent(), store.me()]);
 
-  const me = await store.me();
   if (!parent && me) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col gap-6 px-6 pt-[max(28px,env(safe-area-inset-top))]">
         <Link href="/" className="eyebrow">← Board</Link>
         <h1 className="display text-[40px]">Parents</h1>
-        <p className="text-base font-medium text-muted">Edit jobs from Workman on your phone, signed in as Dad or Mom.</p>
+        <p className="text-base font-medium text-muted">Payday, gigs, goals and the calendar live on Workman on your phone, signed in as Dad or Mom.</p>
       </main>
     );
   }
-
   if (!parent) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col gap-6 px-6 pt-[max(28px,env(safe-area-inset-top))]">
@@ -32,95 +36,227 @@ export default async function Parents() {
         <h1 className="display text-[40px]">Parents</h1>
         <p className="text-sm font-medium text-muted">Who&apos;s editing?</p>
         <div className="grid grid-cols-2 gap-3">
-          {people
-            .filter((p) => p.role === "parent")
-            .map((p) => (
-              <Link key={p.id} href={`/who/${p.slug}`} className="flex flex-col items-center gap-3 rounded-card border border-line bg-card p-5">
-                <Avatar initials={p.initials} />
-                <span className="display text-[22px]">{p.displayName}</span>
-              </Link>
-            ))}
+          {people.filter((p) => p.role === "parent").map((p) => (
+            <Link key={p.id} href={`/who/${p.slug}`} className="flex flex-col items-center gap-3 rounded-card border border-line bg-card p-5">
+              <Avatar initials={p.initials} />
+              <span className="display text-[22px]">{p.displayName}</span>
+            </Link>
+          ))}
         </div>
       </main>
     );
   }
 
-  const days = (await getDays()).filter((d) => d.person.role !== "parent");
+  const [days, goals, gigs, balances, events, note] = await Promise.all([
+    getDays(),
+    family.goals(),
+    family.gigs(),
+    family.balances(),
+    family.events(hoursFromNow(-1), hoursFromNow(14 * 24)),
+    family.weeklyNote(weekStartISO()),
+  ]);
+  const kids = people.filter((p) => p.role !== "parent");
+  const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
+  const familyGoal = goals.find((g) => g.personId === null);
+  const payday = gigs.filter((g) => g.status === "done");
+  const active = gigs.filter((g) => g.status === "open" || g.status === "claimed");
   const dark = (await cookies()).get("wos-theme")?.value === "dark";
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[900px] flex-col gap-5 px-5 pb-10 pt-[max(20px,env(safe-area-inset-top))]">
-      <header className="flex items-end justify-between">
+    <main className="mx-auto flex min-h-dvh max-w-[760px] flex-col gap-4 px-5 pb-12 pt-[max(22px,env(safe-area-inset-top))]">
+      <header className="flex items-end justify-between gap-3">
         <div>
           <Link href="/" className="eyebrow">← Board</Link>
-          <h1 className="display mt-2 text-[40px]">Responsibilities</h1>
-          <p className="mt-1 text-sm font-medium text-muted">Every job is tagged to a pillar. Editing as {parent.displayName}.</p>
+          <h1 className="display mt-2 text-[36px]">Hey {parent.displayName}</h1>
         </div>
         <div className="flex gap-2">
           <form action={setTheme.bind(null, dark ? "light" : "dark")}>
-            <button className="rounded-btn border border-line bg-card px-3 py-2 text-xs font-bold uppercase tracking-wide">
-              {dark ? "Light" : "Dark"} mode
-            </button>
+            <button className="rounded-btn border border-line bg-card px-3 py-2 text-xs font-bold uppercase tracking-wide">{dark ? "Light" : "Dark"}</button>
           </form>
-          <form action={doneForNow}>
-            <button className="rounded-btn bg-inv px-3 py-2 text-xs font-bold uppercase tracking-wide text-oninv">Lock</button>
-          </form>
+          {!me && (
+            <form action={doneForNow}>
+              <button className="rounded-btn bg-inv px-3 py-2 text-xs font-bold uppercase tracking-wide text-oninv">Lock</button>
+            </form>
+          )}
         </div>
       </header>
 
       {me && <EnablePush />}
 
-      <form action={addResponsibility} className="grid gap-2 rounded-card border border-line bg-card p-4 md:grid-cols-[1fr_2fr_1fr_1fr_1fr_auto]">
-        <select name="personId" className="rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" aria-label="Who">
-          {days.map((d) => (
-            <option key={d.person.id} value={d.person.id}>{d.person.displayName}</option>
-          ))}
-        </select>
-        <input name="title" required placeholder="New responsibility" className="rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" />
-        <select name="pillar" className="rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" aria-label="Pillar">
-          {PILLARS.map((p) => (
-            <option key={p} value={p}>{PILLAR_LABEL[p]}</option>
-          ))}
-        </select>
-        <select name="part" className="rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" aria-label="When">
-          {(["morning", "afternoon", "evening", "weekly"] as const).map((p) => (
-            <option key={p} value={p}>{PART_LABEL[p]}</option>
-          ))}
-        </select>
-        <select name="weekday" className="rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" aria-label="Day for weekly jobs">
-          <option value="">Any day</option>
-          {DAYS.map((d, i) => (
-            <option key={d} value={i}>{d}</option>
-          ))}
-        </select>
-        <button className="rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt">Add</button>
-      </form>
-
-      {days.map((d) => (
-        <section key={d.person.id} className="rounded-card border border-line bg-card p-4">
-          <div className="mb-2 flex items-center gap-3">
-            <Avatar initials={d.person.initials} size={36} />
-            <h2 className="display text-[22px]">{d.person.displayName}</h2>
-            <span className="eyebrow ml-auto">{d.items.length} jobs</span>
-          </div>
-          <ul>
-            {d.items.map((i) => (
-              <li key={i.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-                <span className="w-24 flex-none text-xs font-bold uppercase tracking-wide text-muted">
-                  {i.part === "weekly" && i.weekday != null ? DAYS[i.weekday] : PART_LABEL[i.part]}
-                </span>
-                <span className="flex-1 text-sm font-semibold">{i.title}</span>
-                <PillarTag pillar={i.pillar} />
-                <form action={removeResponsibility.bind(null, i.id)}>
-                  <button className="rounded-btn px-2 py-1 text-xs font-bold uppercase text-muted hover:text-ink" aria-label={`Remove ${i.title}`}>
-                    Remove
-                  </button>
+      {/* Payday */}
+      <InkCard className="p-5" >
+        <div id="payday" className="flex items-baseline justify-between">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Payday</p>
+          <p className="text-xs text-[#D6D7D9]">10% tithing · 50% save · 40% spend</p>
+        </div>
+        {payday.length === 0 ? (
+          <p className="mt-2 text-sm text-[#D6D7D9]">Nothing waiting. Finished gigs show up here to check and pay.</p>
+        ) : (
+          <ul className="mt-2">
+            {payday.map((g) => (
+              <li key={g.id} className="flex items-center gap-3 border-t border-white/10 py-3 first:border-0">
+                <span className="display w-16 text-[24px]">{dollars(g.payCents)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-extrabold">{g.title}</p>
+                  <p className="text-xs text-[#D6D7D9]">{name(g.claimedBy)} says it&apos;s done{g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}</p>
+                </div>
+                <form action={payGig.bind(null, g.id)}>
+                  <button className={volt}>Pay</button>
                 </form>
               </li>
             ))}
           </ul>
-        </section>
-      ))}
+        )}
+      </InkCard>
+
+      {/* Money */}
+      <Card className="p-4">
+        <p className="eyebrow mb-2">Money</p>
+        <div className="grid grid-cols-[1fr_repeat(3,minmax(0,72px))] gap-x-3 gap-y-2 text-sm">
+          <span />
+          <span className="text-right text-[11px] font-bold uppercase text-muted">Spend</span>
+          <span className="text-right text-[11px] font-bold uppercase text-muted">Save</span>
+          <span className="text-right text-[11px] font-bold uppercase text-muted">Tithing</span>
+          {kids.map((k) => {
+            const m = balances.get(k.id) ?? { spend: 0, save: 0, tithing: 0 };
+            return [
+              <span key={k.id} className="font-bold">{k.displayName}</span>,
+              <span key={k.id + "s"} className="text-right font-semibold">{dollars(m.spend)}</span>,
+              <span key={k.id + "v"} className="text-right font-semibold">{dollars(m.save)}</span>,
+              <span key={k.id + "t"} className="text-right font-semibold">{dollars(m.tithing)}</span>,
+            ];
+          })}
+        </div>
+      </Card>
+
+      {/* Gigs */}
+      <Card className="p-4">
+        <p className="eyebrow">Gigs</p>
+        <ul className="mt-1">
+          {active.map((g) => (
+            <li key={g.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
+              <span className="w-14 font-extrabold">{dollars(g.payCents)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">{g.title}</p>
+                <p className="text-xs text-muted">
+                  {g.status === "claimed" ? `${name(g.claimedBy)} is on it` : g.forPerson ? `For ${name(g.forPerson)}` : "Open to anyone"}
+                  {g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}
+                  {g.dueLabel ? ` · ${g.dueLabel}` : ""}
+                </p>
+              </div>
+              <form action={removeGig.bind(null, g.id)}>
+                <button className="text-xs font-bold uppercase text-muted" aria-label={`Remove ${g.title}`}>Remove</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        <form action={addGig} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-6">
+          <input name="title" required placeholder="New gig" className={`${field} col-span-2 md:col-span-2`} />
+          <input name="pay" required inputMode="decimal" placeholder="$ pay" className={field} />
+          <select name="forPerson" className={field} aria-label="Who">
+            <option value="">Anyone</option>
+            {kids.filter((k) => k.role !== "kitchen").map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
+          </select>
+          <select name="pillar" className={field} aria-label="Pillar" defaultValue="legacy">
+            {PILLARS.map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
+          </select>
+          <input name="due" placeholder="When" className={field} />
+          {familyGoal && (
+            <label className="col-span-2 flex items-center gap-2 text-sm font-semibold md:col-span-4">
+              <input type="checkbox" name="goalId" value={familyGoal.id} className="h-4 w-4" /> Pays into {familyGoal.title} instead
+            </label>
+          )}
+          <button className={`${volt} col-span-2`}>Add gig</button>
+        </form>
+      </Card>
+
+      {/* Family goal */}
+      <Card className="p-4">
+        <p className="eyebrow">Family goal</p>
+        {familyGoal && familyGoal.targetCents ? (
+          <div className="mt-2">
+            <div className="flex items-baseline justify-between">
+              <p className="display text-[24px]">{familyGoal.title}</p>
+              <p className="font-extrabold">{dollars(familyGoal.savedCents)} <span className="text-muted">of {dollars(familyGoal.targetCents)}</span></p>
+            </div>
+            <div className="mt-2"><VoltBar pct={(familyGoal.savedCents / familyGoal.targetCents) * 100} dark={false} /></div>
+            <form action={addToGoal} className="mt-3 flex gap-2">
+              <input type="hidden" name="id" value={familyGoal.id} />
+              <input name="amount" inputMode="decimal" placeholder="$ add" className={`${field} w-28`} />
+              <button className="rounded-btn border border-line px-4 text-sm font-bold uppercase">Add money</button>
+            </form>
+          </div>
+        ) : null}
+        <form action={saveGoal} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
+          {familyGoal && <input type="hidden" name="id" value={familyGoal.id} />}
+          <input name="title" required defaultValue={familyGoal?.title} placeholder="Goal, like Spring break" className={`${field} col-span-2`} />
+          <input name="detail" defaultValue={familyGoal?.detail ?? ""} placeholder="One line about it" className={`${field} col-span-2`} />
+          <input name="target" inputMode="decimal" defaultValue={familyGoal?.targetCents ? familyGoal.targetCents / 100 : ""} placeholder="$ target" className={field} />
+          <input type="hidden" name="pillar" value="legacy" />
+          <button className={volt}>{familyGoal ? "Save" : "Set goal"}</button>
+        </form>
+      </Card>
+
+      {/* Kids' goals */}
+      <Card className="p-4">
+        <p className="eyebrow">Kids&apos; goals</p>
+        <ul className="mt-1">
+          {goals.filter((g) => g.personId).map((g) => (
+            <li key={g.id} className="flex items-center justify-between border-t border-line py-2.5 text-sm first:border-0">
+              <span><b>{name(g.personId)}</b> · {g.title}{g.pillar ? ` · ${PILLAR_LABEL[g.pillar]}` : ""}</span>
+              {g.targetCents ? <span className="font-bold">{dollars(g.savedCents)} of {dollars(g.targetCents)}</span> : null}
+            </li>
+          ))}
+        </ul>
+        <form action={saveGoal} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-5">
+          <select name="personId" className={field} aria-label="Who">
+            {kids.map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
+          </select>
+          <input name="title" required placeholder="Goal, like Juggle 50" className={`${field} md:col-span-2`} />
+          <select name="pillar" className={field} aria-label="Pillar">
+            {PILLARS.map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
+          </select>
+          <input name="target" inputMode="decimal" placeholder="$ target (optional)" className={field} />
+          <button className={`${volt} col-span-2 md:col-span-5`}>Add goal</button>
+        </form>
+      </Card>
+
+      {/* Calendar */}
+      <Card className="p-4">
+        <p className="eyebrow">Calendar</p>
+        <ul className="mt-1">
+          {events.map((e) => (
+            <li key={e.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
+              <span className="w-24 flex-none text-xs font-extrabold uppercase">{when(e.startsAt)}</span>
+              <span className="min-w-0 flex-1 text-sm"><b>{e.title}</b>{e.detail ? ` · ${e.detail}` : ""}</span>
+              <form action={removeEvent.bind(null, e.id)}>
+                <button className="text-xs font-bold uppercase text-muted">Remove</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        <form action={addEvent} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-5">
+          <input name="title" required placeholder="Rocky to soccer" className={`${field} col-span-2`} />
+          <input name="detail" placeholder="Dad drives" className={field} />
+          <input name="day" type="date" required defaultValue={todayISO()} className={field} />
+          <input name="time" type="time" required defaultValue="17:30" className={field} />
+          <button className={`${volt} col-span-2 md:col-span-5`}>Add to calendar</button>
+        </form>
+      </Card>
+
+      {/* Come, Follow Me */}
+      <Card className="p-4">
+        <p className="eyebrow">Come, Follow Me this week</p>
+        <form action={setWeeklyNote} className="mt-2 flex flex-col gap-2">
+          <input name="heading" required defaultValue={note?.heading} placeholder="The verse or theme" className={field} />
+          <textarea name="body" defaultValue={note?.body ?? ""} placeholder="What we'll do with it tonight" rows={2} className={field} />
+          <button className={`${volt} self-start`}>Save</button>
+        </form>
+      </Card>
+
+      <Link href="/parents/jobs" className="rounded-card border border-line bg-card p-4 text-sm font-extrabold">
+        Jobs and pillars → <span className="font-medium text-muted">{days.reduce((n, d) => n + d.items.length, 0)} jobs across {days.filter((d) => d.items.length).length} kids</span>
+      </Link>
     </main>
   );
 }

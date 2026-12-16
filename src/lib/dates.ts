@@ -29,3 +29,8 @@ export function weekStartISO(now = new Date()): string {
   d.setUTCDate(d.getUTCDate() - back);
   return d.toISOString().slice(0, 10);
 }
+
+/** ISO timestamp offset from now by hours (negative = past). */
+export function hoursFromNow(h: number, now = new Date()): string {
+  return new Date(now.getTime() + h * 3600 * 1000).toISOString();
+}
