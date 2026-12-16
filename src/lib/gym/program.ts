@@ -178,6 +178,7 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
   const lb = (k: string) => kgToLb(race[k]);
   const pc = paces(p.fiveKs);
   const easy = w.deload || w.phase === "taper";
+  const doubles = p.division === "doubles";
 
   if (w.raceWeek && p.raceOn) {
     const raceDow = dowOf(p.raceOn);
@@ -198,7 +199,8 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
 
   switch (dow) {
     case 1: {
-      const push = w.phase === "base" ? { sets: 4, meters: 15, weightLb: Math.round(lb("sled_push") * 1.2), note: "Heavier than race weight, short and strong." }
+      const heavy = p.sex === "f" && p.division === "doubles" ? 1 : 1.2; // 152 kg is already heavy for Mom in mixed doubles
+      const push = w.phase === "base" ? { sets: 4, meters: 15, weightLb: Math.round(lb("sled_push") * heavy), note: heavy > 1 ? "Heavier than race weight, short and strong." : "Race weight, short and strong." }
         : w.phase === "build" ? { sets: 4, meters: 25, weightLb: lb("sled_push"), note: "Race weight. Two pushes = one race lap." }
         : { sets: 2, meters: 50, weightLb: lb("sled_push"), note: "Race weight, full race distance, unbroken." };
       return { key, dow, title: "Lower strength", focus: "Squat + sled push", kind: "strength", minutes: 70, blocks: [
@@ -243,7 +245,7 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
         { key: "sandbag_lunge", sets: 1, meters: full ? 100 : 50, weightLb: lb("sandbag_lunge") },
       ].slice(0, rounds);
       return { key, dow, title: "Hyrox engine", focus: "Compromised running", kind: "engine", minutes: 25 + rounds * 9, blocks: [
-        { label: `${rounds} rounds`, note: "Run 1 km, go straight into the next station, rest 90 seconds. The skill is running well on tired legs.", items: [
+        { label: `${rounds} rounds`, note: doubles ? "Run 1 km, go straight into the next station, rest 90 seconds. In doubles you'll only carry about half of each station on race day, so attack these faster than feels sustainable." : "Run 1 km, go straight into the next station, rest 90 seconds. The skill is running well on tired legs.", items: [
           { key: "run", sets: rounds, meters: 1000, pace: pc?.hyrox },
           ...stations,
         ] },
@@ -277,6 +279,7 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
     }
     case 6: {
       const partner = true;
+      const split = doubles ? " Doubles: run every km side by side, then split the station in quick turns (about 250 m ski or row, 25 wall balls, one sled length each)." : "";
       if (w.deload) {
         return { key, dow, title: "Partner flow", focus: "Easy, together", kind: "engine", minutes: 40, partner, blocks: [
           { label: "40 minutes, easy", note: "You go, they rest. Swap every station. Conversation pace.", items: [
@@ -288,13 +291,13 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
       }
       if (w.phase === "peak" && w.weeksToRace !== null && w.weeksToRace === 3) {
         return { key, dow, title: "Race simulation", focus: "Full Hyrox, timed", kind: "sim", minutes: 100, partner, blocks: [
-          { label: "Full simulation", note: "All 8 runs and 8 stations at race weight. Treat it like race day: same breakfast, same shoes.", items: [{ key: "run", sets: 8, meters: 1000, pace: pc?.hyrox }, ...RACE.map((s) => station(s.key, 1, s.meters, s.reps, lb))] },
+          { label: "Full simulation", note: `All 8 runs and 8 stations at race weight. Treat it like race day: same breakfast, same shoes.${split}`, items: [{ key: "run", sets: 8, meters: 1000, pace: pc?.hyrox }, ...RACE.map((s) => station(s.key, 1, s.meters, s.reps, lb))] },
         ] };
       }
       if (w.phase === "base") {
         const half = w.week % 2 === 1 ? RACE.slice(0, 4) : RACE.slice(4);
         return { key, dow, title: w.week % 2 === 1 ? "Half Hyrox: front" : "Half Hyrox: back", focus: "4 runs + 4 stations", kind: "sim", minutes: 50, partner, blocks: [
-          { label: "For time", note: "1 km run before each station. Steady, not all-out. Write the time down.", items: [
+          { label: "For time", note: `1 km run before each station. Steady, not all-out. Write the time down.${split}`, items: [
             { key: "run", sets: 4, meters: 1000, pace: pc?.hyrox },
             ...half.map((s) => station(s.key, 1, s.meters, s.reps, lb)),
           ] },
@@ -302,7 +305,7 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
       }
       if (w.phase === "build") {
         return { key, dow, title: "Stations, short runs", focus: "All 8 stations, 500 m runs", kind: "sim", minutes: 70, partner, blocks: [
-          { label: "For time", note: "500 m run, then the next station at full race distance and race weight.", items: [
+          { label: "For time", note: `500 m run, then the next station at full race distance and race weight.${split}`, items: [
             { key: "run", sets: 8, meters: 500, pace: pc?.hyrox },
             ...RACE.map((s) => station(s.key, 1, s.meters, s.reps, lb)),
           ] },
@@ -320,7 +323,7 @@ export function dayPlan(p: Profile, dateISO: string): DayPlan {
         ] };
       }
       return { key, dow, title: "Race pace", focus: "8 x 1 km + half stations", kind: "sim", minutes: 80, partner, blocks: [
-        { label: "For time", note: "Every run at race pace. Half of each station. This is your dress rehearsal.", items: [
+        { label: "For time", note: `Every run at race pace. Half of each station. This is your dress rehearsal.${split}`, items: [
           { key: "run", sets: 8, meters: 1000, pace: pc?.hyrox },
           ...RACE.map((s) => station(s.key, 1, s.meters ? Math.round(s.meters / 2) : undefined, s.reps ? s.reps / 2 : undefined, lb)),
         ] },
@@ -350,5 +353,5 @@ export function weekPlan(p: Profile, dateISO: string): { date: string; plan: Day
 }
 
 export function defaultProfile(personId: string, sex: Sex, today: string): Profile {
-  return { personId, sex, division: "open", startOn: mondayOf(today), raceOn: null, raceName: null, fiveKs: null, tm: {} };
+  return { personId, sex, division: "doubles", startOn: mondayOf(today), raceOn: null, raceName: null, fiveKs: null, tm: {} };
 }

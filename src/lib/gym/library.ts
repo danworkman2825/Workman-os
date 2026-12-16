@@ -132,18 +132,15 @@ export const SIM_SEGMENTS = RACE.flatMap((s, i) => [
 const KG = 2.20462;
 export const kgToLb = (kg: number) => Math.round(kg * KG);
 
-/** Race weights in kg, 2025/26 rulebook. Doubles race at the Open weights for each partner's category; mixed doubles sleds use the men's Open load. */
+/**
+ * Race weights in kg, 2025/26 standards. Mixed doubles races every station at the Men's Open
+ * load (152/103 kg sleds, 2 x 24 kg carry, 20 kg bag, 6 kg ball) for both partners.
+ */
 export function raceWeightsKg(sex: Sex, division: Division): Record<string, number> {
-  const pro = division === "pro";
-  if (sex === "f" && division !== "doubles") {
-    return pro
-      ? { sled_push: 152, sled_pull: 103, farmers_carry: 24, sandbag_lunge: 20, wall_balls: 6 }
-      : { sled_push: 102, sled_pull: 78, farmers_carry: 16, sandbag_lunge: 10, wall_balls: 4 };
-  }
-  if (sex === "f") return { sled_push: 152, sled_pull: 103, farmers_carry: 16, sandbag_lunge: 10, wall_balls: 4 };
-  return pro
-    ? { sled_push: 202, sled_pull: 153, farmers_carry: 32, sandbag_lunge: 30, wall_balls: 9 }
-    : { sled_push: 152, sled_pull: 103, farmers_carry: 24, sandbag_lunge: 20, wall_balls: 6 };
+  const menOpen = { sled_push: 152, sled_pull: 103, farmers_carry: 24, sandbag_lunge: 20, wall_balls: 6 };
+  if (division === "doubles") return menOpen;
+  if (division === "pro") return sex === "f" ? menOpen : { sled_push: 202, sled_pull: 153, farmers_carry: 32, sandbag_lunge: 30, wall_balls: 9 };
+  return sex === "f" ? { sled_push: 102, sled_pull: 78, farmers_carry: 16, sandbag_lunge: 10, wall_balls: 4 } : menOpen;
 }
 
 export const DIVISION_LABEL: Record<Division, string> = { open: "Open", pro: "Pro", doubles: "Mixed doubles" };
