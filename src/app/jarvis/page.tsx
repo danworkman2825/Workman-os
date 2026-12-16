@@ -97,32 +97,34 @@ export default async function JarvisPage() {
         </details>
       )}
 
-      {!ready && (
+      {!ready && speaker.role === "parent" && onKitchen && (
         <Card className="px-4 py-4">
-          <p className="eyebrow">Almost ready</p>
-          {speaker.role === "parent" ? (
-            <p className="mt-1.5 text-sm font-medium">
-              Jarvis is built and waiting for its brain. Add an <b>ANTHROPIC_API_KEY</b> in the Vercel project&apos;s environment variables (with a monthly spend limit in the Claude Console) and redeploy. Requests from the kids still show up here meanwhile.
-            </p>
-          ) : (
-            <p className="mt-1.5 text-sm font-medium">Jarvis is almost ready. Mom and Dad are switching it on.</p>
-          )}
+          <p className="eyebrow">Jarvis lives in ChatGPT</p>
+          <p className="mt-1.5 text-sm font-medium">Open ChatGPT on your phone and ask it there. It can do everything in the app as you.</p>
         </Card>
       )}
 
-      <Chat
+      {!ready && speaker.role !== "parent" && (
+        <Card className="px-4 py-4">
+          <p className="eyebrow">Not on yet</p>
+          <p className="mt-1.5 text-sm font-medium">Jarvis isn&apos;t switched on for the crew right now. Ask Mom or Dad if you need something.</p>
+          <Link href={back} className="mt-3 inline-block rounded-btn bg-volt px-4 py-2 text-xs font-extrabold uppercase text-onvolt">Back</Link>
+        </Card>
+      )}
+
+      {ready && <Chat
         name={speaker.displayName}
         role={speaker.role}
         ready={ready}
         initial={toChat(convo.messages, actions)}
         ideas={suggestions(speaker)}
         readAloud={speaker.role === "little"}
-      />
+      />}
 
       {speaker.role === "parent" && !onKitchen && (
-        <details className="group rounded-card border border-line bg-card px-4 py-3">
+        <details open={!ready} className="group rounded-card border border-line bg-card px-4 py-3">
           <summary className="flex cursor-pointer list-none items-baseline justify-between">
-            <span className="eyebrow">Connect your own AI (ChatGPT, Claude)</span>
+            <span className="eyebrow">{ready ? "" : "Use Jarvis in ChatGPT · "}Connect your own AI (ChatGPT, Claude)</span>
             <span className="text-xs font-bold text-muted group-open:hidden">Set up</span>
           </summary>
           <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-sm font-medium">

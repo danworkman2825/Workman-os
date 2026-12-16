@@ -1,4 +1,5 @@
 import { Nav, type NavItem } from "@/components/nav";
+import { brainReady } from "@/lib/agent/brain";
 import { family } from "@/lib/family";
 import { store } from "@/lib/store";
 
@@ -25,7 +26,7 @@ export async function NavForViewer() {
       { href: "/parents", label: "Parents", icon: "parents", note: toPay ? `Payday: ${toPay} to pay` : "Payday, jobs, goals", badge: toPay },
       { href: "/gigs", label: "Gigs", icon: "gigs", note: open === 1 ? "1 open" : `${open} open` },
       { href: "/training", label: "Train", icon: "train", note: "Kids' plans" },
-      { href: "/jarvis", label: "Jarvis", icon: "jarvis", note: "Ask anything" },
+      { href: "/jarvis", label: "Jarvis", icon: "jarvis", note: brainReady() ? "Ask anything" : "Use it in ChatGPT" },
     ];
     return <Nav tabs={tabs} more={more} />;
   }
@@ -41,7 +42,8 @@ export async function NavForViewer() {
     const more: NavItem[] = [
       { href: "/calendar", label: "Calendar", icon: "cal", note: "The family week" },
       { href: "/prizes", label: "Prize store", icon: "prizes", note: "Spend your points" },
-      { href: "/jarvis", label: "Jarvis", icon: "jarvis", note: "Ask anything" },
+      // Jarvis in the app only has a brain with an API key; Dan chose the ChatGPT connector only, so kids don't see it.
+      ...(brainReady() ? [{ href: "/jarvis", label: "Jarvis", icon: "jarvis", note: "Ask anything" } as NavItem] : []),
     ];
     return <Nav tabs={tabs} more={more} />;
   }
