@@ -2,46 +2,163 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * App-wide nav. Each feature adds ONE line here when its route ships.
- * Hidden on the PIN pad and the sign-in page.
+ * App-wide bottom menu: at most five tabs, chosen per person (see nav-server.tsx),
+ * so it never scrolls sideways. Anything else sits under More.
+ * Hidden on the PIN pad, sign-in, sitter and OAuth pages.
  */
-export const NAV: { href: string; label: string }[] = [
-  { href: "/", label: "Home" },
-  { href: "/gigs", label: "Gigs" },
-  { href: "/mvscl", label: "MVSCL" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/training", label: "Train" },
-  { href: "/gym", label: "Gym" },
-  { href: "/jarvis", label: "Jarvis" },
-  { href: "/parents", label: "Parents" },
-];
+export type NavIcon = "home" | "cal" | "mvscl" | "gym" | "train" | "gigs" | "jarvis" | "parents" | "prizes" | "more";
+export type NavItem = { href: string; label: string; icon: NavIcon; note?: string; badge?: number };
 
-export function Nav() {
-  const path = usePathname();
-  if (path.startsWith("/login") || path.startsWith("/who/") || path.startsWith("/sitter/") || path.startsWith("/oauth/")) return null;
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const PATHS: Record<NavIcon, React.ReactNode> = {
+  home: <path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" />,
+  cal: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  mvscl: <path d="M4 20V12M9 20V6M14 20V10M19 20V4" />,
+  gym: <path d="M2 12h20M5 8v8M19 8v8M8 6v12M16 6v12" />,
+  train: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M10 2h4" /></>,
+  gigs: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M8 6V4h8v2M3 12h18" /></>,
+  jarvis: <path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z" />,
+  parents: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
+  prizes: <><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" /></>,
+  more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
+};
+
+export function Icon({ name, size = 22 }: { name: NavIcon; size?: number }) {
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:mx-auto md:mt-2 md:max-w-[1240px] md:border-0 md:bg-transparent md:px-8 md:pb-0"
-    >
-      <ul className="flex overflow-x-auto [scrollbar-width:none] md:justify-start md:gap-2">
-        {NAV.map((n) => (
-          <li key={n.href} className="min-w-[62px] flex-1 md:min-w-0 md:flex-none">
-            <Link
-              href={n.href}
-              aria-current={active(n.href) ? "page" : undefined}
-              className={`flex h-14 items-center justify-center text-[11px] font-extrabold uppercase tracking-wide md:h-9 md:text-[12px] md:rounded-btn md:px-3.5 ${
-                active(n.href) ? "text-ink md:bg-inv md:text-oninv" : "text-muted"
-              }`}
-            >
-              {n.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {PATHS[name]}
+    </svg>
   );
+}
+
+const HIDDEN = ["/login", "/who/", "/sitter/", "/oauth/"];
+
+function isActive(path: string, href: string) {
+  return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+}
+
+function Badge({ n }: { n?: number }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -top-1 left-[calc(50%+8px)] min-w-[18px] rounded-full bg-inv px-1 text-center text-[10px] font-black leading-[16px] text-volt">
+      {n > 9 ? "9+" : n}
+    </span>
+  );
+}
+
+function Tab({ icon, label, active, badge }: { icon: NavIcon; label: string; active: boolean; badge?: number }) {
+  return (
+    <span className={`relative flex h-14 flex-col items-center justify-center gap-[3px] ${active ? "text-ink" : "text-muted"}`}>
+      <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-volt text-onvolt" : ""}`}>
+        <Icon name={icon} />
+      </span>
+      <span className={`text-[10px] uppercase tracking-[0.04em] ${active ? "font-black italic" : "font-extrabold"}`}>{label}</span>
+      <Badge n={badge} />
+    </span>
+  );
+}
+
+export function Nav({ tabs, more = [] }: { tabs: NavItem[]; more?: NavItem[] }) {
+  const path = usePathname();
+  // The More sheet remembers which screen it was opened on, so it closes by itself when the screen changes.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => {
+    const next = typeof v === "function" ? v(open) : v;
+    setOpenOn(next ? path : null);
+  };
+  const sheet = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    sheet.current?.querySelector("a")?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  if (HIDDEN.some((p) => path.startsWith(p))) return null;
+
+  const moreActive = more.some((m) => isActive(path, m.href));
+  const moreBadge = more.reduce((n, m) => n + (m.badge ?? 0), 0);
+
+  return (
+    <>
+      {open && (
+        <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="More">
+          <button aria-label="Close" onClick={() => setOpen(false)} className="absolute inset-0 bg-[#111214]/45" />
+          <div
+            ref={sheet}
+            className="absolute inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] mx-auto max-w-[640px] rounded-t-[22px] bg-card px-5 pb-3 pt-3"
+          >
+            <div className="mx-auto mb-3 h-[5px] w-10 rounded bg-ring" />
+            <p className="display mb-1 text-[24px]">More</p>
+            <ul>
+              {more.map((m) => (
+                <li key={m.href}>
+                  <Link
+                    href={m.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={isActive(path, m.href) ? "page" : undefined}
+                    className="flex items-center gap-3 border-t border-line py-3 text-[15px] font-extrabold"
+                  >
+                    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-[10px] bg-soft">
+                      <Icon name={m.icon} size={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {m.label}
+                      {m.note && <span className="block text-xs font-semibold text-muted">{m.note}</span>}
+                    </span>
+                    {m.badge ? (
+                      <span className="rounded-full bg-volt px-2.5 py-0.5 text-xs font-black text-onvolt">{m.badge}</span>
+                    ) : (
+                      <span className="text-muted" aria-hidden="true">›</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      >
+        <ul className="mx-auto flex max-w-[640px]">
+          {tabs.map((t) => {
+            const active = !open && isActive(path, t.href);
+            return (
+              <li key={t.href} className="flex-1">
+                <Link href={t.href} aria-current={active ? "page" : undefined} aria-label={t.badge ? `${t.label}, ${t.badge} new` : undefined}>
+                  <Tab icon={t.icon} label={t.label} active={active} badge={t.badge} />
+                </Link>
+              </li>
+            );
+          })}
+          {more.length > 0 && (
+            <li className="flex-1">
+              <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                aria-expanded={open}
+                aria-haspopup="dialog"
+                aria-label={moreBadge ? `More, ${moreBadge} waiting` : "More"}
+                className="w-full"
+              >
+                <Tab icon="more" label="More" active={open || moreActive} badge={moreBadge} />
+              </button>
+            </li>
+          )}
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+/** Same height as the bar, shown for the split second before the person's tabs load. */
+export function NavPlaceholder() {
+  return <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-50 h-[calc(56px+env(safe-area-inset-bottom))] border-t border-line bg-card/95" />;
 }
