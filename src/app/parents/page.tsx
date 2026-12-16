@@ -4,6 +4,7 @@ import { EnablePush } from "@/components/enable-push";
 import { prizes } from "@/lib/prizes";
 import { loadPrizesCard, PinsCard, PrizesCard } from "./prizes-card";
 import { HomeworkParents } from "./homework-card";
+import { ReadingParents } from "./reading-card";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
@@ -116,6 +117,8 @@ export default async function Parents() {
       </InkCard>
 
       <HomeworkParents people={people} />
+
+      <ReadingParents people={people} parent={parent} />
 
       {/* Money */}
       <Card className="p-4">

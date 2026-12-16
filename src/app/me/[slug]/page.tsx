@@ -17,6 +17,8 @@ import { homework } from "@/lib/homework";
 import { todayISO } from "@/lib/dates";
 import { TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
+import { MyReadingCard } from "@/components/reading/cards";
+import { reading } from "@/lib/reading";
 
 const ORDER: Part[] = ["morning", "afternoon", "evening", "weekly"];
 
@@ -26,7 +28,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const respP = store.responsibilities();
   const pointsP = loadPointsRow();
   pointsP.catch(() => {});
-  const [day, , streakMap, goals, gigs, balances, athletesAll] = await Promise.all([
+  const [day, , streakMap, goals, gigs, balances, athletesAll, books, readLogs] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
@@ -34,6 +36,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
     family.gigs(),
     family.balances(),
     athletes(),
+    reading.books(),
+    reading.logs("2000-01-01"),
   ]);
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
@@ -129,6 +133,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           </Card>
         );
       })}
+
+      <MyReadingCard person={me} books={books} logs={readLogs} />
 
       {athlete && <TrainingCard a={athlete} slug={me.slug} />}
 
