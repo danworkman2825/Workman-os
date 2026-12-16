@@ -16,10 +16,10 @@ export const maxDuration = 60;
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 // Kid-only tools (asking parents, safety alerts) make no sense from a parent's ChatGPT.
 const SKIP = new Set(["ask_parents", "tell_parents_now"]);
-const READ_ONLY = /^(get_|list_|family_today$)/;
+const READ_ONLY = /^(get_|list_|family_today$|family_pulse$)/;
 const DESTRUCTIVE = /^(remove_|pay_)/;
 
-const INSTRUCTIONS = `Workman OS is the Workman family's app (Denver, Colorado). Mom and Dad use these tools to run the family: jobs (daily responsibilities), gigs (paid extra work kids claim), goals, money (Spend / Save / Tithing), the family calendar, kids' athletic training, the parents' gym and Hyrox plan, and MVSCL habits (Mind, Vitality, Soul, Character, Legacy). Kids: Leo 16, Rocky 9, Goldie 7, Rome 4. Refer to people by first name. Times are America/Denver. Call get_today first if you need today's date. Keep the tone encouraging; never write about anger.`;
+const INSTRUCTIONS = `Workman OS is the Workman family's app (Denver, Colorado). Mom and Dad use these tools to run the family: jobs (daily responsibilities), gigs (paid extra work kids claim), goals, money (Spend / Save / Tithing), the family calendar, the prize store and points, homework, kids' athletic training (plans and logging sessions), the parents' gym and Hyrox plan (logging sets, PRs, lift history), MVSCL habits and Sunday check-ins (Mind, Vitality, Soul, Character, Legacy), and the family pulse (mood trends). Kids: Leo 16, Rocky 9, Goldie 7, Rome 4. Refer to people by first name. Times are America/Denver. Call get_today first if you need today's date. Keep the tone encouraging; never write about anger.`;
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
 

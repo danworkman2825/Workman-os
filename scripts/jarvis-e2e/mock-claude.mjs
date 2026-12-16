@@ -44,6 +44,10 @@ function script(body) {
     return { text: `All set. ${out.split("\n").slice(0, 3).join(" ")}` };
   }
 
+  if (ask.includes("homework")) return { tool: { name: "add_homework", input: { subject: "Math", detail: "Page 42, odds" } } };
+  if (ask.includes("prize")) return { tool: { name: "ask_for_prize", input: { prize_id: "z1" } } };
+  if (ask.includes("log my training")) return { tool: { name: "log_training", input: { effort: 7, body: "good", minutes: 20, note: "Felt fast" } } };
+  if (ask.includes("check-in")) return { tool: { name: "save_checkin", input: { ratings: { mind: 3, vitality: 2, soul: 3, character: 2, legacy: 3 }, answers: { soul: "Grateful for my family" }, focus_pillar: "character" } } };
   if (ask.includes("what gigs") || ask.includes("claim")) return { tool: { name: "list_gigs", input: {} } };
   if (ask.includes("soccer")) return { text: "On it.", tool: { name: "add_event", input: { title: "Rocky soccer practice", date: tomorrow(), start_time: "17:00", who: ["Rocky", "Dad"], notes: "Dad drives" } } };
   if (ask.includes("pay")) return { tool: { name: "list_gigs", input: {} } };
