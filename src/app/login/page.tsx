@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
 import { Wordmark } from "@/components/ui";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
 
@@ -11,7 +12,10 @@ async function sendCode(form: FormData) {
   const sb = await supabaseServer();
   // Only people already in the family can sign in; no new accounts from this page.
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-  redirect(error ? `/login?error=send&email=${encodeURIComponent(email)}` : `/login?sent=1&email=${encodeURIComponent(email)}`);
+  // A double tap sends twice; the second is rate limited but the first code is on its way.
+  const tooSoon = error?.code === "over_email_send_rate_limit" || error?.status === 429;
+  if (error && !tooSoon) redirect(`/login?error=send&email=${encodeURIComponent(email)}`);
+  redirect(`/login?sent=1&email=${encodeURIComponent(email)}`);
 }
 
 async function verifyCode(form: FormData) {
@@ -63,10 +67,10 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
             <input name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} placeholder="Email" className={field} />
             {error === "send" && (
               <p className="text-sm font-semibold" role="alert">
-                We couldn&apos;t send a code to that email. Check it&apos;s the one your family account uses, or wait a minute and try again.
+                That email isn&apos;t set up for Workman yet. Check the spelling, or ask Dad to add it.
               </p>
             )}
-            <button className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt">Email me a code</button>
+            <SubmitButton className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt" pending="Sending…">Email me a code</SubmitButton>
           </form>
           <form action={kitchenSignIn} className="flex flex-col gap-3 border-t border-line pt-6">
             <p className="eyebrow">Kitchen iPad</p>
@@ -80,7 +84,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               className={`${field} text-center text-xl tracking-[0.3em]`}
             />
             {error === "kitchen" && <p className="text-sm font-semibold" role="alert">That passcode didn&apos;t work.</p>}
-            <button className="rounded-btn bg-inv py-4 font-black uppercase italic text-oninv">Set up kitchen</button>
+            <SubmitButton className="rounded-btn bg-inv py-4 font-black uppercase italic text-oninv" pending="Checking…">Set up kitchen</SubmitButton>
           </form>
         </>
       ) : (
@@ -102,7 +106,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               className={`${field} text-center text-2xl tracking-[0.3em]`}
             />
             {error === "code" && <p className="text-sm font-semibold" role="alert">That code didn&apos;t work. Check the newest email and try again.</p>}
-            <button className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt">Sign in</button>
+            <SubmitButton className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt" pending="Checking…">Sign in</SubmitButton>
           </form>
           <a href={`/login?email=${encodeURIComponent(email)}`} className="eyebrow text-center">Use a different email or resend</a>
         </>
