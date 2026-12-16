@@ -7,7 +7,8 @@ import { calendar, splitId } from "./data";
 import { editEventIcs, newEventIcs, occurrences, skipOccurrenceIcs, type EventInput } from "./ics";
 import { peopleInText } from "./people";
 import { denverDay, denverToDate } from "./time";
-import type { AccountSecret, CalEvent, RemoteRow, SyncTarget } from "./types";
+import { personalCalendars } from "./routing";
+import type { AccountSecret, CalEvent, CalSource, RemoteRow, SyncTarget } from "./types";
 
 /** How far back and ahead Workman keeps a copy of Apple's events. */
 export function syncWindow(now = new Date()) {
@@ -137,15 +138,21 @@ export async function connectApple(input: { serverUrl: string; username: string;
   });
   const existing = await calendar.sources();
   const hasTarget = existing.some((s) => s.isTarget);
+  const people = await store.people();
   // Suggest the shared family calendar as the place new events go.
   const family = found.calendars.find((c) => /family|workman|home/i.test(c.name));
-  await calendar.addSources(found.calendars.map((c) => ({
-    accountId, kind: "caldav" as const, url: c.url, name: c.name, color: c.color,
-    enabled: true,
-    isTarget: !hasTarget && c === (family ?? null),
-    inFeed: c === family,
-    people: input.personId && c !== family ? [input.personId] : [],
-  })));
+  await calendar.addSources(found.calendars.map((c) => {
+    // A calendar named for someone ("Rocky") is theirs; anything else is the connecting parent's.
+    const own = personalCalendars([{ id: c.url, kind: "caldav", enabled: true, name: c.name } as CalSource], people);
+    const ownerId = [...own.keys()][0];
+    return {
+      accountId, kind: "caldav" as const, url: c.url, name: c.name, color: c.color,
+      enabled: true,
+      isTarget: !hasTarget && c === (family ?? null),
+      inFeed: c === family || Boolean(ownerId),
+      people: ownerId ? [ownerId] : input.personId && c !== family ? [input.personId] : [],
+    };
+  }));
   await syncFamily({ force: true });
   return { accountId, calendars: found.calendars.length };
 }
@@ -157,7 +164,11 @@ export async function refreshCalendars(accountId: string) {
   const accounts = await calendar.accounts();
   const owner = accounts.find((x) => x.id === accountId)?.personId ?? null;
   const cals = await listCalendars(creds(a));
-  await calendar.addSources(cals.map((c) => ({ accountId, kind: "caldav" as const, url: c.url, name: c.name, color: c.color, enabled: true, isTarget: false, inFeed: false, people: owner ? [owner] : [] })));
+  const people = await store.people();
+  await calendar.addSources(cals.map((c) => {
+    const ownerId = [...personalCalendars([{ id: c.url, kind: "caldav", enabled: true, name: c.name } as CalSource], people).keys()][0];
+    return { accountId, kind: "caldav" as const, url: c.url, name: c.name, color: c.color, enabled: true, isTarget: false, inFeed: Boolean(ownerId), people: ownerId ? [ownerId] : owner ? [owner] : [] };
+  }));
   await syncFamily({ force: true });
 }
 

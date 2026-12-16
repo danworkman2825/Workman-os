@@ -1,4 +1,5 @@
 import type { Person } from "@/lib/types";
+import { colorFor, inkOn } from "@/lib/calendar/colors";
 import { initialsFor, nameFor } from "@/lib/calendar/people";
 
 /** Initials, overlapping. Empty means the whole family. */
@@ -12,8 +13,8 @@ export function Who({ ids, people, size = 24, dark = false }: { ids: string[]; p
         <span
           key={id}
           title={nameFor(id, people)}
-          className={`grid place-items-center rounded-full font-black italic uppercase ring-2 ${dark ? "bg-white text-[#111214] ring-[#111214]" : "bg-inv text-oninv ring-card"}`}
-          style={{ width: size, height: size, fontSize: size * 0.4 }}
+          className={`grid place-items-center rounded-full font-black italic uppercase ring-2 ${dark ? "ring-[#111214]" : "ring-card"}`}
+          style={{ width: size, height: size, fontSize: size * 0.4, background: colorFor(id, people), color: inkOn(colorFor(id, people)) }}
         >
           {initialsFor(id, people)}
         </span>

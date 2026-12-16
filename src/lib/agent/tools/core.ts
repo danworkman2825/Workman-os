@@ -1,6 +1,5 @@
 import "server-only";
 import { getDays } from "@/lib/board";
-import { todayISO } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { clearToEarn } from "@/lib/insights";
 import { notify } from "@/lib/push";
@@ -8,7 +7,6 @@ import { store } from "@/lib/store";
 import { dollars, MOODS, PART_LABEL, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
 import { agentDb } from "../db";
 import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } from "../registry";
-import { addDays, denverDayStart, denverToISO, fmtWhen } from "../time";
 
 const PARTS: Part[] = ["morning", "afternoon", "evening", "weekly"];
 const pillarProp = { type: "string", enum: [...PILLARS], description: "MVSCL pillar: mind, vitality, soul, character or legacy" };
@@ -31,14 +29,6 @@ function target(ctx: ToolContext, input: Record<string, unknown>, opts: { others
 
 function nameOf(ctx: ToolContext, id: string | null) {
   return ctx.people.find((p) => p.id === id)?.displayName ?? "someone";
-}
-
-function parseDay(input: Record<string, unknown>, key = "date"): string {
-  const v = read.str(input, key, 20) ?? "today";
-  if (v === "today") return todayISO();
-  if (v === "tomorrow") return addDays(todayISO(), 1);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new ToolInputError(`Use a date like 2026-12-18 for ${key}.`);
-  return v;
 }
 
 function cents(input: Record<string, unknown>, key: string): number | null {
@@ -82,28 +72,6 @@ const familyToday: AgentTool = {
       return `- ${d.person.displayName}: ${d.done}/${d.total}${mood}${left.length ? `. Left: ${left.join(", ")}` : ". All done"}`;
     });
     return { content: lines.join("\n") };
-  },
-};
-
-const calendar: AgentTool = {
-  name: "get_calendar",
-  status: "Checking the calendar",
-  description: "Family calendar events from a start date for a number of days. Each event has an id, title, detail and time (Mountain).",
-  input_schema: {
-    type: "object",
-    properties: {
-      date: { type: "string", description: 'Start date: "today", "tomorrow" or YYYY-MM-DD' },
-      days: { type: "integer", minimum: 1, maximum: 31, description: "How many days to show. Default 1." },
-    },
-    additionalProperties: false,
-  },
-  access: { parent: "direct", teen: "direct", kid: "direct", little: "direct" },
-  async run(_ctx, input) {
-    const start = parseDay(input);
-    const days = Math.min(31, Math.max(1, read.num(input, "days") ?? 1));
-    const events = await family.events(denverDayStart(start), denverDayStart(addDays(start, days)));
-    if (!events.length) return { content: `Nothing on the calendar from ${start} for ${days} day(s).` };
-    return { content: events.map((e) => `- ${fmtWhen(e.startsAt)}: ${e.title}${e.detail ? ` (${e.detail})` : ""} [id ${e.id}]`).join("\n") };
   },
 };
 
@@ -259,63 +227,6 @@ function gigStepTool(step: "claim" | "done" | "release"): AgentTool {
 }
 
 // ---------------------------------------------------------------- calendar, gigs, goals, jobs (parents act; kids ask)
-
-const addEvent: AgentTool = {
-  name: "add_event",
-  status: "Adding to the calendar",
-  pillar: "legacy",
-  description:
-    "Put an event on the family calendar. Convert words like 'Thursday at 5' into date and 24-hour time using the Now block. For kids and Leo this becomes a request Mom or Dad approve.",
-  input_schema: {
-    type: "object",
-    properties: {
-      title: { type: "string", description: 'Short, e.g. "Rocky soccer practice"' },
-      date: { type: "string", description: "YYYY-MM-DD" },
-      time: { type: "string", description: "24-hour HH:MM, Mountain time" },
-      detail: { type: "string", description: 'Optional, e.g. "Dad drives" or the place' },
-    },
-    required: ["title", "date", "time"],
-    additionalProperties: false,
-  },
-  access: { parent: "direct", teen: "request", kid: "request" },
-  async run(_ctx, input) {
-    const title = read.str(input, "title", 80);
-    const startsAt = denverToISO(read.str(input, "date", 10) ?? "", read.str(input, "time", 5) ?? "");
-    if (!title || !startsAt) throw new ToolInputError("Need a title, a date (YYYY-MM-DD) and a 24-hour time (HH:MM).");
-    await family.addEvent({ title, detail: read.str(input, "detail", 120), startsAt });
-    return { content: `Added "${title}" on ${fmtWhen(startsAt)}.`, summary: `Added ${title}, ${fmtWhen(startsAt)}` };
-  },
-  async toRequest(ctx, input) {
-    const startsAt = denverToISO(read.str(input, "date", 10) ?? "", read.str(input, "time", 5) ?? "");
-    if (!read.str(input, "title") || !startsAt) throw new ToolInputError("Need a title, a date and a time.");
-    return { kind: "event", summary: `${ctx.speaker.displayName} wants to add "${read.str(input, "title", 80)}" on ${fmtWhen(startsAt)}` };
-  },
-};
-
-const removeEvent: AgentTool = {
-  name: "remove_event",
-  status: "Removing from the calendar",
-  description: "Take an event off the family calendar. Get the id from get_calendar. The parent taps Confirm first.",
-  input_schema: { type: "object", properties: { event_id: { type: "string" } }, required: ["event_id"], additionalProperties: false },
-  access: { parent: "confirm" },
-  async preview(_ctx, input) {
-    const e = await findEvent(read.str(input, "event_id", 80));
-    return `Remove "${e.title}" (${fmtWhen(e.startsAt)}) from the calendar`;
-  },
-  async run(_ctx, input) {
-    const e = await findEvent(read.str(input, "event_id", 80));
-    await family.removeEvent(e.id);
-    return { content: `Removed "${e.title}".`, summary: `Removed ${e.title}, ${fmtWhen(e.startsAt)}` };
-  },
-};
-
-async function findEvent(id: string | null) {
-  const from = denverDayStart(addDays(todayISO(), -60));
-  const to = denverDayStart(addDays(todayISO(), 400));
-  const e = (await family.events(from, to)).find((x) => x.id === id);
-  if (!e) throw new ToolInputError("No event with that id. Call get_calendar.");
-  return e;
-}
 
 const createGig: AgentTool = {
   name: "create_gig",
@@ -583,7 +494,6 @@ const safety: AgentTool = {
 export const coreTools: AgentTool[] = [
   getDay,
   familyToday,
-  calendar,
   gigs,
   goals,
   money,
@@ -592,8 +502,6 @@ export const coreTools: AgentTool[] = [
   gigStepTool("claim"),
   gigStepTool("done"),
   gigStepTool("release"),
-  addEvent,
-  removeEvent,
   createGig,
   payGig,
   removeGig,

@@ -6,7 +6,9 @@ import { calendarEditor } from "@/lib/calendar/access";
 import { calendar } from "@/lib/calendar/data";
 import type { EventInput } from "@/lib/calendar/ics";
 import { connectApple, createEvent, deleteEvent, refreshCalendars, syncFamily, updateEvent } from "@/lib/calendar/sync";
+import { autoTarget } from "@/lib/calendar/routing";
 import { addDays } from "@/lib/calendar/time";
+import { store } from "@/lib/store";
 import { REPEAT_RULE, type Repeat } from "@/lib/calendar/types";
 
 export type FormState = { error: string | null };
@@ -63,7 +65,11 @@ export async function saveEvent(_: FormState, form: FormData): Promise<FormState
       await updateEvent(ev, x);
       to = `/calendar?view=agenda&d=${x.day}`;
     } else {
-      const where = str(form.get("calendar"));
+      let where = str(form.get("calendar"));
+      if (where === "auto") {
+        const [sources, people] = await Promise.all([calendar.sources(), store.people()]);
+        where = autoTarget(x.people, sources, people)?.id ?? null;
+      }
       await createEvent({ ...x, rrule: x.rrule ?? null }, where && where !== "workman" ? where : null);
       to = `/calendar?view=agenda&d=${x.day}`;
     }
