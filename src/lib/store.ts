@@ -1,7 +1,8 @@
 import "server-only";
 import { todayISO, weekStartISO } from "./dates";
 import { DEMO_PIN, SEED_PEOPLE, SEED_RESPONSIBILITIES } from "./seed";
-import { hasSupabase, supabaseServer } from "./supabase";
+import { cache } from "react";
+import { authUserId, hasSupabase, supabaseServer } from "./supabase";
 import type { Mood, Part, Person, Pillar, Responsibility } from "./types";
 
 /** Everything the screens need. One implementation per backend. */
@@ -72,37 +73,48 @@ const demoStore: Store = {
 };
 
 // ---------- Supabase store: RLS scopes every query to the signed-in family. ----------
-const supaStore: Store = {
-  async people() {
-    const sb = await supabaseServer();
-    const { data, error } = await sb
+// The family list is read by nearly every screen, and again by me(), viewer(), currentParent()
+// and canActFor(). React cache runs it once per request; both queries go out together.
+const supaFamily = cache(async () => {
+  const sb = await supabaseServer();
+  const [{ data, error }, { data: pins }] = await Promise.all([
+    sb
       .from("wos_people")
-      .select("id, slug, display_name, initials, role, sort_order")
+      .select("id, slug, display_name, initials, role, sort_order, auth_user_id")
       .eq("active", true)
       .neq("role", "kitchen")
-      .order("sort_order");
-    if (error) throw error;
-    const { data: pins } = await sb.rpc("wos_people_with_pin");
-    const withPin = new Set<string>((pins ?? []).map((p: { id: string }) => p.id));
-    return (data ?? []).map((p) => ({
+      .order("sort_order"),
+    sb.rpc("wos_people_with_pin"),
+  ]);
+  if (error) throw error;
+  const withPin = new Set<string>((pins ?? []).map((p: { id: string }) => p.id));
+  const byAuthUser = new Map<string, string>();
+  const people: Person[] = (data ?? []).map((p) => {
+    if (p.auth_user_id) byAuthUser.set(p.auth_user_id, p.id);
+    return {
       id: p.id,
       slug: p.slug,
       displayName: p.display_name,
       initials: p.initials,
       role: p.role,
       hasPin: withPin.has(p.id),
-    }));
-  },
-  async me() {
-    const sb = await supabaseServer();
-    const {
-      data: { user },
-    } = await sb.auth.getUser();
-    if (!user) return null;
-    const { data } = await sb.from("wos_people").select("id").eq("auth_user_id", user.id).maybeSingle();
-    if (!data) return null;
-    return (await this.people()).find((p) => p.id === data.id) ?? null;
-  },
+    };
+  });
+  return { people, byAuthUser };
+});
+
+// The kitchen account isn't in the people list, so it resolves to null, as before.
+const supaMe = cache(async (): Promise<Person | null> => {
+  const uid = await authUserId();
+  if (!uid) return null;
+  const { people, byAuthUser } = await supaFamily();
+  const id = byAuthUser.get(uid);
+  return people.find((p) => p.id === id) ?? null;
+});
+
+const supaStore: Store = {
+  people: async () => (await supaFamily()).people,
+  me: () => supaMe(),
   async responsibilities() {
     const sb = await supabaseServer();
     const { data, error } = await sb

@@ -10,14 +10,14 @@ export default async function SessionPage({ params }: PageProps<"/train/[slug]/[
   const { slug, session: key } = await params;
   const person = (await store.people()).find((p) => p.slug === slug);
   if (!person) notFound();
-  if (!(await canActFor(person.id))) redirect(`/who/${slug}`);
-  const a = await athleteFor(person.id);
+  const [allowed, a, logs, allMarks] = await Promise.all([canActFor(person.id), athleteFor(person.id), training.logs(), training.marks()]);
+  if (!allowed) redirect(`/who/${slug}`);
   if (!a) redirect(`/train/${slug}`);
   const hit = sessionByKey(a.program, key);
   if (!hit) notFound();
   const tested = new Set(hit.session.blocks.flatMap((b) => b.items.map((i) => i.test)).filter(Boolean));
-  const done = (await training.logs()).find((l) => l.planId === a.plan.id && l.sessionKey === key) ?? null;
-  const marks = done ? (await training.marks()).filter((m) => m.personId === person.id && m.sessionKey === key) : [];
+  const done = logs.find((l) => l.planId === a.plan.id && l.sessionKey === key) ?? null;
+  const marks = done ? allMarks.filter((m) => m.personId === person.id && m.sessionKey === key) : [];
 
   return (
     <Player

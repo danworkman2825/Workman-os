@@ -19,9 +19,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() refreshes an expiring session like getUser() did, but checks the JWT locally
+  // (signing keys are fetched once and cached) instead of calling Supabase Auth on every request.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ?? null;
 
   // The sitter page and the calendar feed are opened without signing in (they check their own link token).
   const open = ["/login", "/sitter/", "/api/calendar/feed/"].some((p) => request.nextUrl.pathname.startsWith(p));
@@ -32,5 +33,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|.*\\.(?:png|svg|jpg|jpeg|webp|ico|txt)$).*)"],
 };

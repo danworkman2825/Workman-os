@@ -17,9 +17,8 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const person = (await store.people()).find((p) => p.slug === slug);
   if (!person) notFound();
-  if (!(await canActFor(person.id))) redirect(`/who/${slug}`);
-  const a = await athleteFor(person.id);
-  const me = await store.me();
+  const [allowed, a, me] = await Promise.all([canActFor(person.id), athleteFor(person.id), store.me()]);
+  if (!allowed) redirect(`/who/${slug}`);
   const back = me?.role === "parent" && me.id !== person.id ? "/parents/training" : `/me/${slug}`;
 
   if (!a) {

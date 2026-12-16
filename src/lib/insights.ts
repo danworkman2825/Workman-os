@@ -20,10 +20,10 @@ async function history(since: string) {
   return set;
 }
 
-export async function pillarWeek(resp: Responsibility[]): Promise<PillarWeek> {
+export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibility[]>): Promise<PillarWeek> {
   const start = weekStartISO();
   const today = todayISO();
-  const done = await history(start);
+  const [resp, done] = await Promise.all([respIn, history(start)]);
   const days: string[] = [];
   for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
   const out = Object.fromEntries(PILLARS.map((p) => [p, { done: 0, due: 0 }])) as PillarWeek;
@@ -42,9 +42,9 @@ export async function pillarWeek(resp: Responsibility[]): Promise<PillarWeek> {
 }
 
 /** Days in a row with every daily job done. Today counts once it's finished. */
-export async function streaks(resp: Responsibility[]): Promise<Map<string, number>> {
+export async function streaks(respIn: Responsibility[] | Promise<Responsibility[]>): Promise<Map<string, number>> {
   const today = todayISO();
-  const done = await history(addDays(today, -60));
+  const [resp, done] = await Promise.all([respIn, history(addDays(today, -60))]);
   const byPerson = new Map<string, Responsibility[]>();
   for (const r of resp) if (r.part !== "weekly") byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), r]);
   const out = new Map<string, number>();

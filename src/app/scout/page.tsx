@@ -36,11 +36,12 @@ export default async function ScoutPage() {
 
   const fresh = (await cookies()).get(FRESH_COOKIE)?.value === speaker.id;
   const convo = fresh ? { id: "", messages: [] } : await agentDb.conversation(speaker.id);
-  const [actions, requests] = await Promise.all([
+  const [actions, requests, recentAll] = await Promise.all([
     convo.id ? agentDb.actions(convo.id) : Promise.resolve([]),
     speaker.role === "parent" ? agentDb.requests("open") : Promise.resolve([]),
+    speaker.role === "parent" ? agentDb.recentActions(12) : Promise.resolve([]),
   ]);
-  const recent = speaker.role === "parent" ? (await agentDb.recentActions(12)).filter((a) => a.personId !== speaker.id && a.status !== "proposed") : [];
+  const recent = recentAll.filter((a) => a.personId !== speaker.id && a.status !== "proposed");
   const name = (id: string) => people.find((p) => p.id === id)?.displayName ?? "Someone";
   const back = speaker.role === "parent" ? (onKitchen ? "/" : "/parents") : `/me/${speaker.slug}`;
   const ready = brainReady();

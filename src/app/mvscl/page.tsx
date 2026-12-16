@@ -17,6 +17,8 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
   const today = todayISO();
   const week = weekStartISO();
   const since = addDays(week, -35);
+  // Parents also see the family pulse; its mood history loads in the same round.
+  const moodsP = v.role === "parent" ? mvscl.moodHistory(45) : null;
   const [habits, logs, checkins, goals] = await Promise.all([
     mvscl.habits(v.id),
     mvscl.habitLogs(v.id, addDays(today, -60)),
@@ -150,7 +152,7 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
         </div>
       </div>
 
-      {v.role === "parent" && <FamilyPulse me={v} checkins={checkins} week={week} />}
+      {v.role === "parent" && <FamilyPulse me={v} checkins={checkins} week={week} moodsP={moodsP!} />}
     </main>
   );
 }
@@ -246,8 +248,8 @@ function History({ checkins, week }: { checkins: Checkin[]; week: string }) {
   );
 }
 
-async function FamilyPulse({ me, checkins, week }: { me: Person; checkins: Checkin[]; week: string }) {
-  const [people, moods] = await Promise.all([store.people(), mvscl.moodHistory(45)]);
+async function FamilyPulse({ me, checkins, week, moodsP }: { me: Person; checkins: Checkin[]; week: string; moodsP: ReturnType<typeof mvscl.moodHistory> }) {
+  const [people, moods] = await Promise.all([store.people(), moodsP]);
   const others = people.filter((p) => p.id !== me.id && p.role !== "little");
   const littles = people.filter((p) => p.role === "little");
   const notes = checkins.filter((c) => c.weekOf >= addDays(week, -7) && c.personId !== me.id).flatMap((c) => c.notes.map((n) => ({ ...n, personId: c.personId, weekOf: c.weekOf })));

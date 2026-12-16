@@ -15,21 +15,22 @@ const FEEL = ["", "Rough", "Heavy", "Solid", "Strong", "Flying"];
 
 export default async function SessionPage({ params }: PageProps<"/gym/s/[id]">) {
   const { id } = await params;
-  const found = await gym.session(id);
+  const [found, { people }] = await Promise.all([gym.session(id), gymPeople()]);
   if (!found) notFound();
   const { session, sets } = found;
-  const { people } = await gymPeople();
   const owner = people.find((p) => p.id === session.personId);
-  const canEdit = isDemo || (await canActFor(session.personId));
-  const history = await gym.history(session.personId);
+  const [allowed, history] = await Promise.all([isDemo || canActFor(session.personId), gym.history(session.personId)]);
+  const canEdit = allowed;
   const before = history.filter((r) => r.sessionId !== session.id);
 
   if (session.status === "active" && canEdit) {
     if (isForTime(session)) {
-      const profile = await gym.profile(session.personId, owner ? sexHint(owner) : "m");
+      const [profile, prev] = await Promise.all([
+        gym.profile(session.personId, owner ? sexHint(owner) : "m"),
+        gym.sessions([session.personId], "2000-01-01"),
+      ]);
       const kg = raceWeightsKg(profile.sex, profile.division);
       const segments = simSegments(session.items).map((s) => ({ ...s, weight: s.weight ?? (kg[s.key] ? kgToLb(kg[s.key]) : undefined) }));
-      const prev = await gym.sessions([session.personId], "2000-01-01");
       const lastSim = prev.find((p) => p.id !== session.id && p.status === "done" && p.kind === "sim" && p.title === session.title);
       const ghost = lastSim ? (await gym.session(lastSim.id))?.sets.sort((a, b) => a.exOrder - b.exOrder).map((r) => r.seconds ?? 0) ?? [] : [];
       return <SimRunner session={session} sets={sets} segments={segments} ghost={ghost} />;

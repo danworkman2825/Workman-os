@@ -14,6 +14,17 @@ const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font
 const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt";
 
 export default async function Parents() {
+  // Start the editor's data with the sign-in check (one round trip, not two). Row security still
+  // limits what comes back, and nothing renders until the check passes.
+  const dataP = Promise.all([
+    getDays(),
+    family.goals(),
+    family.gigs(),
+    family.balances(),
+    family.events(hoursFromNow(-1), hoursFromNow(14 * 24)),
+    family.weeklyNote(weekStartISO()),
+  ]);
+  dataP.catch(() => {}); // the kitchen screens below return early without reading it
   const [people, parent, me] = await Promise.all([store.people(), currentParent(), store.me()]);
 
   if (!parent && me) {
@@ -43,14 +54,7 @@ export default async function Parents() {
     );
   }
 
-  const [days, goals, gigs, balances, events, note] = await Promise.all([
-    getDays(),
-    family.goals(),
-    family.gigs(),
-    family.balances(),
-    family.events(hoursFromNow(-1), hoursFromNow(14 * 24)),
-    family.weeklyNote(weekStartISO()),
-  ]);
+  const [days, goals, gigs, balances, events, note] = await dataP;
   const kids = people.filter((p) => p.role !== "parent");
   const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
   const familyGoal = goals.find((g) => g.personId === null);
