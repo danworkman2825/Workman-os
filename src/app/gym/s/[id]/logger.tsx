@@ -271,7 +271,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
 
       {/* Rest timer */}
       {rest && restLeft >= -20 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 px-3 pb-3">
           <div className={`mx-auto flex max-w-[600px] items-center gap-3 rounded-card p-3 shadow-xl ${restLeft <= 0 ? "bg-volt text-onvolt" : "bg-[#111214] text-white"}`}>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] opacity-70">{restLeft <= 0 ? "Rest's up" : "Rest"}</p>

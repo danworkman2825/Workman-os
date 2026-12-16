@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
-import { Nav } from "@/components/nav";
+import { Suspense } from "react";
+import { NavPlaceholder } from "@/components/nav";
+import { NavForViewer } from "@/components/nav-server";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -28,9 +30,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = (await cookies()).get("wos-theme")?.value === "dark" ? "dark" : "light";
   return (
     <html lang="en" data-theme={theme} className={`${montserrat.variable} h-full antialiased`}>
-      <body className="min-h-full pb-[calc(56px+env(safe-area-inset-bottom))] font-sans md:pb-0">
-        <Nav />
+      <body className="min-h-full pb-[calc(56px+env(safe-area-inset-bottom))] font-sans">
         {children}
+        <Suspense fallback={<NavPlaceholder />}>
+          <NavForViewer />
+        </Suspense>
       </body>
     </html>
   );
