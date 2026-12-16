@@ -20,7 +20,7 @@ export const NAV: { href: string; label: string }[] = [
 
 export function Nav() {
   const path = usePathname();
-  if (path.startsWith("/login") || path.startsWith("/who/") || path.startsWith("/sitter/")) return null;
+  if (path.startsWith("/login") || path.startsWith("/who/") || path.startsWith("/sitter/") || path.startsWith("/oauth/")) return null;
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
     <nav

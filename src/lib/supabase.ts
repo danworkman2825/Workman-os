@@ -1,13 +1,35 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-export async function supabaseServer() {
-  const store = await cookies();
+// Requests from the ChatGPT / Claude connector carry the parent's access token instead of cookies.
+// Inside withBearer(), every supabaseServer() call acts as that signed-in parent, so RLS still applies.
+const bearer = new AsyncLocalStorage<string>();
+
+export function withBearer<T>(jwt: string, fn: () => Promise<T>): Promise<T> {
+  return bearer.run(jwt, fn);
+}
+
+/** A client that isn't tied to this browser's cookies (connector sign-in, token refresh). */
+export function supabaseDetached(jwt?: string) {
+  const sb = createClient(SUPABASE_URL!, SUPABASE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: jwt ? { headers: { Authorization: `Bearer ${jwt}` } } : undefined,
+  });
+  if (jwt) {
+    const getUser = sb.auth.getUser.bind(sb.auth);
+    sb.auth.getUser = (t?: string) => getUser(t ?? jwt);
+  }
+  return sb;
+}
+
+function cookieClient(store: Awaited<ReturnType<typeof cookies>>) {
   return createServerClient(SUPABASE_URL!, SUPABASE_KEY!, {
     cookies: {
       getAll: () => store.getAll(),
@@ -20,4 +42,11 @@ export async function supabaseServer() {
       },
     },
   });
+}
+type ServerClient = ReturnType<typeof cookieClient>;
+
+export async function supabaseServer(): Promise<ServerClient> {
+  const jwt = bearer.getStore();
+  if (jwt) return supabaseDetached(jwt) as unknown as ServerClient;
+  return cookieClient(await cookies());
 }
