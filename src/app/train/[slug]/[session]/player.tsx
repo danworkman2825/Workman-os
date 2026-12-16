@@ -107,7 +107,7 @@ export function Player(props: {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-3.5 px-5 pb-40 pt-[max(22px,env(safe-area-inset-top))]">
+    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-3.5 px-5 pb-56 pt-[max(22px,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between">
         <Link href={`/train/${props.slug}`} className="eyebrow">← Training</Link>
         <span className="eyebrow">{props.weekLabel}</span>
@@ -275,7 +275,7 @@ export function Player(props: {
       </section>
 
       {(!done || editing) && (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas/95 px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-canvas/95 px-5 md:bottom-0 pb-3 pt-3 backdrop-blur md:pb-[max(14px,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-[620px] flex-col gap-2.5">
             {timer.running ? (
               <button onClick={timer.stop} className="relative overflow-hidden rounded-btn bg-inv py-3 text-oninv" aria-live="polite">

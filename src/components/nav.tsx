@@ -12,7 +12,7 @@ export const NAV: { href: string; label: string }[] = [
   { href: "/gigs", label: "Gigs" },
   { href: "/mvscl", label: "MVSCL" },
   // { href: "/calendar", label: "Calendar" },   // Apple Calendar thread
-  // { href: "/training", label: "Training" },   // kids' athletic training thread
+  { href: "/training", label: "Training" },
   // { href: "/gym", label: "Gym" },             // gym + Hyrox thread
   // { href: "/agent", label: "Ask" },           // family AI agent thread
   { href: "/parents", label: "Parents" },
