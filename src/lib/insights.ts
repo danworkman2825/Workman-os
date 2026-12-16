@@ -38,6 +38,16 @@ export async function pillarWeek(resp: Responsibility[]): Promise<PillarWeek> {
       }
     }
   }
+  // Finished workouts in the gym app count toward Vitality.
+  try {
+    const { gym } = await import("./gym/data");
+    const people = [...new Set(resp.map((r) => r.personId))];
+    const done = (await gym.sessions(people.length ? people : ["dad", "mom"], start)).filter((x) => x.status === "done").length;
+    out.vitality.done += done;
+    out.vitality.due += done;
+  } catch {
+    // gym tables not there yet
+  }
   return out;
 }
 

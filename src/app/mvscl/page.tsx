@@ -23,6 +23,12 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
     mvscl.checkins(since),
     family.goals(),
   ]);
+  // A finished workout in the gym app checks off the Vitality habit for that day.
+  const { gym } = await import("@/lib/gym/data");
+  const workouts = new Set(
+    (await gym.sessions([v.id], addDays(today, -60)).catch(() => [])).filter((x) => x.status === "done").map((x) => x.onDate),
+  );
+  for (const h of habits) if (h.pillar === "vitality") for (const d of workouts) logs.get(h.id)?.add(d);
   const mine = checkins.filter((c) => c.personId === v.id);
   const thisWeek = mine.find((c) => c.weekOf === week);
   const grown = v.role === "parent" || v.role === "teen";
