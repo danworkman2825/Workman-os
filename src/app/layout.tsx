@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat } from "next/font/google";
+import { DM_Sans, Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { KeepWarm } from "@/components/keep-warm";
@@ -14,6 +14,8 @@ const montserrat = Montserrat({
   style: ["normal", "italic"],
 });
 
+const dmSans = DM_Sans({ variable: "--font-dm", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+
 export const metadata: Metadata = {
   title: "Workman OS",
   description: "The Workman family app.",
@@ -24,13 +26,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f2f3f5",
+  themeColor: "#f3f5f2",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = (await cookies()).get("wos-theme")?.value === "dark" ? "dark" : "light";
   return (
-    <html lang="en" data-theme={theme} className={`${montserrat.variable} h-full antialiased`}>
+    <html lang="en" data-theme={theme} className={`${montserrat.variable} ${dmSans.variable} h-full antialiased`}>
       <body className="min-h-full pb-[calc(56px+env(safe-area-inset-bottom))] font-sans">
         {children}
         <KeepWarm />

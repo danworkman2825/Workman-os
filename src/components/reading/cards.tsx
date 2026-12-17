@@ -24,13 +24,13 @@ export function MyReadingCard({ person, books, logs }: { person: Person; books: 
     const n = logs.filter((l) => l.personId === person.id && l.readTo).length;
     const today = logs.filter((l) => l.personId === person.id && l.readTo && l.onDate === todayISO()).length;
     return (
-      <Link href={href} className="flex items-center gap-4 rounded-card bg-[#111214] p-4 text-white">
+      <Link href={href} className="flex items-center gap-4 rounded-card bg-pine p-4 text-white">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Read to me · Mind</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Read to me · Mind</p>
           <p className="display mt-1 text-[24px]">{n} books</p>
           <p className="text-[12px] text-[#A9ABB1]">{today ? `${today} today. ` : ""}On the way to {READ_TO_GOAL.toLocaleString("en-US")}</p>
         </div>
-        <span className="rounded-btn bg-volt px-3 py-2.5 text-[12px] font-black uppercase italic text-onvolt">+1 book</span>
+        <span className="rounded-btn bg-volt px-3 py-2.5 text-[12px] font-black text-onvolt">+1 book</span>
       </Link>
     );
   }
@@ -40,10 +40,10 @@ export function MyReadingCard({ person, books, logs }: { person: Person; books: 
   const now = mine.find((b) => b.status === "reading");
   const todayMin = logs.filter((l) => l.personId === person.id && !l.readTo && l.onDate === todayISO()).reduce((s, l) => s + l.minutes, 0);
   return (
-    <Link href={href} className="flex items-center gap-4 rounded-card bg-[#111214] p-4 text-white">
+    <Link href={href} className="flex items-center gap-4 rounded-card bg-pine p-4 text-white">
       <MiniSpines n={shelved} />
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">My shelf · {shelved} {shelved === 1 ? "book" : "books"}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">My shelf · {shelved} {shelved === 1 ? "book" : "books"}</p>
         <p className="mt-1 truncate text-[15px] font-extrabold">
           {tell ? `Tell back ${tell.title}` : now ? now.title : "Start your next book"}
         </p>
@@ -51,7 +51,7 @@ export function MyReadingCard({ person, books, logs }: { person: Person; books: 
           {tell ? "Three quick questions and it goes on your shelf" : now?.totalPages ? `Page ${now.currentPage} of ${now.totalPages}${todayMin ? ` · ${todayMin} min today` : ""}` : todayMin ? `${todayMin} min today` : "Reading at home moves the family trail"}
         </p>
       </div>
-      <span className="rounded-btn bg-volt px-3 py-2.5 text-[12px] font-black uppercase italic text-onvolt">{tell ? "Tell it" : "Read"}</span>
+      <span className="rounded-btn bg-volt px-3 py-2.5 text-[12px] font-black text-onvolt">{tell ? "Tell it" : "Read"}</span>
     </Link>
   );
 }

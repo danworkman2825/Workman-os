@@ -17,14 +17,14 @@ export default async function Gigs() {
       <Link href="/" className="eyebrow">← Board</Link>
       <div className="flex items-end justify-between gap-3">
         <h1 className="display text-[44px]">Gigs</h1>
-        {on.prizes && <Link href="/prizes" className="mb-1 rounded-btn border border-ink px-3.5 py-2 text-[13px] font-extrabold uppercase">Prize store →</Link>}
+        {on.prizes && <Link href="/prizes" className="mb-1 rounded-btn border border-ink px-3.5 py-2 text-[13px] font-extrabold ">Prize store →</Link>}
       </div>
       <p className="-mt-2 text-sm font-semibold text-muted">Gigs are extra work for real money, on top of your daily jobs. Finish your jobs, then tap your card on the board to claim one.</p>
 
       {familyGoal?.targetCents ? (
         <InkCard className="p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Family goal · {familyGoal.title}</p>
-          <p className="display mt-1 text-[32px]">{dollars(familyGoal.savedCents)} <span className="text-[18px] text-[#D6D7D9]">of {dollars(familyGoal.targetCents)}</span></p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Family goal · {familyGoal.title}</p>
+          <p className="display mt-1 text-[32px]">{dollars(familyGoal.savedCents)} <span className="text-[18px] text-[#c5d3ce]">of {dollars(familyGoal.targetCents)}</span></p>
           <div className="mt-3"><VoltBar pct={(familyGoal.savedCents / familyGoal.targetCents) * 100} /></div>
         </InkCard>
       ) : null}

@@ -38,7 +38,7 @@ export function EventForm({ values, people, calendars, editing, personal = {} }:
       {who.map((id) => <input key={id} type="hidden" name="people" value={id} />)}
 
       <input name="title" required defaultValue={values.title} placeholder="Rocky to soccer" aria-label="What"
-        className="w-full rounded-btn border border-line bg-card px-4 py-4 text-[22px] font-black italic uppercase placeholder:normal-case placeholder:not-italic placeholder:font-semibold placeholder:text-muted" />
+        className="w-full rounded-btn border border-line bg-card px-4 py-4 text-[22px] font-black placeholder:normal-case placeholder:not-italic placeholder:font-semibold placeholder:text-muted" />
 
       <div>
         <span className={label}>Who</span>
@@ -48,7 +48,7 @@ export function EventForm({ values, people, calendars, editing, personal = {} }:
             return (
               <button key={p.id} type="button" onClick={() => toggle(p.id)} aria-pressed={on}
                 className={`flex items-center gap-2 rounded-btn border py-2 pl-2 pr-3 text-sm font-bold transition ${on ? "border-ink bg-inv text-oninv" : "border-line bg-card"}`}>
-                <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-black italic uppercase" style={{ background: p.color, color: p.ink }}>{p.initials}</span>
+                <span className="grid h-7 w-7 place-items-center rounded-full text-[11px] font-black " style={{ background: p.color, color: p.ink }}>{p.initials}</span>
                 {p.name}
               </button>
             );
@@ -123,7 +123,7 @@ export function EventForm({ values, people, calendars, editing, personal = {} }:
 
       {state.error && <p role="alert" className="rounded-btn border border-ink px-3 py-2.5 text-sm font-bold">{state.error}</p>}
 
-      <SubmitButton pending="Saving…" className="rounded-btn bg-volt px-5 py-4 text-base font-black uppercase italic text-onvolt">
+      <SubmitButton pending="Saving…" className="rounded-btn bg-volt px-5 py-4 text-base font-black text-onvolt">
         {editing ? "Save changes" : "Add to calendar"}
       </SubmitButton>
     </form>

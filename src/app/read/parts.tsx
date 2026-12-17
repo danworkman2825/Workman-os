@@ -91,7 +91,7 @@ export function ReadingNow({ personId, book }: { personId: string; book: { id: s
           </label>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button disabled={pending} className={voltBtn}>{saved ? "Logged" : `Log ${minutes} min`}</button>
-            <button type="button" disabled={pending} onClick={() => setFinishing(true)} className="rounded-btn border-[1.5px] border-ink px-4 py-3 text-sm font-black uppercase italic">
+            <button type="button" disabled={pending} onClick={() => setFinishing(true)} className="rounded-btn border-[1.5px] border-ink px-4 py-3 text-sm font-black ">
               I finished it
             </button>
             <button
@@ -134,17 +134,17 @@ export function TellBack({ bookId, hasMovie, onCancel, dark }: { bookId: string;
         run(() => finishBook(bookId, { best, team, rating, hasMovie: movie }));
       }}
     >
-      <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${dark ? "text-[#D6D7D9]" : "text-muted"}`}>Tell it back to put it on your shelf</p>
+      <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${dark ? "text-[#c5d3ce]" : "text-muted"}`}>Tell it back to put it on your shelf</p>
       <label className="flex flex-col gap-1.5 text-[14px] font-extrabold">
-        <span><b className="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-[6px] bg-volt text-[12px] italic text-onvolt">1</b>Best part of the book?</span>
+        <span><b className="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-[6px] bg-volt text-[12px] text-onvolt">1</b>Best part of the book?</span>
         <textarea value={best} onChange={(e) => setBest(e.target.value)} maxLength={400} rows={3} className={`${field} h-auto py-2.5`} required />
       </label>
       <label className="flex flex-col gap-1.5 text-[14px] font-extrabold">
-        <span><b className="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-[6px] bg-volt text-[12px] italic text-onvolt">2</b>Who would you want on your team?</span>
+        <span><b className="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-[6px] bg-volt text-[12px] text-onvolt">2</b>Who would you want on your team?</span>
         <input value={team} onChange={(e) => setTeam(e.target.value)} maxLength={80} className={field} required />
       </label>
       <div className="flex flex-col gap-1.5 text-[14px] font-extrabold">
-        <span><b className="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-[6px] bg-volt text-[12px] italic text-onvolt">3</b>Rate it</span>
+        <span><b className="mr-1.5 inline-grid h-6 w-6 place-items-center rounded-[6px] bg-volt text-[12px] text-onvolt">3</b>Rate it</span>
         <div className="flex gap-1" role="radiogroup" aria-label="Rating">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} of 5`} onClick={() => setRating(n)} className="grid h-11 w-11 place-items-center">
@@ -226,7 +226,7 @@ export function StartNext({ personId, title, series, no, pages }: { personId: st
       <button
         disabled={pending}
         onClick={() => run(() => startBook(personId, { title, series, seriesNo: no, pages, hasMovie: /harry potter/i.test(series) }))}
-        className="rounded-btn bg-volt px-3 py-2 text-[12px] font-black uppercase italic text-onvolt disabled:opacity-40"
+        className="rounded-btn bg-volt px-3 py-2 text-[12px] font-black text-onvolt disabled:opacity-40"
       >
         Start it
       </button>

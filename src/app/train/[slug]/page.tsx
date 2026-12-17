@@ -61,37 +61,37 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
               ? a.daily.streak > 1 ? `${a.daily.streak} days in a row.` : "Day one of the streak."
               : justDid.optional ? "Extra work. Nice." : a.doneThisWeek === a.sessions.length ? `Week ${a.weekNo} complete. ${a.weekStreak > 1 ? `${a.weekStreak} full weeks in a row.` : "That's how it's done."}` : `${a.doneThisWeek} of ${a.sessions.length} this week.`}
           </p>
-          {prs.length > 0 && <p className="mt-2 text-sm font-black uppercase italic">New best: {prs.join(" · ")}</p>}
+          {prs.length > 0 && <p className="mt-2 text-sm font-black ">New best: {prs.join(" · ")}</p>}
         </section>
       )}
 
       <InkCard className="p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">
           {a.started ? `Week ${a.weekNo} of ${program.weeks.length}` : `Starts ${shortDate(a.plan.startedOn)}`} · {week.phase}
           {week.easy ? " · Light week" : ""}
         </p>
         {a.finished ? (
           <>
             <p className="display mt-2 text-[30px]">Program complete</p>
-            <p className="mt-1 text-sm text-[#D6D7D9]">{a.totalDone} sessions logged. Ask Mom or Dad what&apos;s next.</p>
+            <p className="mt-1 text-sm text-[#c5d3ce]">{a.totalDone} sessions logged. Ask Mom or Dad what&apos;s next.</p>
           </>
         ) : a.next ? (
           <>
             <p className="display mt-2 text-[34px]">{a.next.title}</p>
-            <p className="mt-1 text-sm text-[#D6D7D9]">
+            <p className="mt-1 text-sm text-[#c5d3ce]">
               {a.next.focus} · {a.next.minutes} min
             </p>
-            <Link href={`/train/${slug}/${a.next.key}`} className="mt-4 inline-block rounded-btn bg-volt px-5 py-3 text-sm font-black uppercase italic text-onvolt">
+            <Link href={`/train/${slug}/${a.next.key}`} className="mt-4 inline-block rounded-btn bg-volt px-5 py-3 text-sm font-black text-onvolt">
               {a.started ? "Start session" : "Get a head start"}
             </Link>
           </>
         ) : (
           <>
             <p className="display mt-2 text-[30px]">Week done</p>
-            <p className="mt-1 text-sm text-[#D6D7D9]">Every session this week is in. Rest up. Next week: {program.weeks[a.weekNo]?.theme ?? "keep going"}</p>
+            <p className="mt-1 text-sm text-[#c5d3ce]">Every session this week is in. Rest up. Next week: {program.weeks[a.weekNo]?.theme ?? "keep going"}</p>
           </>
         )}
-        <p className="mt-4 text-[13px] text-[#D6D7D9]">{week.theme}</p>
+        <p className="mt-4 text-[13px] text-[#c5d3ce]">{week.theme}</p>
         {a.daysToTarget !== null && a.daysToTarget > 0 && program.target && (
           <p className="mt-1 text-[13px] font-bold">
             {a.daysToTarget} days to {program.target.label.toLowerCase()}
@@ -114,7 +114,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
             <li key={s.key} className="border-t border-line first:border-0">
               <Link href={`/train/${slug}/${s.key}`} className="flex min-h-[58px] items-center gap-3 py-2.5">
                 <span
-                  className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 text-[10px] font-black uppercase ${
+                  className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 text-[10px] font-black ${
                     s.done ? "border-ink bg-ink text-oninv" : a.next?.key === s.key ? "border-ink" : "border-ring text-muted"
                   }`}
                 >
@@ -144,7 +144,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
             {a.extras.map((s) => (
               <li key={s.key}>
                 <Link href={`/train/${slug}/${s.key}`} className="flex min-h-[52px] items-center gap-3 py-2.5">
-                  <span className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 border-dashed text-[9px] font-black uppercase ${s.done ? "border-ink bg-ink text-oninv" : "border-ring text-muted"}`}>
+                  <span className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 border-dashed text-[9px] font-black ${s.done ? "border-ink bg-ink text-oninv" : "border-ring text-muted"}`}>
                     {s.done ? "✓" : "+"}
                   </span>
                   <span className="min-w-0 flex-1">

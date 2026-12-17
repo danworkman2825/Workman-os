@@ -21,7 +21,7 @@ export async function PointsRow({ personId, slug, data }: { personId: string; sl
       <p className="min-w-0 flex-1 text-[13px] font-semibold text-muted">
         {canBuy ? `${canBuy} prize${canBuy === 1 ? "" : "s"} you can get now` : next ? `${next.cost - free} more for ${next.title}` : "Keep earning"}
       </p>
-      <span className="text-[12px] font-extrabold uppercase">Prize store →</span>
+      <span className="text-[12px] font-extrabold ">Prize store →</span>
     </Link>
   );
 }

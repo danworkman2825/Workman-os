@@ -36,7 +36,7 @@ export function TrainingCard({ a, slug }: { a: Athlete; slug: string }) {
           )}
         </div>
         {next && !today && (
-          <Link href={`/train/${slug}/${next.key}`} className="flex-none rounded-btn bg-inv px-4 py-3 text-xs font-black uppercase italic text-oninv">
+          <Link href={`/train/${slug}/${next.key}`} className="flex-none rounded-btn bg-inv px-4 py-3 text-xs font-black text-oninv">
             Start
           </Link>
         )}
@@ -69,7 +69,7 @@ export function KitchenTraining({ rows }: { rows: { slug: string; name: string; 
   if (!rows.length) return null;
   return (
     <section className="rounded-card border border-line bg-card px-[18px] py-4">
-      <p className="eyebrow">Training today</p>
+      <h2 className="display text-[22px]">Training today</h2>
       <ul className="mt-1.5">
         {rows.map(({ slug, name, a }, i) => {
           const today = a.doneToday.length > 0;
@@ -111,7 +111,7 @@ export function DailyCard({ a, slug, compact = false }: { a: Athlete; slug: stri
         </div>
         <Link
           href={`/train/${slug}/${d.session.key}`}
-          className={`flex-none rounded-btn px-4 py-3 text-xs font-black uppercase italic ${done ? "border border-line" : "bg-volt text-onvolt"}`}
+          className={`flex-none rounded-btn px-4 py-3 text-xs font-black ${done ? "border border-line" : "bg-volt text-onvolt"}`}
         >
           {done ? "View" : "Go"}
         </Link>

@@ -25,8 +25,8 @@ export function HomeworkCard({ personId, items, none, checkedBy, today }: { pers
         <span className={`flex-1 text-[15px] ${done || none ? "font-medium text-muted" : "font-bold"}`}>
           Homework{none ? ": none today" : open.length ? `: ${open.length} left` : done ? ": all done" : ""}
         </span>
-        {checkedBy && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase text-onvolt">Checked</span>}
-        <span className="grid h-[22px] w-[22px] flex-none place-items-center rounded-[6px] border-[1.5px] border-ink text-[11px] font-black italic">M</span>
+        {checkedBy && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold text-onvolt">Checked</span>}
+        <span className="grid h-[22px] w-[22px] flex-none place-items-center rounded-[6px] border-[1.5px] border-ink text-[11px] font-black ">M</span>
       </div>
 
       {!none && items.length > 0 && (
@@ -69,7 +69,7 @@ export function HomeworkCard({ personId, items, none, checkedBy, today }: { pers
         >
           <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={60} placeholder="Subject" aria-label="Subject" className="h-10 w-[120px] rounded-btn border border-line bg-canvas px-2.5 text-[14px] outline-none focus:border-ink" />
           <input value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={200} placeholder="What is it?" aria-label="What is it" className="h-10 min-w-0 flex-1 rounded-btn border border-line bg-canvas px-2.5 text-[14px] outline-none focus:border-ink" />
-          <button disabled={pending || !subject.trim()} className="h-10 rounded-btn bg-inv px-3 text-[12px] font-extrabold uppercase text-oninv disabled:opacity-40">Add</button>
+          <button disabled={pending || !subject.trim()} className="h-10 rounded-btn bg-inv px-3 text-[12px] font-extrabold text-oninv disabled:opacity-40">Add</button>
         </form>
       )}
 

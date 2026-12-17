@@ -20,7 +20,7 @@ export function GymHeader({ active, initials, name, demo, partnerSlug }: { activ
         <div className="flex items-center gap-2">
           {demo && partnerSlug && (
             <form action={switchGymPerson.bind(null, partnerSlug)}>
-              <button className="rounded-btn border border-line px-2.5 py-1.5 text-[11px] font-bold uppercase text-muted">Switch person</button>
+              <button className="rounded-btn border border-line px-2.5 py-1.5 text-[11px] font-bold text-muted">Switch person</button>
             </form>
           )}
           <span className="text-sm font-bold">{name}</span>

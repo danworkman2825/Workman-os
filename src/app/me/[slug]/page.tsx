@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
-import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
+import { Flame, Trophy } from "lucide-react";
+import { Avatar, Card, colorFor, Puck, SectionHead } from "@/components/ui";
+import { NextJob } from "./next-job";
 import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
 import { family } from "@/lib/family";
@@ -79,47 +81,37 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
 
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-3.5 px-5 pb-10 pt-[max(22px,env(safe-area-inset-top))]">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Avatar initials={me.initials} size={44} done={left === 0} />
-          <h1 className="display text-[32px]">Hey {me.displayName}</h1>
-        </div>
-        {streak > 0 && (
-          <span className="rounded-full bg-volt px-3 py-1 text-xs font-extrabold text-onvolt">{streak}-day streak</span>
-        )}
-      </header>
-      <p className="-mt-1 text-sm font-semibold text-muted">
-        {left === 0 ? "Every job done. You're clear to earn." : clear ? `${left} left today. Gigs are open.` : `${left} left. Each one is a point. Finish what's due, then gigs open up.`}
-      </p>
+  const people = await store.people();
+  const color = colorFor(me.id, people);
+  const nextItem =
+    day.items.find((i) => !i.done && i.part === now && !i.id.startsWith("hw:")) ??
+    day.items.find((i) => !i.done && i.part !== "weekly" && !i.id.startsWith("hw:")) ??
+    day.items.find((i) => !i.done && !i.id.startsWith("hw:"));
+  const goalLeft = goal?.targetPoints ? Math.max(0, goal.targetPoints - pts) : null;
+  const nextSub = nextItem
+    ? `${PART_LABEL[nextItem.part]} · job ${day.done + 1} of ${day.total}`
+    : clear
+      ? "Every job's done. Pick a gig or take a break."
+      : "Homework's the last one. Open it below.";
 
-      {goal?.targetPoints ? (
-        <InkCard className="p-[18px]">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">{pts >= goal.targetPoints ? "Goal hit" : "My goal"}</p>
-              <p className="display mt-1 text-[24px]">{goal.reward ?? goal.title}</p>
-            </div>
-            <div className="flex-none text-right">
-              <p className="display text-[34px]">{Math.min(pts, goal.targetPoints)}</p>
-              <p className="text-[12px] text-[#D6D7D9]">of {goal.targetPoints} pts</p>
-            </div>
-          </div>
-          <div className="mt-3"><VoltBar pct={(pts / goal.targetPoints) * 100} /></div>
-          <p className="mt-2.5 text-[13px] text-[#D6D7D9]">
-            {pts >= goal.targetPoints ? "You did it. Go tell Mom or Dad." : `Every job you check off is a point. ${goal.targetPoints - pts} to go.`}
-          </p>
-        </InkCard>
-      ) : goal ? (
-        <InkCard className="p-[18px]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">My goal</p>
-          <p className="display mt-1 text-[24px]">{goal.title}</p>
-        </InkCard>
-      ) : (
-        <Card className="px-4 py-3 text-sm font-semibold text-muted">No goal yet. Every job still counts: ask Mom or Dad to set one with you.</Card>
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-4 pb-10 pt-[max(20px,env(safe-area-inset-top))]">
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar initials={me.initials} size={46} color={color} done={left === 0} />
+          <h1 className="display truncate text-[26px] sm:text-[30px]">Hey, {me.displayName}!</h1>
+        </div>
+        <form action={doneForNow}>
+          <button className="flex-none whitespace-nowrap rounded-btn border border-line bg-card px-3 py-2.5 text-[13px] font-bold">Done for now</button>
+        </form>
+      </header>
+      {streak > 0 && (
+        <p className="-mt-1 flex items-center gap-1.5 text-[14px] font-bold"><Flame size={16} className="text-[#e0664f]" aria-hidden /> {streak}-day streak</p>
       )}
 
+      <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} />
+
+      <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{day.done} of {day.total} done</span>} />
       {groups.map(({ part, items }) => {
         const open = part === now || part === "weekly" || (part === "morning" && items.some((i) => !i.done));
         const doneCount = items.filter((i) => i.done).length;
@@ -151,13 +143,39 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         );
       })}
 
+      {goal?.targetPoints ? (
+        <section className="rounded-card border border-[#1f9e6e]/25 bg-[color-mix(in_srgb,#1f9e6e_10%,var(--wos-card))] p-[18px]">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="eyebrow">{pts >= goal.targetPoints ? "Goal hit" : "My goal"}</p>
+              <h3 className="display mt-1 text-[22px]">{goal.reward ?? goal.title}</h3>
+            </div>
+            <Puck icon={Trophy} tone="#1f9e6e" size={48} />
+          </div>
+          <div className="mt-4 h-[10px] overflow-hidden rounded-full bg-[color-mix(in_srgb,#1f9e6e_18%,transparent)]">
+            <div className="h-full rounded-full bg-[#1f9e6e]" style={{ width: `${Math.min(100, (pts / goal.targetPoints) * 100)}%` }} />
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between gap-3">
+            <span className="text-[16px] font-bold">{Math.min(pts, goal.targetPoints)} of {goal.targetPoints} points</span>
+            <span className="text-[14px] text-muted">{pts >= goal.targetPoints ? "Go tell Mom or Dad!" : `${goal.targetPoints - pts} to go`}</span>
+          </div>
+        </section>
+      ) : goal ? (
+        <Card className="p-[18px]">
+          <p className="eyebrow">My goal</p>
+          <h3 className="display mt-1 text-[22px]">{goal.title}</h3>
+        </Card>
+      ) : (
+        <Card className="px-4 py-3.5 text-[15px] text-muted">No goal yet. Every job still counts: ask Mom or Dad to set one with you.</Card>
+      )}
+
       {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
 
       {athlete && <TrainingCard a={athlete} slug={me.slug} />}
 
-      <Card className="px-4 py-3">
+      <Card id="gigs" className="px-4 py-3.5">
         <div className="flex items-baseline justify-between">
-          <span className="eyebrow">Gigs · real money</span>
+          <h3 className="display text-[20px]">My gigs</h3>
           {!clear && open.length > 0 && <span className="text-xs font-bold text-muted">After today&apos;s jobs</span>}
         </div>
         {mine.length + open.length === 0 ? (
@@ -176,7 +194,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
 
       <Card className="px-4 py-3">
         <div className="flex items-baseline justify-between">
-          <span className="eyebrow">My money</span>
+          <h3 className="display text-[20px]">My money</h3>
           {money.tithing > 0 && <span className="text-xs font-bold text-muted">Tithing paid {dollars(money.tithing)}</span>}
         </div>
         <div className="mt-2 grid grid-cols-3 gap-2">
@@ -210,9 +228,6 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         <Link href={`/me/${me.slug}/pin`} className="text-center text-[12px] font-bold uppercase tracking-wide text-muted">Change my PIN</Link>
       )}
 
-      <form action={doneForNow} className="mt-1">
-        <button className="w-full rounded-btn bg-inv py-4 text-base font-black uppercase italic text-oninv">Done for now</button>
-      </form>
     </main>
   );
 }
