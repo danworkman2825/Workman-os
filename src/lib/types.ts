@@ -49,8 +49,22 @@ export const PART_LABEL: Record<Part, string> = {
   weekly: "This week",
 };
 
-export type Bucket = "spend" | "save" | "tithing";
+/** Every dollar a kid earns: 10% tithing off the top, the rest into three jars. */
+export type Bucket = "tithing" | "fun" | "save" | "stuff";
 export type Money = Record<Bucket, number>; // cents
+export const JARS = ["fun", "save", "stuff"] as const;
+export const JAR_LABEL: Record<Bucket, string> = { tithing: "Tithing", fun: "Fun", save: "Save", stuff: "My Stuff" };
+export const JAR_NOTE: Record<Bucket, string> = {
+  tithing: "Paid to the Lord first",
+  fun: "Yours to spend",
+  save: "Stays put. Grows.",
+  stuff: "Your sports, gear and extras. Mom and Dad match it.",
+};
+/** Percent of each dollar per jar, plus the parents' match on My Stuff (percent of what goes in). */
+export type Split = Record<Bucket, number> & { match: number };
+export function defaultSplit(role: Role): Split {
+  return role === "teen" ? { tithing: 10, fun: 20, save: 30, stuff: 40, match: 50 } : { tithing: 10, fun: 30, save: 30, stuff: 30, match: 100 };
+}
 
 export type Goal = {
   id: string;
@@ -63,6 +77,11 @@ export type Goal = {
   targetCount: number | null;
   bestCount: number | null;
   dueOn: string | null;
+  /** Points goals: every job checked off counts 1 point from startedOn. */
+  targetPoints: number | null;
+  reward: string | null;
+  startedOn: string | null;
+  reachedAt: string | null;
 };
 
 export type GigStatus = "open" | "claimed" | "done" | "paid";

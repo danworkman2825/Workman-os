@@ -11,6 +11,7 @@ import { KitchenTraining } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { KitchenReading, KitchenShelves } from "@/components/reading/cards";
 import { loadReading } from "@/lib/reading";
+import { features } from "@/lib/features";
 
 function greeting() {
   const h = hourNow();
@@ -21,14 +22,18 @@ export default async function KitchenBoard() {
   // Everything in one parallel round: the MVSCL bars start as soon as the jobs list arrives.
   void upNextData().catch(() => {}); // starts the calendar card's queries now; the card reads the same result
   const respP = store.responsibilities();
-  const [days, week, goals, gigs, note, training, read] = await Promise.all([
+  // Switched-off features don't load at all.
+  const onP = features();
+  const [days, goals, gigs, training, goalPts, on, week, note, read] = await Promise.all([
     getDays(),
-    pillarWeek(respP),
     family.goals(),
     family.gigs(),
-    family.weeklyNote(weekStartISO()),
     athletes(),
-    loadReading(),
+    family.goalPoints(),
+    onP,
+    onP.then((f) => (f.mvscl ? pillarWeek(respP) : null)),
+    onP.then((f) => (f.faith ? family.weeklyNote(weekStartISO()) : null)),
+    onP.then((f) => (f.reading ? loadReading() : null)),
   ]);
   const trainingRows = days
     .filter((d) => training.has(d.person.id))
@@ -40,14 +45,14 @@ export default async function KitchenBoard() {
   const openGigs = gigs.filter((g) => g.status === "open");
   const nowTime = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date());
 
-  const weakest = [...PILLARS].filter((p) => week[p].due > 0).sort((a, b) => week[a].done / week[a].due - week[b].done / week[b].due)[0];
+  const weakest = week ? [...PILLARS].filter((p) => week[p].due > 0).sort((a, b) => week[a].done / week[a].due - week[b].done / week[b].due)[0] : null;
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-[1240px] gap-5 px-5 pb-8 pt-[max(22px,env(safe-area-inset-top))] md:px-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <main className="mx-auto grid min-h-dvh max-w-[1240px] grid-cols-1 gap-5 px-5 pb-8 pt-[max(22px,env(safe-area-inset-top))] md:px-8 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-4">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between gap-3">
           <span className="display text-[20px]">Workman</span>
-          <span className="text-sm font-semibold text-muted">
+          <span className="text-right text-sm font-semibold text-muted">
             {weekday.slice(0, 3)}, {date} <b className="text-ink">{nowTime}</b>
             {isDemo && <span className="eyebrow ml-3">Demo</span>}
           </span>
@@ -87,6 +92,8 @@ export default async function KitchenBoard() {
         <section aria-label="Tap your card to start" className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
           {crew.map(({ person, items, done, total }) => {
             const left = total - done;
+            const goal = goals.find((g) => g.personId === person.id && g.targetPoints);
+            const pts = goal ? Math.min(goalPts.get(goal.id) ?? 0, goal.targetPoints!) : 0;
             const next = items.find((i) => !i.done && i.part === part) ?? items.find((i) => !i.done && i.part !== "weekly");
             return (
               <Link key={person.id} href={`/who/${person.slug}`} className="flex flex-col gap-3 rounded-card border border-line bg-card p-4 transition active:scale-[0.98]">
@@ -97,11 +104,16 @@ export default async function KitchenBoard() {
                   <p className="line-clamp-1 text-xs text-muted">{left === 0 ? "Clear to earn" : next?.title}</p>
                 </div>
                 <Segments done={done} total={total} />
+                {goal && (
+                  <p className="-mt-1 truncate text-[11px] font-extrabold uppercase tracking-wide text-muted">
+                    {pts >= goal.targetPoints! ? "Goal hit" : `${pts} of ${goal.targetPoints} pts`}
+                  </p>
+                )}
               </Link>
             );
           })}
         </section>
-        <p className="eyebrow">Tap your card to check off jobs and claim gigs</p>
+        <p className="eyebrow">Tap your card to check off jobs. Every job is a point toward your goal.</p>
 
         {openGigs.length > 0 && (
           <section aria-label="Open gigs">
@@ -123,16 +135,17 @@ export default async function KitchenBoard() {
           </section>
         )}
 
-        <KitchenShelves books={read.books} logs={read.logs} people={days.map((d) => d.person)} />
+        {read && <KitchenShelves books={read.books} logs={read.logs} people={days.map((d) => d.person)} />}
       </div>
 
-      <aside className="flex flex-col gap-3.5">
+      <aside className="flex min-w-0 flex-col gap-3.5">
         <UpNext />
 
         <KitchenTraining rows={trainingRows} />
 
-        <KitchenReading books={read.books} logs={read.logs} trail={read.trail} people={days.map((d) => d.person)} />
+        {read && <KitchenReading books={read.books} logs={read.logs} trail={read.trail} people={days.map((d) => d.person)} />}
 
+        {week && (
         <Card className="px-[18px] py-4">
           <div className="flex justify-between">
             <span className="eyebrow">MVSCL this week</span>
@@ -153,7 +166,9 @@ export default async function KitchenBoard() {
           </div>
           {weakest && <p className="mt-2.5 text-[13px] text-muted">{PILLAR_LABEL[weakest]} needs the most love this week.</p>}
         </Card>
+        )}
 
+        {on.faith && (
         <Card className="flex-1 px-[18px] py-4">
           <p className="eyebrow">Come, Follow Me</p>
           {note ? (
@@ -165,6 +180,7 @@ export default async function KitchenBoard() {
             <p className="mt-2 text-sm text-muted">This week&apos;s lesson goes here. Add it from the Parents page on your phone.</p>
           )}
         </Card>
+        )}
 
         <Link href="/parents" className="eyebrow mt-auto self-end">Parents</Link>
       </aside>

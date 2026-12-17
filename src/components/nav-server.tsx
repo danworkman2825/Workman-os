@@ -1,49 +1,49 @@
 import { Nav, type NavItem } from "@/components/nav";
 import { family } from "@/lib/family";
+import { features } from "@/lib/features";
 import { store } from "@/lib/store";
 
 /**
- * Picks the bottom menu for whoever is holding the device. Five tabs at most:
- * - Dan and Sensi on their phones: the four they open daily, then More.
- * - Leo and the kids on their own phones: their four, then More.
- * - The kitchen iPad (no personal sign-in): the five that matter on the shared screen.
+ * Picks the bottom menu for whoever is holding the device. The app runs as a simple core:
+ * Today, Calendar, Train, Goals and Wellbeing. Features a parent switched back on show under More.
+ * - Dan and Sensi: Home (family), Calendar, Train (kids), Gym (their own), Parents.
+ * - Leo and the kids: Home (family), Me (their own page), Train, Calendar.
+ * - The kitchen iPad: Board, Gigs, Calendar, Train, Parents.
  * Rendered inside <Suspense> in the root layout so it never holds up the page.
  */
 export async function NavForViewer() {
-  const [me, gigs] = await Promise.all([store.me(), family.gigs().catch(() => [])]);
+  const [me, gigs, on] = await Promise.all([store.me(), family.gigs().catch(() => []), features()]);
+
+  const extras = (kid: boolean): NavItem[] =>
+    [
+      on.prizes ? { href: kid && me ? `/me/${me.slug}/prizes` : "/prizes", label: "Prize store", icon: "prizes" as const, note: "Spend your points" } : null,
+      on.reading ? { href: "/read", label: "Reading", icon: "read" as const, note: "The Shelf and reading club" } : null,
+      on.mvscl ? { href: "/mvscl", label: "MVSCL", icon: "mvscl" as const, note: "Pillars and the Sunday review" } : null,
+      on.jarvis ? { href: "/jarvis", label: "Jarvis", icon: "jarvis" as const, note: "Ask anything" } : null,
+    ].filter((x): x is NonNullable<typeof x> => x !== null);
 
   if (me?.role === "parent") {
     const toPay = gigs.filter((g) => g.status === "done").length;
-    const open = gigs.filter((g) => g.status === "open").length;
+    const parents: NavItem = { href: "/parents", label: "Parents", icon: "parents", note: toPay ? `Payday: ${toPay} to pay` : "Payday, jobs, goals", badge: toPay };
     const tabs: NavItem[] = [
       { href: "/", label: "Home", icon: "home" },
       { href: "/calendar", label: "Calendar", icon: "cal" },
-      { href: "/mvscl", label: "MVSCL", icon: "mvscl" },
+      { href: "/training", label: "Train", icon: "train" },
       { href: "/gym", label: "Gym", icon: "gym" },
     ];
-    const more: NavItem[] = [
-      { href: "/parents", label: "Parents", icon: "parents", note: toPay ? `Payday: ${toPay} to pay` : "Payday, jobs, goals", badge: toPay },
-      { href: "/gigs", label: "Gigs", icon: "gigs", note: open === 1 ? "1 open" : `${open} open` },
-      { href: "/training", label: "Train", icon: "train", note: "Kids' plans" },
-      { href: "/jarvis", label: "Jarvis", icon: "jarvis", note: "Ask anything" },
-    ];
-    return <Nav tabs={tabs} more={more} />;
+    const more = extras(false);
+    return more.length ? <Nav tabs={tabs} more={[parents, ...more]} /> : <Nav tabs={[...tabs, parents]} />;
   }
 
   if (me) {
     const forMe = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id)).length;
     const tabs: NavItem[] = [
       { href: "/", label: "Home", icon: "home" },
-      { href: "/gigs", label: "Gigs", icon: "gigs", badge: forMe },
+      { href: `/me/${me.slug}`, label: "Me", icon: "me", badge: forMe },
       { href: "/training", label: "Train", icon: "train" },
-      { href: "/mvscl", label: "MVSCL", icon: "mvscl" },
+      { href: "/calendar", label: "Calendar", icon: "cal" },
     ];
-    const more: NavItem[] = [
-      { href: "/calendar", label: "Calendar", icon: "cal", note: "The family week" },
-      { href: "/prizes", label: "Prize store", icon: "prizes", note: "Spend your points" },
-      { href: "/jarvis", label: "Jarvis", icon: "jarvis", note: "Ask anything" },
-    ];
-    return <Nav tabs={tabs} more={more} />;
+    return <Nav tabs={tabs} more={extras(true)} />;
   }
 
   const open = gigs.filter((g) => g.status === "open").length;

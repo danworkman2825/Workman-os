@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { redirect } from "next/navigation";
 import { viewer } from "@/lib/acting";
 import { addDays, canKeepPrivate, mvscl, questionFor } from "@/lib/mvscl";
@@ -8,6 +9,7 @@ import { PILLARS, type Pillar } from "@/lib/types";
 import { ReviewForm, type ReviewInit } from "./review-form";
 
 export default async function SundayReview() {
+  await requireFeature("mvscl");
   const v = await viewer();
   if (!v) redirect("/mvscl");
   const week = weekStartISO();

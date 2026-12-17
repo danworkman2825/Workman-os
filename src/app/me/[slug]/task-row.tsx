@@ -5,7 +5,7 @@ import { toggleDone } from "@/app/actions";
 import { PillarPill } from "@/components/ui";
 import { PILLAR_LETTER, type Pillar } from "@/lib/types";
 
-export function TaskRow({ id, title, pillar, done }: { id: string; title: string; pillar: Pillar; done: boolean }) {
+export function TaskRow({ id, title, pillar, done }: { id: string; title: string; pillar?: Pillar | null; done: boolean }) {
   const [optimistic, setOptimistic] = useOptimistic(done);
   const [, start] = useTransition();
   return (
@@ -33,7 +33,11 @@ export function TaskRow({ id, title, pillar, done }: { id: string; title: string
           )}
         </span>
         <span className={`flex-1 text-[15px] ${optimistic ? "font-medium text-muted" : "font-bold"}`}>{title}</span>
-        <PillarPill letter={PILLAR_LETTER[pillar]} />
+        {pillar ? (
+          <PillarPill letter={PILLAR_LETTER[pillar]} />
+        ) : (
+          <span className={`flex-none rounded-[6px] px-1.5 py-0.5 text-[11px] font-black italic ${optimistic ? "bg-volt text-onvolt" : "text-muted"}`} aria-label="1 point">+1</span>
+        )}
       </button>
     </li>
   );

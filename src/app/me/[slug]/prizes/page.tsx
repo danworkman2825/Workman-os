@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { notFound, redirect } from "next/navigation";
 import { Avatar } from "@/components/ui";
 import { canActFor } from "@/lib/acting";
@@ -7,6 +8,7 @@ import { store } from "@/lib/store";
 import { AskButton } from "./ask-button";
 
 export default async function PrizeStore({ params }: PageProps<"/me/[slug]/prizes">) {
+  await requireFeature("prizes");
   const { slug } = await params;
   const me = (await store.people()).find((p) => p.slug === slug);
   if (!me) notFound();

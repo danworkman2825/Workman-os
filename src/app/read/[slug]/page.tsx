@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { notFound, redirect } from "next/navigation";
 import { Avatar, InkCard, VoltBar } from "@/components/ui";
 import { Bookshelf } from "@/components/reading/bookshelf";
@@ -12,6 +13,7 @@ import { store } from "@/lib/store";
 import { QuickLog, ReadAloudForm, ReadingNow, StartBook, StartNext, TellBack } from "../parts";
 
 export default async function MyShelf({ params }: PageProps<"/read/[slug]">) {
+  await requireFeature("reading");
   const { slug } = await params;
   const dataP = loadReading();
   dataP.catch(() => {});

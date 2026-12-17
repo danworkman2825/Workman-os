@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { cookies, headers } from "next/headers";
 import { doneForNow } from "@/app/actions";
 import { Avatar, Card } from "@/components/ui";
@@ -12,6 +13,7 @@ import { Chat } from "./chat";
 import { RequestCard } from "./request-card";
 
 export default async function JarvisPage() {
+  await requireFeature("jarvis");
   const { speaker, people, onKitchen } = await currentSpeaker();
 
   if (!speaker) {

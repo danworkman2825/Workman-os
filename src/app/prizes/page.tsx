@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { Avatar } from "@/components/ui";
 import { prizes } from "@/lib/prizes";
 import { store } from "@/lib/store";
 
 /** Kitchen iPad: everyone's points. Tap your name, enter your PIN, shop. */
 export default async function Prizes() {
+  await requireFeature("prizes");
   const [people, balances, list] = await Promise.all([store.people(), prizes.balances(), prizes.prizes()]);
   const kids = people.filter((p) => p.role !== "parent");
   const cheapest = list.length ? Math.min(...list.map((z) => z.cost)) : null;

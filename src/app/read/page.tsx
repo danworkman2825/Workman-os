@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { Avatar, InkCard } from "@/components/ui";
 import { FamilyBookcase } from "@/components/reading/bookshelf";
 import { bookcaseRows } from "@/components/reading/cards";
@@ -8,6 +9,7 @@ import { store } from "@/lib/store";
 
 /** Reading club: the family's shelves, the latest finish, and the family trail. Works on the kitchen iPad. */
 export default async function ReadingClub() {
+  await requireFeature("reading");
   const [people, { books, logs, trail }] = await Promise.all([store.people(), loadReading()]);
   const readers = people.filter((p) => p.role !== "kitchen" && p.role !== "guest");
   const year = yearStart();
