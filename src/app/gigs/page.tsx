@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { family } from "@/lib/family";
+import { features } from "@/lib/features";
 import { store } from "@/lib/store";
-import { dollars, PILLAR_LABEL } from "@/lib/types";
+import { dollars } from "@/lib/types";
 
 // Kitchen view of every gig. Kids claim from their own screen after their PIN.
 export default async function Gigs() {
-  const [people, gigs, goals] = await Promise.all([store.people(), family.gigs(), family.goals()]);
+  const [people, gigs, goals, on] = await Promise.all([store.people(), family.gigs(), family.goals(), features()]);
   const name = (id: string | null) => people.find((p) => p.id === id);
   const familyGoal = goals.find((g) => g.personId === null);
   const open = gigs.filter((g) => g.status === "open");
@@ -16,9 +17,9 @@ export default async function Gigs() {
       <Link href="/" className="eyebrow">← Board</Link>
       <div className="flex items-end justify-between gap-3">
         <h1 className="display text-[44px]">Gigs</h1>
-        <Link href="/prizes" className="mb-1 rounded-btn border border-ink px-3.5 py-2 text-[13px] font-extrabold uppercase">Prize store →</Link>
+        {on.prizes && <Link href="/prizes" className="mb-1 rounded-btn border border-ink px-3.5 py-2 text-[13px] font-extrabold uppercase">Prize store →</Link>}
       </div>
-      <p className="-mt-2 text-sm font-semibold text-muted">Finish your jobs, then tap your card on the board to claim one.</p>
+      <p className="-mt-2 text-sm font-semibold text-muted">Gigs are extra work for real money, on top of your daily jobs. Finish your jobs, then tap your card on the board to claim one.</p>
 
       {familyGoal?.targetCents ? (
         <InkCard className="p-5">
@@ -35,7 +36,7 @@ export default async function Gigs() {
             <div className="min-w-0">
               <p className="font-extrabold">{g.title}</p>
               <p className="text-xs text-muted">
-                {g.forPerson ? `${name(g.forPerson)?.displayName} only` : "Anyone"} · {PILLAR_LABEL[g.pillar]}
+                {g.forPerson ? `${name(g.forPerson)?.displayName} only` : "Anyone"}
                 {g.goalId && g.goalId === familyGoal?.id ? ` · pays into ${familyGoal.title}` : ""}
                 {g.dueLabel ? ` · ${g.dueLabel}` : ""}
               </p>

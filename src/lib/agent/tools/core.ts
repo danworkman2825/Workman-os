@@ -119,7 +119,9 @@ const goals: AgentTool = {
       content: visible
         .map((g) => {
           const owner = g.personId ? nameOf(ctx, g.personId) : "Family";
-          const prog = g.targetCents
+          const prog = g.targetPoints
+            ? `${g.targetPoints} points for: ${g.reward ?? g.title}`
+            : g.targetCents
             ? `${dollars(g.savedCents)} of ${dollars(g.targetCents)}`
             : g.targetCount
               ? `best ${g.bestCount ?? 0} of ${g.targetCount}`
@@ -133,8 +135,8 @@ const goals: AgentTool = {
 
 const money: AgentTool = {
   name: "get_money",
-  status: "Checking Spend, Save and Tithing",
-  description: "Money balances in the Spend, Save and Tithing buckets. Kids and Leo see only their own; parents can see anyone's or everyone's.",
+  status: "Checking the Fun, Save and My Stuff jars",
+  description: "Money in the Fun, Save and My Stuff jars (10% tithing comes off first; parents match what goes into My Stuff). Kids and Leo see only their own; parents can see anyone's or everyone's.",
   input_schema: {
     type: "object",
     properties: { person: { type: "string", description: 'First name, "everyone" (parents only), or leave out for yourself' } },
@@ -144,8 +146,8 @@ const money: AgentTool = {
   async run(ctx, input) {
     const balances = await family.balances();
     const fmt = (p: Person) => {
-      const b = balances.get(p.id) ?? { spend: 0, save: 0, tithing: 0 };
-      return `- ${p.displayName}: Spend ${dollars(b.spend)}, Save ${dollars(b.save)}, Tithing ${dollars(b.tithing)}`;
+      const b = balances.get(p.id) ?? { tithing: 0, fun: 0, save: 0, stuff: 0 };
+      return `- ${p.displayName}: Fun ${dollars(b.fun)}, Save ${dollars(b.save)}, My Stuff ${dollars(b.stuff)} (tithing paid ${dollars(b.tithing)})`;
     };
     if (read.str(input, "person") === "everyone") {
       if (!isParent(ctx)) throw new ToolInputError("Only Mom and Dad can see everyone's money.");
@@ -232,7 +234,7 @@ const createGig: AgentTool = {
   name: "create_gig",
   status: "Posting a gig",
   description:
-    "Post a paid gig. Pay is in dollars. If to_family_goal is true, the pay goes to the shared family goal instead of the kid's Spend/Save/Tithing. A kid or Leo can use this to pitch a gig idea; it goes to Mom and Dad as a request.",
+    "Post a paid gig. Pay is in dollars. If to_family_goal is true, the pay goes to the shared family goal instead of the kid's jars. A kid or Leo can use this to pitch a gig idea; it goes to Mom and Dad as a request.",
   input_schema: {
     type: "object",
     properties: {
@@ -272,7 +274,7 @@ const createGig: AgentTool = {
 const payGig: AgentTool = {
   name: "pay_gig",
   status: "Getting payday ready",
-  description: "Pay a finished gig (status done). Splits pay into Spend/Save/Tithing, or adds it to the gig's goal. The parent taps Confirm first.",
+  description: "Pay a finished gig (status done). Takes 10% tithing, splits the rest into the Fun, Save and My Stuff jars (with the parents' My Stuff match), or adds it to the gig's goal. The parent taps Confirm first.",
   input_schema: { type: "object", properties: { gig_id: { type: "string" } }, required: ["gig_id"], additionalProperties: false },
   access: { parent: "confirm" },
   async preview(ctx, input) {

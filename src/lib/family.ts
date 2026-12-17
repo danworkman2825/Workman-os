@@ -1,6 +1,9 @@
 import "server-only";
+import { SEED_PEOPLE } from "./seed";
 import { hasSupabase, supabaseServer } from "./supabase";
-import type { Bucket, FamilyEvent, Gig, Goal, Money, WeeklyNote } from "./types";
+import { defaultSplit, type Bucket, type FamilyEvent, type Gig, type Goal, type Money, type Person, type Split, type WeeklyNote } from "./types";
+
+export type LedgerLine = { personId: string; bucket: Bucket; cents: number; note: string; at: string };
 
 /** Gigs, money, goals, calendar and the weekly note. One implementation per backend. */
 export interface FamilyData {
@@ -14,25 +17,46 @@ export interface FamilyData {
   payGig(gigId: string): Promise<void>;
   addGig(g: { title: string; payCents: number; pillar: Gig["pillar"]; forPerson: string | null; goalId: string | null; dueLabel: string | null }): Promise<void>;
   removeGig(id: string): Promise<void>;
-  saveGoal(g: { id?: string; personId: string | null; title: string; detail: string | null; targetCents: number | null; pillar: Goal["pillar"]; targetCount?: number | null; bestCount?: number | null }): Promise<void>;
+  saveGoal(g: { id?: string; personId: string | null; title: string; detail: string | null; targetCents: number | null; pillar: Goal["pillar"]; targetCount?: number | null; bestCount?: number | null; targetPoints?: number | null; reward?: string | null }): Promise<void>;
+  /** Points toward each active points goal, by goal id. */
+  goalPoints(): Promise<Map<string, number>>;
+  /** Parent marks a goal as reached (reward given). It leaves the screens. */
+  closeGoal(id: string): Promise<void>;
+  /** Paycheck from a real job, split into the jars (with the parents' match). */
+  logPaycheck(personId: string, cents: number, note: string): Promise<void>;
+  /** Parent takes money out of a jar, like a soccer fee from My Stuff. */
+  takeOut(personId: string, bucket: Bucket, cents: number, note: string): Promise<void>;
+  splits(people: Person[]): Promise<Map<string, Split>>;
+  setSplit(personId: string, split: Split): Promise<void>;
+  /** Latest money moves, newest first. */
+  ledger(limit: number): Promise<LedgerLine[]>;
   addToGoal(id: string, cents: number): Promise<void>;
   addEvent(e: { title: string; detail: string | null; startsAt: string }): Promise<void>;
   removeEvent(id: string): Promise<void>;
   setWeeklyNote(weekOf: string, note: WeeklyNote): Promise<void>;
 }
 
-const empty = (): Money => ({ spend: 0, save: 0, tithing: 0 });
+const empty = (): Money => ({ tithing: 0, fun: 0, save: 0, stuff: 0 });
+
+/** Same math as wos_into_jars in the database. */
+export function splitCents(cents: number, s: Split) {
+  const tithing = Math.round((cents * s.tithing) / 100);
+  const fun = Math.round((cents * s.fun) / 100);
+  const save = Math.round((cents * s.save) / 100);
+  const stuff = cents - tithing - fun - save;
+  return { tithing, fun, save, stuff, match: Math.round((stuff * s.match) / 100) };
+}
 
 // ---------- Demo (server memory) ----------
-type Demo = { goals: Goal[]; gigs: Gig[]; ledger: { personId: string; bucket: Bucket; cents: number }[]; events: FamilyEvent[]; notes: Map<string, WeeklyNote>; done: { responsibilityId: string; onDate: string }[] };
+type Demo = { goals: Goal[]; gigs: Gig[]; ledger: LedgerLine[]; split: Map<string, Split>; events: FamilyEvent[]; notes: Map<string, WeeklyNote>; done: { responsibilityId: string; onDate: string }[] };
 const g = globalThis as unknown as { __wosFam?: Demo };
 function seedDemo(): Demo {
   const at = (h: number) => new Date(Date.now() + h * 3600 * 1000).toISOString();
   return {
     goals: [
-      { id: "g1", personId: null, title: "Family trip", detail: "Our next big trip. Every family gig adds to it.", pillar: "legacy", targetCents: 60000, savedCents: 37200, targetCount: null, bestCount: null, dueOn: null },
-      { id: "g2", personId: "rocky", title: "Juggle 50", detail: null, pillar: "vitality", targetCents: null, savedCents: 0, targetCount: 50, bestCount: 31, dueOn: null },
-      { id: "g3", personId: "leo", title: "Truck fund", detail: null, pillar: "legacy", targetCents: 200000, savedCents: 31000, targetCount: null, bestCount: null, dueOn: null },
+      { id: "g1", personId: null, title: "Family trip", detail: "Our next big trip. Every family gig adds to it.", pillar: "legacy", targetCents: 60000, savedCents: 37200, targetCount: null, bestCount: null, dueOn: null, targetPoints: null, reward: null, startedOn: null, reachedAt: null },
+      { id: "g2", personId: "rocky", title: "Pick Friday's dinner and movie", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 50, reward: "Pick Friday's dinner and movie", startedOn: null, reachedAt: null },
+      { id: "g3", personId: "leo", title: "Day off from dishes", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 60, reward: "A Saturday with no dishes", startedOn: null, reachedAt: null },
     ],
     gigs: [
       { id: "k1", title: "Clean out the garage", payCents: 3000, pillar: "legacy", forPerson: "leo", goalId: null, dueLabel: "Saturday", status: "open", claimedBy: null },
@@ -41,13 +65,18 @@ function seedDemo(): Demo {
       { id: "k4", title: "Deep clean the kitchen together", payCents: 2000, pillar: "legacy", forPerson: null, goalId: "g1", dueLabel: "Sunday", status: "open", claimedBy: null },
     ],
     ledger: [
-      { personId: "rocky", bucket: "spend", cents: 1400 },
-      { personId: "rocky", bucket: "save", cents: 2250 },
-      { personId: "rocky", bucket: "tithing", cents: 400 },
-      { personId: "leo", bucket: "spend", cents: 4200 },
-      { personId: "leo", bucket: "save", cents: 31000 },
-      { personId: "leo", bucket: "tithing", cents: 1100 },
+      { personId: "rocky", bucket: "tithing", cents: 400, note: "Rake the leaves", at: at(-50) },
+      { personId: "rocky", bucket: "fun", cents: 1200, note: "Rake the leaves", at: at(-50) },
+      { personId: "rocky", bucket: "save", cents: 1200, note: "Rake the leaves", at: at(-50) },
+      { personId: "rocky", bucket: "stuff", cents: 1200, note: "Rake the leaves", at: at(-50) },
+      { personId: "rocky", bucket: "stuff", cents: 1200, note: "Parent match: Rake the leaves", at: at(-50) },
+      { personId: "leo", bucket: "tithing", cents: 2400, note: "Paycheck", at: at(-30) },
+      { personId: "leo", bucket: "fun", cents: 4800, note: "Paycheck", at: at(-30) },
+      { personId: "leo", bucket: "save", cents: 7200, note: "Paycheck", at: at(-30) },
+      { personId: "leo", bucket: "stuff", cents: 9600, note: "Paycheck", at: at(-30) },
+      { personId: "leo", bucket: "stuff", cents: 4800, note: "Parent match: Paycheck", at: at(-30) },
     ],
+    split: new Map(),
     events: [
       { id: "e1", title: "Rocky to soccer", detail: "Dad drives", startsAt: at(0.5) },
       { id: "e2", title: "Family dinner", detail: "Everyone home", startsAt: at(1.5) },
@@ -61,7 +90,7 @@ function seedDemo(): Demo {
 const demo = (g.__wosFam ??= seedDemo());
 
 const demoData: FamilyData = {
-  async goals() { return demo.goals; },
+  async goals() { return demo.goals.filter((x) => !x.reachedAt); },
   async gigs() { return demo.gigs; },
   async balances() {
     const m = new Map<string, Money>();
@@ -82,10 +111,7 @@ const demoData: FamilyData = {
     const gig = demo.gigs.find((x) => x.id === id);
     if (!gig || gig.status !== "done" || !gig.claimedBy) return;
     if (gig.goalId) { const goal = demo.goals.find((x) => x.id === gig.goalId); if (goal) goal.savedCents += gig.payCents; }
-    else {
-      const t = Math.round(gig.payCents * 0.1), s = Math.round(gig.payCents * 0.5);
-      demo.ledger.push({ personId: gig.claimedBy, bucket: "tithing", cents: t }, { personId: gig.claimedBy, bucket: "save", cents: s }, { personId: gig.claimedBy, bucket: "spend", cents: gig.payCents - t - s });
-    }
+    else demoJars(gig.claimedBy, gig.payCents, gig.title);
     gig.status = "paid";
   },
   async addGig(x) { demo.gigs.push({ ...x, id: `k${Date.now()}`, status: "open", claimedBy: null }); },
@@ -99,7 +125,25 @@ const demoData: FamilyData = {
   async addEvent(e) { demo.events.push({ ...e, id: `e${Date.now()}` }); },
   async removeEvent(id) { demo.events = demo.events.filter((x) => x.id !== id); },
   async setWeeklyNote(w, n) { demo.notes.set(w, n); },
+  async goalPoints() {
+    // Demo has no completion history: a believable head start per goal.
+    return new Map(demo.goals.filter((x) => x.targetPoints).map((x, i) => [x.id, 18 + i * 21]));
+  },
+  async closeGoal(id) { const goal = demo.goals.find((x) => x.id === id); if (goal) goal.reachedAt = new Date().toISOString(); },
+  async logPaycheck(personId, cents, note) { demoJars(personId, cents, note || "Paycheck"); },
+  async takeOut(personId, bucket, cents, note) { demo.ledger.push({ personId, bucket, cents: -cents, note, at: new Date().toISOString() }); },
+  async splits(people) { return new Map(people.map((p) => [p.id, demo.split.get(p.id) ?? defaultSplit(p.role)])); },
+  async setSplit(personId, split) { demo.split.set(personId, split); },
+  async ledger(limit) { return [...demo.ledger].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit); },
 };
+
+function demoJars(personId: string, cents: number, note: string) {
+  const role = SEED_PEOPLE.find((p) => p.id === personId)?.role ?? "kid";
+  const s = splitCents(cents, demo.split.get(personId) ?? defaultSplit(role));
+  const at = new Date().toISOString();
+  for (const b of ["tithing", "fun", "save", "stuff"] as const) if (s[b]) demo.ledger.push({ personId, bucket: b, cents: s[b], note, at });
+  if (s.match) demo.ledger.push({ personId, bucket: "stuff", cents: s.match, note: `Parent match: ${note}`, at });
+}
 
 // ---------- Supabase ----------
 async function fam(sb: Awaited<ReturnType<typeof supabaseServer>>) {
@@ -118,6 +162,7 @@ const supaData: FamilyData = {
     return rows.map((r) => ({
       id: r.id, personId: r.person_id, title: r.title, detail: r.detail, pillar: r.pillar,
       targetCents: r.target_cents, savedCents: r.saved_cents, targetCount: r.target_count, bestCount: r.best_count, dueOn: r.due_on,
+      targetPoints: r.target_points ?? null, reward: r.reward ?? null, startedOn: r.started_on ?? null, reachedAt: r.reached_at ?? null,
     }));
   },
   async gigs() {
@@ -170,7 +215,9 @@ const supaData: FamilyData = {
   },
   async saveGoal(x) {
     const sb = await supabaseServer();
-    const row = { person_id: x.personId, title: x.title, detail: x.detail, target_cents: x.targetCents, pillar: x.pillar, target_count: x.targetCount ?? null, best_count: x.bestCount ?? null };
+    const row: Record<string, unknown> = { person_id: x.personId, title: x.title, detail: x.detail, target_cents: x.targetCents, pillar: x.pillar, target_count: x.targetCount ?? null, best_count: x.bestCount ?? null };
+    if (x.targetPoints !== undefined) row.target_points = x.targetPoints;
+    if (x.reward !== undefined) row.reward = x.reward;
     if (x.id) check(await sb.from("wos_goals").update(row).eq("id", x.id));
     else check(await sb.from("wos_goals").insert({ ...row, family_id: await fam(sb) }));
   },
@@ -191,6 +238,39 @@ const supaData: FamilyData = {
     const sb = await supabaseServer();
     check(await sb.from("wos_weekly_notes").upsert({ family_id: await fam(sb), week_of: w, heading: n.heading, body: n.body }));
   },
+  async goalPoints() {
+    const sb = await supabaseServer();
+    const rows = (check(await sb.rpc("wos_goal_points")) ?? []) as { goal_id: string; points: number }[];
+    return new Map(rows.map((r) => [r.goal_id, Number(r.points)]));
+  },
+  async closeGoal(id: string) {
+    const sb = await supabaseServer();
+    check(await sb.from("wos_goals").update({ active: false, reached_at: new Date().toISOString() }).eq("id", id));
+  },
+  async logPaycheck(personId: string, cents: number, note: string) {
+    const sb = await supabaseServer();
+    check(await sb.rpc("wos_log_paycheck", { p_person: personId, p_cents: cents, p_note: note }));
+  },
+  async takeOut(personId: string, bucket: Bucket, cents: number, note: string) {
+    const sb = await supabaseServer();
+    check(await sb.from("wos_ledger").insert({ family_id: await fam(sb), person_id: personId, bucket, amount_cents: -cents, note }));
+  },
+  async splits(people: Person[]) {
+    const sb = await supabaseServer();
+    const rows = check(await sb.from("wos_people").select("id, money_split")) ?? [];
+    const saved = new Map(rows.map((r) => [r.id as string, r.money_split as Split | null]));
+    return new Map(people.map((p) => [p.id, saved.get(p.id) ?? defaultSplit(p.role)]));
+  },
+  async setSplit(personId: string, split: Split) {
+    const sb = await supabaseServer();
+    check(await sb.rpc("wos_set_split", { p_person: personId, p_split: split }));
+  },
+  async ledger(limit: number) {
+    const sb = await supabaseServer();
+    const rows = check(await sb.from("wos_ledger").select("person_id, bucket, amount_cents, note, created_at").order("created_at", { ascending: false }).limit(limit)) ?? [];
+    return rows.map((r) => ({ personId: r.person_id, bucket: r.bucket, cents: r.amount_cents, note: r.note, at: r.created_at }));
+  },
 };
+
 
 export const family: FamilyData = hasSupabase ? supaData : demoData;

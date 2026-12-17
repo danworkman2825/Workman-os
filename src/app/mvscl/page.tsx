@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireFeature } from "@/lib/features";
 import { addHabit, addSeasonGoal, removeHabit, startHabits } from "@/app/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Avatar, Card, InkCard } from "@/components/ui";
@@ -11,6 +12,7 @@ import { PILLAR_LABEL, PILLAR_LETTER, PILLARS, type Mood, type Person } from "@/
 import { HabitRow } from "./habit-row";
 
 export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
+  await requireFeature("mvscl");
   const v = await viewer();
   if (!v) return <KitchenCheckins />;
   const saved = (await searchParams).saved === "1";

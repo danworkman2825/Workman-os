@@ -35,7 +35,10 @@ const demoStore: Store = {
     return SEED_PEOPLE;
   },
   async me() {
-    return null;
+    // Demo only (no database): a `wos-demo-as` cookie stands in for a signed-in phone, for previews and screenshots.
+    const { cookies } = await import("next/headers");
+    const as = (await cookies()).get("wos-demo-as")?.value;
+    return SEED_PEOPLE.find((p) => p.slug === as) ?? null;
   },
   async responsibilities() {
     return demo.resp;

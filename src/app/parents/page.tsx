@@ -12,7 +12,10 @@ import { getDays } from "@/lib/board";
 import { hoursFromNow, weekStartISO } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { store } from "@/lib/store";
-import { dollars, PILLAR_LABEL, PILLARS } from "@/lib/types";
+import { dollars } from "@/lib/types";
+import { features } from "@/lib/features";
+import { mvscl } from "@/lib/mvscl";
+import { FeaturesCard, GoalsCard, KidsRow, MoneyCard, WellbeingCard } from "./core-cards";
 import { cookies } from "next/headers";
 
 const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold min-w-0";
@@ -21,23 +24,31 @@ const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase itali
 export default async function Parents() {
   // Start the editor's data with the sign-in check (one round trip, not two). Row security still
   // limits what comes back, and nothing renders until the check passes.
+  const onP = features();
+  const peopleP = store.people();
   const dataP = Promise.all([
     getDays(),
     family.goals(),
     family.gigs(),
     family.balances(),
     family.events(hoursFromNow(-1), hoursFromNow(14 * 24)),
-    family.weeklyNote(weekStartISO()),
+    onP.then((f) => (f.faith ? family.weeklyNote(weekStartISO()) : null)),
     prizes.gigPoints(),
+    family.goalPoints(),
+    peopleP.then((ps) => family.splits(ps.filter((p) => p.role !== "parent" && p.role !== "kitchen"))),
+    family.ledger(40).catch(() => []),
+    mvscl.moodHistory(42).catch(() => []),
+    onP,
   ]);
-  const prizesP = loadPrizesCard();
+  // Switched-off features don't load.
+  const prizesP = onP.then((f) => (f.prizes ? loadPrizesCard() : null));
   const homeworkP = loadHomeworkParents();
-  const readingP = loadReading();
+  const readingP = onP.then((f) => (f.reading ? loadReading() : null));
   homeworkP.catch(() => {});
   readingP.catch(() => {});
   dataP.catch(() => {});
   prizesP.catch(() => {}); // the kitchen screens below return early without reading it
-  const [people, parent, me] = await Promise.all([store.people(), currentParent(), store.me()]);
+  const [people, parent, me] = await Promise.all([peopleP, currentParent(), store.me()]);
 
   if (!parent && me) {
     return (
@@ -66,8 +77,8 @@ export default async function Parents() {
     );
   }
 
-  const [days, goals, gigs, balances, events, note, gigPts] = await dataP;
-  const kids = people.filter((p) => p.role !== "parent");
+  const [days, goals, gigs, balances, events, note, gigPts, goalPts, splits, lines, moods, on] = await dataP;
+  const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
   const familyGoal = goals.find((g) => g.personId === null);
   const payday = gigs.filter((g) => g.status === "done");
@@ -95,11 +106,13 @@ export default async function Parents() {
 
       {me && <EnablePush />}
 
+      <KidsRow days={days} goals={goals} points={goalPts} />
+
       {/* Payday */}
       <InkCard className="p-5" >
         <div id="payday" className="flex items-baseline justify-between">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Payday</p>
-          <p className="text-xs text-[#D6D7D9]">10% tithing · 50% save · 40% spend</p>
+          <p className="text-xs text-[#D6D7D9]">Gigs: real money for extra work</p>
         </div>
         {payday.length === 0 ? (
           <p className="mt-2 text-sm text-[#D6D7D9]">Nothing waiting. Finished gigs show up here to check and pay.</p>
@@ -113,41 +126,27 @@ export default async function Parents() {
                   <p className="text-xs text-[#D6D7D9]">{name(g.claimedBy)} says it&apos;s done{g.payCents && gigPts.get(g.id) ? ` · +${gigPts.get(g.id)} pts` : ""}{g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}</p>
                 </div>
                 <form action={payGig.bind(null, g.id)}>
-                  <button className={volt}>Pay</button>
+                  <button className={volt}>Paid</button>
                 </form>
               </li>
             ))}
           </ul>
         )}
+        <p className="mt-3 text-xs text-[#D6D7D9]">Send it on Apple Cash, then tap Paid. 10% goes to tithing and the rest splits into their Fun, Save and My Stuff jars, with your My Stuff match.</p>
       </InkCard>
 
       <HomeworkParents people={people} data={homeworkP} />
 
-      <ReadingParents people={people} parent={parent} data={readingP} />
+      <GoalsCard kids={kids} goals={goals} points={goalPts} />
 
-      {/* Money */}
-      <Card className="p-4">
-        <p className="eyebrow mb-2">Money</p>
-        <div className="grid grid-cols-[1fr_repeat(3,minmax(0,72px))] gap-x-3 gap-y-2 text-sm">
-          <span />
-          <span className="text-right text-[11px] font-bold uppercase text-muted">Spend</span>
-          <span className="text-right text-[11px] font-bold uppercase text-muted">Save</span>
-          <span className="text-right text-[11px] font-bold uppercase text-muted">Tithing</span>
-          {kids.map((k) => {
-            const m = balances.get(k.id) ?? { spend: 0, save: 0, tithing: 0 };
-            return [
-              <span key={k.id} className="font-bold">{k.displayName}</span>,
-              <span key={k.id + "s"} className="text-right font-semibold">{dollars(m.spend)}</span>,
-              <span key={k.id + "v"} className="text-right font-semibold">{dollars(m.save)}</span>,
-              <span key={k.id + "t"} className="text-right font-semibold">{dollars(m.tithing)}</span>,
-            ];
-          })}
-        </div>
-      </Card>
+      <WellbeingCard kids={kids} moods={moods} />
+
+      <MoneyCard kids={kids} balances={balances} splits={splits} lines={lines} />
 
       {/* Gigs */}
       <Card className="p-4">
         <p className="eyebrow">Gigs</p>
+        <p className="mt-1 text-xs text-muted">Extra work beyond daily jobs. Pays real money. Add points too if you want it to count toward their goal.</p>
         <ul className="mt-1">
           {active.map((g) => (
             <li key={g.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
@@ -175,9 +174,7 @@ export default async function Parents() {
             <option value="">Anyone</option>
             {kids.filter((k) => k.role !== "kitchen").map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
           </select>
-          <select name="pillar" className={field} aria-label="Pillar" defaultValue="legacy">
-            {PILLARS.map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
-          </select>
+          <input type="hidden" name="pillar" value="legacy" />
           <input name="due" placeholder="When" className={field} />
           {familyGoal && (
             <label className="col-span-2 flex items-center gap-2 text-sm font-semibold md:col-span-4">
@@ -188,8 +185,8 @@ export default async function Parents() {
         </form>
       </Card>
 
-      <PrizesCard people={people} data={prizesP} />
-      <PinsCard people={people} />
+      {on.reading && <ReadingParentsSlot people={people} parent={parent} data={readingP} />}
+      {on.prizes && <PrizesSlot people={people} data={prizesP} />}
 
       {/* Family goal */}
       <Card className="p-4">
@@ -218,30 +215,6 @@ export default async function Parents() {
         </form>
       </Card>
 
-      {/* Kids' goals */}
-      <Card className="p-4">
-        <p className="eyebrow">Kids&apos; goals</p>
-        <ul className="mt-1">
-          {goals.filter((g) => g.personId).map((g) => (
-            <li key={g.id} className="flex items-center justify-between border-t border-line py-2.5 text-sm first:border-0">
-              <span><b>{name(g.personId)}</b> · {g.title}{g.pillar ? ` · ${PILLAR_LABEL[g.pillar]}` : ""}</span>
-              {g.targetCents ? <span className="font-bold">{dollars(g.savedCents)} of {dollars(g.targetCents)}</span> : null}
-            </li>
-          ))}
-        </ul>
-        <form action={saveGoal} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-5">
-          <select name="personId" className={field} aria-label="Who">
-            {kids.map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
-          </select>
-          <input name="title" required placeholder="Goal, like Juggle 50" className={`${field} md:col-span-2`} />
-          <select name="pillar" className={field} aria-label="Pillar">
-            {PILLARS.map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
-          </select>
-          <input name="target" inputMode="decimal" placeholder="$ target (optional)" className={field} />
-          <button className={`${volt} col-span-2 md:col-span-5`}>Add goal</button>
-        </form>
-      </Card>
-
       {/* Calendar lives on its own screen now, synced with Apple Calendar */}
       <Link href="/calendar" className="flex items-center justify-between rounded-card border border-line bg-card p-4">
         <span>
@@ -255,6 +228,7 @@ export default async function Parents() {
       </Link>
 
       {/* Come, Follow Me */}
+      {on.faith && (
       <Card className="p-4">
         <p className="eyebrow">Come, Follow Me this week</p>
         <form action={setWeeklyNote} className="mt-2 flex flex-col gap-2">
@@ -263,14 +237,29 @@ export default async function Parents() {
           <button className={`${volt} self-start`}>Save</button>
         </form>
       </Card>
+      )}
 
       <Link href="/parents/training" className="rounded-card border border-line bg-card p-4 text-sm font-extrabold">
         Kids&apos; training → <span className="font-medium text-muted">plans, sessions, effort and records</span>
       </Link>
 
       <Link href="/parents/jobs" className="rounded-card border border-line bg-card p-4 text-sm font-extrabold">
-        Jobs and pillars → <span className="font-medium text-muted">{days.reduce((n, d) => n + d.items.length, 0)} jobs across {days.filter((d) => d.items.length).length} kids</span>
+        Daily jobs → <span className="font-medium text-muted">{days.reduce((n, d) => n + d.items.length, 0)} jobs across {days.filter((d) => d.items.length).length} kids</span>
       </Link>
+
+      <PinsCard people={people} />
+
+      <FeaturesCard on={on} />
     </main>
   );
+}
+
+async function ReadingParentsSlot({ people, parent, data }: { people: Parameters<typeof ReadingParents>[0]["people"]; parent: Parameters<typeof ReadingParents>[0]["parent"]; data: Promise<Awaited<ReturnType<typeof loadReading>> | null> }) {
+  const d = await data;
+  return d ? <ReadingParents people={people} parent={parent} data={Promise.resolve(d)} /> : null;
+}
+
+async function PrizesSlot({ people, data }: { people: Parameters<typeof PrizesCard>[0]["people"]; data: Promise<Awaited<ReturnType<typeof loadPrizesCard>> | null> }) {
+  const d = await data;
+  return d ? <PrizesCard people={people} data={Promise.resolve(d)} /> : null;
 }

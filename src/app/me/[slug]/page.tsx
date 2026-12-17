@@ -7,7 +7,10 @@ import { currentPart, getDay } from "@/lib/board";
 import { family } from "@/lib/family";
 import { clearToEarn, streaks } from "@/lib/insights";
 import { store } from "@/lib/store";
-import { dollars, PART_LABEL, PILLAR_LABEL, type Part } from "@/lib/types";
+import { dollars, JAR_LABEL, JAR_NOTE, JARS, PART_LABEL, type Part } from "@/lib/types";
+import { features } from "@/lib/features";
+import { PaycheckCard } from "./paycheck-card";
+import { groupLines, lineLabel } from "@/lib/money";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
 import { loadPointsRow, PointsRow } from "./points-row";
@@ -26,13 +29,14 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const { slug } = await params;
   // One parallel round for everything this screen needs; the access check still gates the render.
   const respP = store.responsibilities();
-  const pointsP = loadPointsRow();
+  const pointsP = features().then((f) => (f.prizes ? loadPointsRow() : ([new Map(), []] as Awaited<ReturnType<typeof loadPointsRow>>)));
   pointsP.catch(() => {});
   // Homework loads in the same round; it's only used when the day has a homework job.
   const hwToday = todayISO();
   const hwP = Promise.all([homework.items(hwToday), homework.days(hwToday)]);
   hwP.catch(() => {});
-  const [day, , streakMap, goals, gigs, balances, athletesAll, books, readLogs] = await Promise.all([
+  const onP = features();
+  const [day, , streakMap, goals, gigs, balances, athletesAll, goalPts, on, viewerMe, lines, books, readLogs] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
@@ -40,8 +44,12 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
     family.gigs(),
     family.balances(),
     athletes(),
-    reading.books(),
-    reading.logs("2000-01-01"),
+    family.goalPoints(),
+    onP,
+    store.me(),
+    family.ledger(60).catch(() => []),
+    onP.then((f) => (f.reading ? reading.books() : [])),
+    onP.then((f) => (f.reading ? reading.logs("2000-01-01") : [])),
   ]);
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
@@ -60,8 +68,13 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const groups = ORDER.map((part) => ({ part, items: day.items.filter((i) => i.part === part) })).filter((g) => g.items.length);
   const left = day.total - day.done;
   const clear = clearToEarn(day.items);
-  const goal = goals.find((g) => g.personId === me.id);
-  const money = balances.get(me.id) ?? { spend: 0, save: 0, tithing: 0 };
+  const myGoals = goals.filter((g) => g.personId === me.id);
+  const goal = myGoals.find((g) => g.targetPoints) ?? myGoals[0];
+  const pts = goal?.targetPoints ? goalPts.get(goal.id) ?? 0 : 0;
+  const money = balances.get(me.id) ?? { tithing: 0, fun: 0, save: 0, stuff: 0 };
+  const myLines = groupLines(lines.filter((l) => l.personId === me.id)).slice(0, 4);
+  // A paycheck is logged from your own phone (or by Mom or Dad).
+  const canLogPay = me.role === "teen" && viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent");
   const familyGoal = goals.find((g) => g.personId === null);
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
@@ -78,33 +91,33 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         )}
       </header>
       <p className="-mt-1 text-sm font-semibold text-muted">
-        {left === 0 ? "Every job done. You're clear to earn." : clear ? `${left} left today. You're clear to earn now.` : `${left} left. Finish what's due, then gigs open up.`}
+        {left === 0 ? "Every job done. You're clear to earn." : clear ? `${left} left today. Gigs are open.` : `${left} left. Each one is a point. Finish what's due, then gigs open up.`}
       </p>
 
-      {goal && (
-        <InkCard className="flex items-center gap-4 p-[18px]">
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">
-              My goal{goal.pillar ? ` · ${PILLAR_LABEL[goal.pillar]}` : ""}
-            </p>
-            <p className="display mt-1 text-[24px]">{goal.title}</p>
-            {goal.targetCents ? (
-              <>
-                <p className="mt-1 text-[13px] text-[#D6D7D9]">
-                  {dollars(goal.savedCents)} of {dollars(goal.targetCents)}
-                </p>
-                <div className="mt-2.5"><VoltBar pct={(goal.savedCents / goal.targetCents) * 100} /></div>
-              </>
-            ) : goal.targetCount ? (
-              <>
-                <p className="mt-1 text-[13px] text-[#D6D7D9]">
-                  Best {goal.bestCount ?? 0}. Goal {goal.targetCount}.
-                </p>
-                <div className="mt-2.5"><VoltBar pct={((goal.bestCount ?? 0) / goal.targetCount) * 100} /></div>
-              </>
-            ) : null}
+      {goal?.targetPoints ? (
+        <InkCard className="p-[18px]">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">{pts >= goal.targetPoints ? "Goal hit" : "My goal"}</p>
+              <p className="display mt-1 text-[24px]">{goal.reward ?? goal.title}</p>
+            </div>
+            <div className="flex-none text-right">
+              <p className="display text-[34px]">{Math.min(pts, goal.targetPoints)}</p>
+              <p className="text-[12px] text-[#D6D7D9]">of {goal.targetPoints} pts</p>
+            </div>
           </div>
+          <div className="mt-3"><VoltBar pct={(pts / goal.targetPoints) * 100} /></div>
+          <p className="mt-2.5 text-[13px] text-[#D6D7D9]">
+            {pts >= goal.targetPoints ? "You did it. Go tell Mom or Dad." : `Every job you check off is a point. ${goal.targetPoints - pts} to go.`}
+          </p>
         </InkCard>
+      ) : goal ? (
+        <InkCard className="p-[18px]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">My goal</p>
+          <p className="display mt-1 text-[24px]">{goal.title}</p>
+        </InkCard>
+      ) : (
+        <Card className="px-4 py-3 text-sm font-semibold text-muted">No goal yet. Every job still counts: ask Mom or Dad to set one with you.</Card>
       )}
 
       {groups.map(({ part, items }) => {
@@ -130,7 +143,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
                 i.id.startsWith("hw:") && hw ? (
                   <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
                 ) : (
-                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={i.pillar} done={i.done} />
+                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} />
                 ),
               )}
             </ul>
@@ -138,14 +151,14 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         );
       })}
 
-      <MyReadingCard person={me} books={books} logs={readLogs} />
+      {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
 
       {athlete && <TrainingCard a={athlete} slug={me.slug} />}
 
       <Card className="px-4 py-3">
         <div className="flex items-baseline justify-between">
-          <span className="eyebrow">Gigs</span>
-          {!clear && open.length > 0 && <span className="text-xs font-bold text-muted">Opens when today&apos;s jobs are done</span>}
+          <span className="eyebrow">Gigs · real money</span>
+          {!clear && open.length > 0 && <span className="text-xs font-bold text-muted">After today&apos;s jobs</span>}
         </div>
         {mine.length + open.length === 0 ? (
           <p className="py-3 text-sm text-muted">No gigs right now. Ask Mom or Dad what needs doing.</p>
@@ -161,16 +174,35 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         )}
       </Card>
 
-      <div className="grid grid-cols-3 gap-2">
-        {(["spend", "save", "tithing"] as const).map((b) => (
-          <Card key={b} className="p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{b === "spend" ? "Spend" : b === "save" ? "Save" : "Tithing"}</p>
-            <p className="text-xl font-extrabold">{dollars(money[b])}</p>
-          </Card>
-        ))}
-      </div>
+      <Card className="px-4 py-3">
+        <div className="flex items-baseline justify-between">
+          <span className="eyebrow">My money</span>
+          {money.tithing > 0 && <span className="text-xs font-bold text-muted">Tithing paid {dollars(money.tithing)}</span>}
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {JARS.map((b) => (
+            <div key={b} className={`rounded-[10px] p-3 ${b === "stuff" ? "bg-volt text-onvolt" : "bg-soft"}`}>
+              <p className="text-[11px] font-bold uppercase tracking-wide">{JAR_LABEL[b]}</p>
+              <p className="text-xl font-extrabold">{dollars(money[b])}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">{JAR_NOTE.stuff}</p>
+        {myLines.length > 0 && (
+          <ul className="mt-2">
+            {myLines.map((l, i) => (
+              <li key={i} className="flex justify-between gap-3 border-t border-line py-2 text-[13px]">
+                <span className="min-w-0 truncate font-semibold">{l.note}</span>
+                <span className="flex-none text-right font-extrabold">{lineLabel(l)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
-      <PointsRow personId={me.id} slug={me.slug} data={pointsP} />
+      {canLogPay && <PaycheckCard personId={me.id} name={me.displayName} />}
+
+      {on.prizes && <PointsRow personId={me.id} slug={me.slug} data={pointsP} />}
 
       <MoodTap personId={me.id} current={day.mood} />
 
