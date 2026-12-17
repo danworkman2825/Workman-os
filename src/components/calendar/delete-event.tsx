@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { removeEvent, type FormState } from "@/app/calendar/actions";
 
-const btn = "w-full rounded-btn border border-line bg-card px-4 py-3 text-sm font-black uppercase italic disabled:opacity-60";
+const btn = "w-full rounded-btn border border-line bg-card px-4 py-3 text-sm font-black disabled:opacity-60";
 
 function Choice({ scope, children }: { scope: "one" | "all"; children: React.ReactNode }) {
   const { pending } = useFormStatus();

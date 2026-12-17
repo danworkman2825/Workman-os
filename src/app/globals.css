@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* Workman OS tokens: WSAi look (Montserrat, black/white, 12px cards, 8px buttons) + one accent, volt. */
+/* Workman OS tokens (Dec 17 restyle): warm paper and pine, DM Sans body, Montserrat headings,
+   rounder cards, volt accent, one color per person. The WORKMAN wordmark keeps the 900 italic caps. */
 @theme {
   --color-canvas: var(--wos-canvas);
   --color-card: var(--wos-card);
@@ -13,58 +14,70 @@
   --color-oninv: var(--wos-oninv);
   --color-volt: #d4ff3a;
   --color-onvolt: #111214;
-  --radius-card: 12px;
-  --radius-btn: 8px;
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --color-pine: #112524;
+  --radius-card: 18px;
+  --radius-btn: 12px;
+  --font-sans: var(--font-dm), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --wos-canvas: #f2f3f5;
+  --wos-canvas: #f3f5f2;
   --wos-card: #ffffff;
-  --wos-line: #e2e4e8;
-  --wos-ink: #111214;
-  --wos-muted: #5e6066;
-  --wos-soft: #e4e5e9;
-  --wos-ring: #c9cbd0;
-  --wos-inv: #111214;
+  --wos-line: #e0e6e0;
+  --wos-ink: #172320;
+  --wos-muted: #576560;
+  --wos-soft: #e9eeea;
+  --wos-ring: #d5ddd7;
+  --wos-inv: #112524;
   --wos-oninv: #ffffff;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --wos-canvas: #0a0a0a;
-  --wos-card: #141414;
-  --wos-line: #2a2a2a;
-  --wos-ink: #fafafa;
-  --wos-muted: #a8a29e;
-  --wos-soft: #1f1f1f;
-  --wos-ring: #3a3a3a;
-  --wos-inv: #fafafa;
-  --wos-oninv: #111214;
+  --wos-canvas: #101716;
+  --wos-card: #1c2524;
+  --wos-line: #334340;
+  --wos-ink: #f2f5ef;
+  --wos-muted: #afbfba;
+  --wos-soft: #293835;
+  --wos-ring: #3e4d4a;
+  --wos-inv: #f2f5ef;
+  --wos-oninv: #112524;
   color-scheme: dark;
 }
 
 body {
   background: var(--wos-canvas);
   color: var(--wos-ink);
+  letter-spacing: -0.01em;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Display type: 900 italic caps, tight. */
+/* Headings: Montserrat 800, sentence case, tight. */
 .display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+/* The WORKMAN wordmark keeps the WSAi 900 italic caps. */
+.brand {
+  font-family: var(--font-display);
   font-weight: 900;
   font-style: italic;
   text-transform: uppercase;
-  letter-spacing: -0.01em;
-  line-height: 0.95;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--wos-muted);
 }
+h1, h2, h3 { font-family: var(--font-display); }
 
 /* Loading placeholders: a soft pulse in the card colors, calm in both themes. */
 .wos-shimmer {

@@ -25,7 +25,7 @@ export function PinPad({ personId, slug, hasPin, next }: { personId: string; slu
       <button
         onClick={() => submit("")}
         disabled={pending}
-        className="mt-4 w-full rounded-btn bg-volt py-5 text-lg font-black uppercase italic text-onvolt"
+        className="mt-4 w-full rounded-btn bg-volt py-5 text-lg font-black text-onvolt"
       >
         That&apos;s me
       </button>

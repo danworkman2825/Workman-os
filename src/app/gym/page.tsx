@@ -53,7 +53,7 @@ export default async function GymToday() {
       {active && active.planKey !== plan.key && (
         <Link href={`/gym/s/${active.id}`} className="flex items-center justify-between rounded-card border-2 border-ink bg-card p-4">
           <span className="font-extrabold">{active.title} is still open</span>
-          <span className="text-xs font-black uppercase">Resume →</span>
+          <span className="text-xs font-black ">Resume →</span>
         </Link>
       )}
 
@@ -61,11 +61,11 @@ export default async function GymToday() {
       <InkCard className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">
               Today · {plan.focus}{plan.partner && partner ? ` · with ${partner.displayName}` : ""}
             </p>
             <p className="display mt-1.5 text-[34px]">{plan.title}</p>
-            <p className="mt-1 text-[13px] text-[#D6D7D9]">About {plan.minutes} min · Vitality</p>
+            <p className="mt-1 text-[13px] text-[#c5d3ce]">About {plan.minutes} min · Vitality</p>
           </div>
           {doneToday && <span className="rounded-full bg-volt px-3 py-1 text-xs font-extrabold text-onvolt">Done</span>}
         </div>
@@ -77,7 +77,7 @@ export default async function GymToday() {
                 {items.filter((i) => i.block === b).map((i, n) => (
                   <li key={n} className="flex items-baseline justify-between gap-3 border-b border-white/10 py-1.5 last:border-0">
                     <span className="text-[15px] font-bold">{exercise(i.key).name}</span>
-                    <span className="text-right text-[13px] font-semibold text-[#D6D7D9]">{targetText(i)}</span>
+                    <span className="text-right text-[13px] font-semibold text-[#c5d3ce]">{targetText(i)}</span>
                   </li>
                 ))}
               </ul>
@@ -85,10 +85,10 @@ export default async function GymToday() {
           ))}
         </ol>
         {doneToday ? (
-          <Link href={`/gym/s/${doneToday.id}`} className="mt-5 block rounded-btn border border-white/25 px-4 py-3.5 text-center text-sm font-black uppercase italic">See the session</Link>
+          <Link href={`/gym/s/${doneToday.id}`} className="mt-5 block rounded-btn border border-white/25 px-4 py-3.5 text-center text-sm font-black ">See the session</Link>
         ) : (
           <form action={startPlanned.bind(null, undefined)} className="mt-5">
-            <button className="w-full rounded-btn bg-volt px-4 py-4 text-base font-black uppercase italic text-onvolt">
+            <button className="w-full rounded-btn bg-volt px-4 py-4 text-base font-black text-onvolt">
               {mineToday.some((s) => s.planKey === plan.key) ? "Resume" : plan.kind === "recover" ? "Log it" : "Start session"}
             </button>
           </form>
@@ -169,7 +169,7 @@ export default async function GymToday() {
         <p className="mt-1 text-xs font-medium text-muted">Off-plan day? Build it as you go. It still counts for Vitality and PRs.</p>
         <form action={startOwn} className="mt-3 flex gap-2">
           <input name="title" placeholder="Arms + abs" className="min-w-0 flex-1 rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" />
-          <button className="rounded-btn bg-inv px-4 text-sm font-black uppercase italic text-oninv">Start</button>
+          <button className="rounded-btn bg-inv px-4 text-sm font-black text-oninv">Start</button>
         </form>
       </Card>
     </main>

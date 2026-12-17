@@ -39,10 +39,10 @@ export default async function MyShelf({ params }: PageProps<"/read/[slug]">) {
           </div>
         </header>
         <InkCard className="p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">1,000 books before kindergarten</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">1,000 books before kindergarten</p>
           <div className="mt-2 flex items-end gap-3">
             <span className="display text-[64px] leading-none">{mine.length}</span>
-            <span className="pb-2 text-[13px] font-semibold text-[#D6D7D9]">books read to {me.displayName}{today ? ` · ${today} today` : ""}</span>
+            <span className="pb-2 text-[13px] font-semibold text-[#c5d3ce]">books read to {me.displayName}{today ? ` · ${today} today` : ""}</span>
           </div>
           <div className="mt-3"><VoltBar pct={(mine.length / READ_TO_GOAL) * 100} /></div>
           <div className="mt-5 border-t border-white/10 pt-4">
@@ -140,9 +140,9 @@ export default async function MyShelf({ params }: PageProps<"/read/[slug]">) {
 
       {tellBack && (
         <InkCard className="p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Book finished</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Book finished</p>
           <p className="display mt-2 text-[34px]">{tellBack.seriesNo === 1 ? "Book one down" : "You finished it"}</p>
-          <p className="mt-1 text-[14px] font-semibold text-[#D6D7D9]">{tellBack.title}{tellBack.totalPages ? ` · ${tellBack.totalPages} pages` : ""}</p>
+          <p className="mt-1 text-[14px] font-semibold text-[#c5d3ce]">{tellBack.title}{tellBack.totalPages ? ` · ${tellBack.totalPages} pages` : ""}</p>
           <TellBack bookId={tellBack.id} hasMovie={tellBack.hasMovie} dark />
         </InkCard>
       )}
@@ -155,7 +155,7 @@ export default async function MyShelf({ params }: PageProps<"/read/[slug]">) {
 
       {unlocks.length > 0 && (
         <InkCard className="p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Unlocked by finishing</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Unlocked by finishing</p>
           <ul className="mt-1">
             {unlocks.flatMap((b) => [
               fresh(b) && b.points > 0 ? (

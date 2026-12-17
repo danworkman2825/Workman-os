@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { goalReached, savePointsGoal, saveSplit, takeOut, toggleFeature } from "@/app/core-actions";
 import { SubmitButton } from "@/components/submit-button";
-import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
+import { Avatar, Card, VoltBar } from "@/components/ui";
 import type { LedgerLine } from "@/lib/family";
 import { EXTRA_INFO, EXTRAS, type Features } from "@/lib/features";
 import { MOOD_SCORE, moodTrend, type MoodPoint } from "@/lib/mvscl";
@@ -10,7 +10,7 @@ import { PaycheckCard } from "@/app/me/[slug]/paycheck-card";
 import { groupLines, lineLabel } from "@/lib/money";
 
 const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold min-w-0";
-const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt";
+const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black text-onvolt";
 
 /** Each kid's own page, one tap away, with where they are today. */
 export function KidsRow({ days, goals, points }: { days: PersonDay[]; goals: Goal[]; points: Map<string, number> }) {
@@ -99,7 +99,7 @@ export function MoneyCard({ kids, balances, splits, lines }: { kids: Person[]; b
       </div>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,76px))] gap-x-3 gap-y-2 text-sm">
         <span />
-        {JARS.map((b) => <span key={b} className="text-right text-[11px] font-bold uppercase text-muted">{JAR_LABEL[b]}</span>)}
+        {JARS.map((b) => <span key={b} className="text-right text-[11px] font-bold text-muted">{JAR_LABEL[b]}</span>)}
         {kids.map((k) => {
           const m = balances.get(k.id) ?? { tithing: 0, fun: 0, save: 0, stuff: 0 };
           return [
@@ -118,13 +118,13 @@ export function MoneyCard({ kids, balances, splits, lines }: { kids: Person[]; b
         </select>
         <input name="amount" required inputMode="decimal" placeholder="$" aria-label="Amount" className={field} />
         <input name="note" required maxLength={60} placeholder="What for, like soccer fee" aria-label="What for" className={field} />
-        <SubmitButton pending="…" className="col-span-2 rounded-btn border border-ink px-4 py-2.5 text-sm font-black uppercase italic md:col-span-1">Take out</SubmitButton>
+        <SubmitButton pending="…" className="col-span-2 rounded-btn border border-ink px-4 py-2.5 text-sm font-black md:col-span-1">Take out</SubmitButton>
       </form>
       <p className="mt-2 text-xs text-muted">Paid for something with their money? Take it out here so they see what it cost. Send real money through Apple Cash as usual.</p>
 
       {lines.length > 0 && (
         <details className="mt-3 border-t border-line pt-3">
-          <summary className="cursor-pointer text-xs font-bold uppercase text-muted">Recent money</summary>
+          <summary className="cursor-pointer text-xs font-bold text-muted">Recent money</summary>
           <ul className="mt-1">
             {groupLines(lines).slice(0, 10).map((l, i) => (
               <li key={i} className="flex justify-between gap-3 border-t border-line py-1.5 text-[13px] first:border-0">
@@ -137,7 +137,7 @@ export function MoneyCard({ kids, balances, splits, lines }: { kids: Person[]; b
       )}
 
       <details className="mt-3 border-t border-line pt-3">
-        <summary className="cursor-pointer text-xs font-bold uppercase text-muted">How each dollar splits</summary>
+        <summary className="cursor-pointer text-xs font-bold text-muted">How each dollar splits</summary>
         <ul className="mt-2 flex flex-col gap-2">
           {kids.map((k) => {
             const s = splits.get(k.id)!;
@@ -147,12 +147,12 @@ export function MoneyCard({ kids, balances, splits, lines }: { kids: Person[]; b
                   <input type="hidden" name="personId" value={k.id} />
                   <span className="truncate text-sm font-bold">{k.displayName}</span>
                   {(["tithing", "fun", "save", "stuff", "match"] as const).map((key) => (
-                    <label key={key} className="flex flex-col text-[10px] font-bold uppercase text-muted">
+                    <label key={key} className="flex flex-col text-[10px] font-bold text-muted">
                       {key === "match" ? "Match" : key === "stuff" ? "Stuff" : JAR_LABEL[key]}
                       <input name={key} inputMode="numeric" defaultValue={s[key]} className="mt-0.5 w-full rounded-[6px] border border-line bg-canvas px-1.5 py-1.5 text-sm font-semibold text-ink" />
                     </label>
                   ))}
-                  <SubmitButton pending="…" className="self-end rounded-[6px] border border-line px-2 py-1.5 font-bold uppercase">Save</SubmitButton>
+                  <SubmitButton pending="…" className="self-end rounded-[6px] border border-line px-2 py-1.5 font-bold ">Save</SubmitButton>
                 </form>
               </li>
             );
@@ -185,18 +185,12 @@ function MoodBars({ days }: { days: (Mood | null)[] }) {
 /** Wellbeing: everyone's daily check-in, last 7 days, with a nudge when someone's been low two weeks running. */
 export function WellbeingCard({ kids, moods }: { kids: Person[]; moods: MoodPoint[] }) {
   const rows = kids.map((k) => ({ k, t: moodTrend(moods, k.id) }));
-  const low = rows.filter((r) => r.t.dip);
   return (
     <Card className="p-4">
       <div id="wellbeing" className="flex items-baseline justify-between">
         <p className="eyebrow">Wellbeing</p>
         <span className="text-xs font-bold text-muted">Daily check-in, last 7 days</span>
       </div>
-      {low.map(({ k }) => (
-        <InkCard key={k.id} className="mt-2 p-3 text-sm font-bold">
-          {k.displayName} has been lower than usual for two weeks. Some one-on-one time could help.
-        </InkCard>
-      ))}
       <ul className="mt-1 grid grid-cols-2 gap-x-4 md:grid-cols-3">
         {rows.map(({ k, t }) => (
           <li key={k.id} className="flex items-center justify-between gap-3 border-t border-line py-2.5">
@@ -225,7 +219,7 @@ export function FeaturesCard({ on }: { on: Features }) {
             <form action={toggleFeature.bind(null, key, !on[key])}>
               <SubmitButton
                 pending="…"
-                className={`min-w-[64px] rounded-full px-3 py-1.5 text-xs font-black uppercase ${on[key] ? "bg-volt text-onvolt" : "border border-line text-muted"}`}
+                className={`min-w-[64px] rounded-full px-3 py-1.5 text-xs font-black ${on[key] ? "bg-volt text-onvolt" : "border border-line text-muted"}`}
               >
                 {on[key] ? "On" : "Off"}
               </SubmitButton>

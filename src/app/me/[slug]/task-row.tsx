@@ -21,8 +21,8 @@ export function TaskRow({ id, title, pillar, done }: { id: string; title: string
         className="flex min-h-[54px] w-full items-center gap-3 py-2.5 text-left"
       >
         <span
-          className={`grid h-7 w-7 flex-none place-items-center rounded-full border-2 ${
-            optimistic ? "border-ink bg-ink text-oninv" : "border-ring"
+          className={`grid h-7 w-7 flex-none place-items-center rounded-[9px] border-2 transition ${
+            optimistic ? "border-[#1f9e6e] bg-[#1f9e6e] text-white" : "border-ring"
           }`}
           aria-hidden
         >
@@ -32,11 +32,11 @@ export function TaskRow({ id, title, pillar, done }: { id: string; title: string
             </svg>
           )}
         </span>
-        <span className={`flex-1 text-[15px] ${optimistic ? "font-medium text-muted" : "font-bold"}`}>{title}</span>
+        <span className={`flex-1 text-[15px] ${optimistic ? "text-muted line-through decoration-1" : "font-semibold"}`}>{title}</span>
         {pillar ? (
           <PillarPill letter={PILLAR_LETTER[pillar]} />
         ) : (
-          <span className={`flex-none rounded-[6px] px-1.5 py-0.5 text-[11px] font-black italic ${optimistic ? "bg-volt text-onvolt" : "text-muted"}`} aria-label="1 point">+1</span>
+          <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-bold ${optimistic ? "bg-volt text-onvolt" : "bg-soft text-muted"}`} aria-label="1 point">+1</span>
         )}
       </button>
     </li>

@@ -23,7 +23,7 @@ export async function HomeworkParents({ people, data }: { people: Person[]; data
     <Card className="p-4">
       <div id="homework" className="flex items-baseline justify-between">
         <p className="eyebrow">Homework today</p>
-        {!school && <span className="text-xs font-bold uppercase text-muted">No school today</span>}
+        {!school && <span className="text-xs font-bold text-muted">No school today</span>}
       </div>
       <ul className="mt-1">
         {kids.map((k) => {
@@ -42,11 +42,11 @@ export async function HomeworkParents({ people, data }: { people: Person[]; data
                 </div>
                 {day?.checkedBy ? (
                   <form action={checkHomework.bind(null, k.id, false)}>
-                    <button className="text-xs font-bold uppercase text-muted">Checked by {parentName(day.checkedBy) ?? "you"}</button>
+                    <button className="text-xs font-bold text-muted">Checked by {parentName(day.checkedBy) ?? "you"}</button>
                   </form>
                 ) : (
                   <form action={checkHomework.bind(null, k.id, true)}>
-                    <button className="h-9 rounded-btn border border-ink px-3 text-[12px] font-extrabold uppercase">Checked it</button>
+                    <button className="h-9 rounded-btn border border-ink px-3 text-[12px] font-extrabold ">Checked it</button>
                   </form>
                 )}
               </div>

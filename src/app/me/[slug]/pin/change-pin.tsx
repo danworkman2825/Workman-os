@@ -46,7 +46,7 @@ export function ChangePin({ personId, slug }: { personId: string; slug: string }
       <div className="flex w-full flex-col items-center gap-4 text-center">
         <p className="display text-[32px]">New PIN saved</p>
         <p className="text-muted">Use it next time you tap your name.</p>
-        <Link href={`/me/${slug}`} className="w-full rounded-btn bg-volt py-4 text-center font-black uppercase italic text-onvolt">Back to my day</Link>
+        <Link href={`/me/${slug}`} className="w-full rounded-btn bg-volt py-4 text-center font-black text-onvolt">Back to my day</Link>
       </div>
     );
 

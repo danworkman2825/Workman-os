@@ -98,39 +98,39 @@ export default async function GymPlan({ searchParams }: PageProps<"/gym/plan">) 
         <p className="eyebrow" id="settings">Your settings</p>
         {saved && <p className="mt-2 rounded-btn bg-volt px-3 py-2 text-sm font-extrabold text-onvolt">Saved. The plan has re-timed itself.</p>}
         <form action={saveProfile} className="mt-3 grid grid-cols-2 gap-3">
-          <label className="col-span-2 text-xs font-bold uppercase text-muted">Race
+          <label className="col-span-2 text-xs font-bold text-muted">Race
             <input name="race_name" defaultValue={profile.raceName ?? ""} placeholder="Hyrox Denver" className={`${field} mt-1`} />
           </label>
-          <label className="text-xs font-bold uppercase text-muted">Race date
+          <label className="text-xs font-bold text-muted">Race date
             <input name="race_on" type="date" defaultValue={profile.raceOn ?? ""} className={`${field} mt-1`} />
           </label>
-          <label className="text-xs font-bold uppercase text-muted">Division
+          <label className="text-xs font-bold text-muted">Division
             <select name="division" defaultValue={profile.division} className={`${field} mt-1`}>
               <option value="open">Open</option>
               <option value="pro">Pro</option>
               <option value="doubles">Mixed doubles</option>
             </select>
           </label>
-          <label className="text-xs font-bold uppercase text-muted">Category
+          <label className="text-xs font-bold text-muted">Category
             <select name="sex" defaultValue={profile.sex} className={`${field} mt-1`}>
               <option value="m">Men</option>
               <option value="f">Women</option>
             </select>
           </label>
-          <label className="text-xs font-bold uppercase text-muted">Recent 5k
+          <label className="text-xs font-bold text-muted">Recent 5k
             <input name="five_k" defaultValue={profile.fiveKs ? fmtTime(profile.fiveKs) : ""} placeholder="24:30" inputMode="numeric" className={`${field} mt-1`} />
           </label>
-          <p className="col-span-2 -mb-1 mt-1 text-xs font-bold uppercase text-muted">Training maxes (lb)</p>
+          <p className="col-span-2 -mb-1 mt-1 text-xs font-bold text-muted">Training maxes (lb)</p>
           <p className="col-span-2 -mt-2 text-[11px] font-medium text-muted">About 90% of your true 1-rep max. Leave blank and the app works it out from what you log.</p>
           {lifts.map(([l, key]) => (
-            <label key={l} className="text-xs font-bold uppercase text-muted">{MAIN_LIFT_LABEL[l]}
+            <label key={l} className="text-xs font-bold text-muted">{MAIN_LIFT_LABEL[l]}
               <input name={`tm_${l}`} defaultValue={profile.tm[l] ?? ""} placeholder={est(l, key) ? `${est(l, key)} from your logs` : "e.g. 225"} inputMode="numeric" className={`${field} mt-1`} />
             </label>
           ))}
-          <label className="col-span-2 text-xs font-bold uppercase text-muted">Program started (week 1)
+          <label className="col-span-2 text-xs font-bold text-muted">Program started (week 1)
             <input name="start_on" type="date" defaultValue={profile.startOn} className={`${field} mt-1`} />
           </label>
-          <button className="col-span-2 h-12 rounded-btn bg-volt text-sm font-black uppercase italic text-onvolt">Save</button>
+          <button className="col-span-2 h-12 rounded-btn bg-volt text-sm font-black text-onvolt">Save</button>
         </form>
       </Card>
     </main>

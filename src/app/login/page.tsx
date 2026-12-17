@@ -70,7 +70,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
                 That email isn&apos;t set up for Workman yet. Check the spelling, or ask Dad to add it.
               </p>
             )}
-            <SubmitButton className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt" pending="Sending…">Email me a code</SubmitButton>
+            <SubmitButton className="mt-1 rounded-btn bg-volt py-4 font-black text-onvolt" pending="Sending…">Email me a code</SubmitButton>
           </form>
           <form action={kitchenSignIn} className="flex flex-col gap-3 border-t border-line pt-6">
             <p className="eyebrow">Kitchen iPad</p>
@@ -84,7 +84,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               className={`${field} text-center text-xl tracking-[0.3em]`}
             />
             {error === "kitchen" && <p className="text-sm font-semibold" role="alert">That passcode didn&apos;t work.</p>}
-            <SubmitButton className="rounded-btn bg-inv py-4 font-black uppercase italic text-oninv" pending="Checking…">Set up kitchen</SubmitButton>
+            <SubmitButton className="rounded-btn bg-inv py-4 font-black text-oninv" pending="Checking…">Set up kitchen</SubmitButton>
           </form>
         </>
       ) : (
@@ -106,7 +106,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               className={`${field} text-center text-2xl tracking-[0.3em]`}
             />
             {error === "code" && <p className="text-sm font-semibold" role="alert">That code didn&apos;t work. Check the newest email and try again.</p>}
-            <SubmitButton className="mt-1 rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt" pending="Checking…">Sign in</SubmitButton>
+            <SubmitButton className="mt-1 rounded-btn bg-volt py-4 font-black text-onvolt" pending="Checking…">Sign in</SubmitButton>
           </form>
           <a href={`/login?email=${encodeURIComponent(email)}`} className="eyebrow text-center">Use a different email or resend</a>
         </>

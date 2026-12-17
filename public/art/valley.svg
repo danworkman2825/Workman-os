@@ -1,0 +1,198 @@
+        <svg
+          aria-hidden="true"
+          
+          viewBox="0 0 700 240"
+          preserveAspectRatio="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="wp-sky" x2=".18" y2="1">
+              <stop stop-color="#78c6bc" />
+              <stop offset=".44" stop-color="#ffdb84" />
+              <stop offset=".67" stop-color="#ffad65" />
+            </linearGradient>
+            <linearGradient id="wp-shade">
+              <stop stop-color="#112524" />
+              <stop offset=".11" stop-color="#112524" stop-opacity=".95" />
+              <stop offset=".45" stop-color="#112524" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="wp-grass" x1="0" x2=".85" y1=".3" y2=".7">
+              <stop stop-color="#c1d963" />
+              <stop offset="1" stop-color="#32826a" />
+            </linearGradient>
+            <linearGradient id="wp-water" x2="0" y2="1">
+              <stop stop-color="#9ed7b5" />
+              <stop offset="1" stop-color="#23858b" />
+            </linearGradient>
+            <linearGradient id="wp-fly" x2=".14" y2="1">
+              <stop stop-color="#fbff95" />
+              <stop offset=".4" stop-color="#ffd14d" />
+              <stop offset="1" stop-color="#ff8b26" />
+            </linearGradient>
+            <radialGradient id="wp-glow">
+              <stop stop-color="#fff6a7" />
+              <stop offset="1" stop-color="#ffec93" stop-opacity="0" />
+            </radialGradient>
+            <g id="wp-fir">
+              <path d="M-1 0L-.6-66H.6L1.4 0Z" />
+              <path
+                d="M0-85L-3-72-1.9-73-6-64-3.2-65-8-55-4-57-10-47-6-48-12-39-7-40-15-29-9-31-17-20-11-21-18-12-8-14-11-11 0-13 13-10 11-13 18-11 12-20 16-18 8-30 15-27 7-40 12-38 6-49 10-48 5-57 8-56 3-66 5-65 1-75 2.5-74Z"
+              />
+            </g>
+            <g id="wp-woods">
+              <use href="#wp-fir" transform="translate(0 0) scale(.28 .36)" />
+              <use href="#wp-fir" transform="translate(7 0) scale(.24 .28)" />
+              <use href="#wp-fir" transform="translate(13 0) scale(.3 .34)" />
+              <use href="#wp-fir" transform="translate(19 0) scale(.19 .22)" />
+              <use href="#wp-fir" transform="translate(26 0) scale(.34 .46)" />
+              <use href="#wp-fir" transform="translate(34 1) scale(.22 .32)" />
+              <use href="#wp-fir" transform="translate(40 1) scale(.21 .24)" />
+              <use href="#wp-fir" transform="translate(46 0) scale(.25 .32)" />
+              <use href="#wp-fir" transform="translate(53 0) scale(.32 .4)" />
+              <use href="#wp-fir" transform="translate(59 2) scale(.29 .3)" />
+            </g>
+            <filter id="wp-speck">
+              <feTurbulence type="fractalNoise" baseFrequency=".56" numOctaves="3" stitchTiles="stitch" />
+            </filter>
+          </defs>
+          <path fill="url(#wp-sky)" d="M0 0H700V240H0Z" />
+          <ellipse fill="url(#wp-glow)" cx="392" cy="83" rx="220" ry="149" />
+          <g fill="#fff5c9">
+            <circle cx="390" cy="79" r="43" />
+            <path
+              opacity=".72"
+              d="M461 46l29-2 4-3 30-2q10-11 24-9 15-16 40-9 25 5 27 13 42-6 52 6l33 2v4ZM200 59l40-1q19-18 38-12 15-14 29-10l12 6q24-1 34 10l38 2 33 5ZM367 23l35-3 47 1 21 2Z"
+            />
+          </g>
+          <path
+            d="M160 98L267 73 312 85 346 76 405 107 449 84 466 85 530 47 554 56 580 45 648 95 700 85V190H160Z"
+            fill="#df9f70"
+          />
+          <path
+            d="M333 118L380 97 398 98 436 83 448 85 473 71 495 73 530 47 563 63 612 29 652 54 663 53 700 78V167H333Z"
+            fill="#aa8980"
+          />
+          <path
+            d="M423 101L449 85 474 71 495 73 530 47 522 61 535 55 545 67 536 65 516 75 507 74 484 80 465 92 456 91ZM553 72L612 29 601 49 607 47 595 61 614 54 640 67 623 51 630 51 652 54 612 29 593 46Z"
+            fill="#ffe8b1"
+          />
+          <path
+            d="M0 96L117 19 149 28 190 13 228 49 254 42 311 79 338 84 379 109 415 120V175H0Z"
+            fill="#55858a"
+          />
+          <path
+            d="M215 51L250 57 261 69 278 69 306 91 305 82 264 50 254 42 232 48 190 13Z"
+            fill="#bcd3b6"
+          />
+          <path
+            d="M198 28L250 84 308 108 343 107 391 123Q461 85 492 96L569 62 607 79 655 39 700 74V157H200Z"
+            fill="#487a80"
+          />
+          <path
+            d="M151 82Q199 66 256 96T379 134L431 116 455 114Q553 81 574 85T700 82V163H150Z"
+            fill="#36706d"
+          />
+          <path d="M160 151H700V240H160Z" fill="url(#wp-water)" />
+          <path
+            fill="#ffed9d"
+            d="M332 153h114l-45 3 28 2-49 2 48 1-37 4 29 1-48 2 33 1-9 2 31 2-43 2-31-2 11-3-25-1 24-2-8-2 33-3-49-2 28-3-5-1ZM358 179l38-2 15 2-31 2ZM324 186l53-2-22 2ZM312 196l36-2 6 2Z"
+          />
+          <path
+            stroke="#dcf5c8"
+            opacity=".6"
+            d="M297 166h44m-32 6h17m95-9h66m-52 5h92m-170 22h46m-126 10h83m35-18h28"
+          />
+          <g fill="#245f5c">
+            <path d="M341 152Q467 141 532 101T700 91V155Z" />
+            <use href="#wp-woods" transform="translate(379 155) scale(.6 .27)" />
+            <use href="#wp-woods" transform="translate(410 150) scale(.7 .33)" />
+            <use href="#wp-woods" transform="translate(444 144) scale(.7 .53)" />
+            <use href="#wp-woods" transform="translate(478 137) scale(.9 .7)" />
+            <use href="#wp-woods" transform="translate(525 125) scale(.95 .91)" />
+          </g>
+          <g fill="#164646">
+            <path d="M0 20L166 60Q235 101 287 132L369 155H220V240H0ZM452 159Q518 149 586 112L700 90V165Z" />
+            <use href="#wp-woods" transform="translate(299 153) scale(.74 .4)" />
+            <use href="#wp-woods" transform="translate(255 152) scale(.99 .75)" />
+            <use href="#wp-woods" transform="translate(210 149) scale(.97 1.32)" />
+            <use href="#wp-woods" transform="translate(480 163) scale(1 .7)" />
+            <use href="#wp-woods" transform="translate(535 158) scale(1.24 1.6)" />
+            <use href="#wp-woods" transform="translate(588 143) scale(1.1 2)" />
+          </g>
+          <path
+            d="M464 167Q572 137 700 128V240H257L320 224Q427 205 498 182L538 174Z"
+            fill="url(#wp-grass)"
+          />
+          <path
+            d="M675 145Q616 146 501 166L578 161 531 167 603 165Q580 179 431 205L399 215Q544 195 649 179L700 133Z"
+            fill="#bfda57"
+          />
+          <path
+            d="M0 0H138L200 126 274 169 330 175 292 187 268 196 293 201 351 212 397 240H0Z"
+            fill="#0e3435"
+          />
+          <g fill="#102e30">
+            <use href="#wp-fir" transform="translate(245 184) scale(.75 1.53)" />
+            <use href="#wp-fir" transform="translate(276 177) scale(.58 .97)" />
+            <use href="#wp-fir" transform="translate(294 178) scale(.46 .7)" />
+          </g>
+          <g fill="#112524">
+            <path d="M0 0H180L190 136Q213 175 254 198T395 240H0Z" />
+            <use href="#wp-fir" transform="translate(175 222) scale(2.35 3)" />
+            <use href="#wp-fir" transform="translate(212 210) scale(1.44 2.23)" />
+            <use href="#wp-fir" transform="translate(237 211) scale(.84 1.3)" />
+            <use href="#wp-fir" transform="translate(264 229) scale(.9 .95)" />
+          </g>
+          <g fill="#113f3b">
+            <use href="#wp-fir" transform="translate(624 168) scale(.92 1.48)" />
+            <use href="#wp-fir" transform="translate(652 163) scale(1.1 1.79)" />
+            <use href="#wp-fir" transform="translate(688 168) scale(1.8 2.5)" />
+          </g>
+          <path d="M448 194L547 181 640 188 549 196 481 197Z" fill="#307448" />
+          <path d="M445 190Q480 136 501 121L558 127Q582 155 598 183L506 195Z" fill="url(#wp-fly)" />
+          <path
+            d="M501 121Q516 148 528 194L511 194Q506 147 501 121M558 127L575 163 598 183Z"
+            fill="#eb6c2c"
+          />
+          <path d="M445 190Q480 136 501 121 489 152 511 194Z" fill="#ffeb67" />
+          <path d="M456 189Q478 153 497 131 490 166 505 192Z" fill="#b7542e" />
+          <path d="M465 189Q489 156 497 131 490 166 505 192Z" fill="#392e2a" />
+          <path
+            d="M431 194L501 121 558 127 613 183M510 194L501 121"
+            fill="none"
+            stroke="#ffe685"
+            stroke-width="1.2"
+          />
+          <path d="M498 121l7-8m-6 2 4 6m52 6 4-7" stroke="#193b35" stroke-width="2" />
+          <path d="M396 239Q406 217 454 205L499 198 532 199 492 205Q423 224 483 240Z" fill="#ffcf71" />
+          <g fill="#0c3936">
+            <path d="M416 240Q517 203 602 181T700 129V240Z" />
+            <use href="#wp-fir" transform="translate(670 206) scale(1.17 2.19)" />
+            <use href="#wp-fir" transform="translate(700 173) scale(2.2 2.25)" />
+            <use href="#wp-fir" transform="translate(638 229) scale(1.04 1.38)" />
+          </g>
+          <path
+            d="M0 240v-64q155-14 276 42l28 1 60 21ZM497 240q66-20 108-20 33-24 95-43v63Z"
+            fill="#112524"
+          />
+          <g fill="#eff991">
+            <path d="M420 220l-18-1 10-2 21-2ZM559 197l15-4-8 4ZM427 208l11-4 23-3Z" />
+            <circle cx="449" cy="229" r="2" />
+            <circle cx="461" cy="225" r="1.5" />
+            <circle cx="475" cy="222" r="2" />
+            <circle cx="340" cy="229" r="2" />
+            <circle cx="382" cy="222" r="1.5" />
+            <circle cx="372" cy="226" r="2.3" />
+            <circle cx="506" cy="212" r="1.8" />
+            <circle cx="493" cy="217" r="1.3" />
+          </g>
+          <path
+            d="M308 34q7 0 11 4 3-6 11-8m-2 17q6-1 8 2 3-5 9-5m-42 10q4-1 7 2 1-4 6-5"
+            stroke-linecap="round"
+            fill="none"
+            stroke-width="1.7"
+            stroke="#154340"
+          />
+          <path opacity=".055" filter="url(#wp-speck)" d="M0 0H700V240H0Z" />
+          <path fill="url(#wp-shade)" d="M0 0H700V240H0Z" />
+        </svg>

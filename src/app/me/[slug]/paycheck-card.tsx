@@ -14,7 +14,7 @@ export function PaycheckCard({ personId, name, self = true }: { personId: string
         <input type="hidden" name="personId" value={personId} />
         <input name="amount" required inputMode="decimal" placeholder="$ amount" aria-label={`${name}'s paycheck amount`} className="w-28 min-w-0 rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" />
         <input name="note" placeholder="Where from" maxLength={60} aria-label="Where from" className="min-w-0 flex-1 rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold" />
-        <SubmitButton pending="…" className="rounded-btn bg-inv px-4 py-2.5 text-sm font-black uppercase italic text-oninv">Log</SubmitButton>
+        <SubmitButton pending="…" className="rounded-btn bg-inv px-4 py-2.5 text-sm font-black text-oninv">Log</SubmitButton>
       </form>
     </Card>
   );

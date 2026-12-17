@@ -44,7 +44,7 @@ function isActive(path: string, href: string) {
 function Badge({ n }: { n?: number }) {
   if (!n) return null;
   return (
-    <span className="absolute -top-1 left-[calc(50%+8px)] min-w-[18px] rounded-full bg-inv px-1 text-center text-[10px] font-black leading-[16px] text-volt">
+    <span className="absolute -top-1 left-[calc(50%+8px)] min-w-[18px] rounded-full bg-volt px-1 text-center text-[10px] font-black leading-[16px] text-onvolt ring-2 ring-card">
       {n > 9 ? "9+" : n}
     </span>
   );
@@ -56,7 +56,7 @@ function Tab({ icon, label, active, badge }: { icon: NavIcon; label: string; act
       <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-volt text-onvolt" : ""}`}>
         <Icon name={icon} />
       </span>
-      <span className={`text-[10px] uppercase tracking-[0.04em] ${active ? "font-black italic" : "font-extrabold"}`}>{label}</span>
+      <span className={`text-[10px] uppercase tracking-[0.04em] ${active ? "font-black " : "font-extrabold"}`}>{label}</span>
       <Badge n={badge} />
     </span>
   );
@@ -90,7 +90,7 @@ export function Nav({ tabs, more = [] }: { tabs: NavItem[]; more?: NavItem[] }) 
     <>
       {open && (
         <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="More">
-          <button aria-label="Close" onClick={() => setOpen(false)} className="absolute inset-0 bg-[#111214]/45" />
+          <button aria-label="Close" onClick={() => setOpen(false)} className="absolute inset-0 bg-pine/45" />
           <div
             ref={sheet}
             className="absolute inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] mx-auto max-w-[640px] rounded-t-[22px] bg-card px-5 pb-3 pt-3"

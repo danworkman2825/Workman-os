@@ -80,7 +80,7 @@ export async function finishBook(bookId: string, tell: { best: string; team: str
     ...(tell.hasMovie === undefined ? {} : { hasMovie: tell.hasMovie }),
   });
   const kid = await nameOf(b.personId);
-  await notify(await parentsOf(), { title: `${kid} finished ${b.title}`, body: `"${best.slice(0, 90)}" Read the rest and shelve it.`, url: "/parents#books" });
+  await notify(await parentsOf(), { title: `${kid} finished ${b.title}`, body: `"${best.slice(0, 90)}" Read the rest and shelve it.`, url: "/parents/manage#books" });
   done();
 }
 

@@ -73,7 +73,7 @@ export function ReviewForm({
       {PILLARS.map((p) => (
         <section key={p} className="rounded-card border border-line bg-card p-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 flex-none place-items-center rounded-[8px] bg-inv text-[16px] font-black italic text-oninv" aria-hidden>
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-[8px] bg-inv text-[16px] font-black text-oninv" aria-hidden>
               {PILLAR_LETTER[p]}
             </span>
             <div className="min-w-0 flex-1">
@@ -147,7 +147,7 @@ export function ReviewForm({
         </section>
       ))}
 
-      <section className="rounded-card bg-[#111214] p-4 text-white">
+      <section className="rounded-card bg-pine p-4 text-white">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">Next week&apos;s focus</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {PILLARS.map((p) => (
@@ -175,7 +175,7 @@ export function ReviewForm({
       <button
         onClick={save}
         disabled={pending || rated < PILLARS.length || saved}
-        className="h-14 rounded-btn bg-volt text-[15px] font-black uppercase italic text-onvolt disabled:opacity-40"
+        className="h-14 rounded-btn bg-volt text-[15px] font-black text-onvolt disabled:opacity-40"
       >
         {pending || saved ? "Saving" : rated < PILLARS.length ? `Rate all five (${rated}/5)` : "Save and share at huddle"}
       </button>

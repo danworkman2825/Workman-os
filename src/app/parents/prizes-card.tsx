@@ -20,7 +20,7 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
     <Card className="p-4">
       <div id="prizes" className="flex items-baseline justify-between">
         <p className="eyebrow">Prize store</p>
-        <a href="/prizes" className="text-xs font-bold uppercase text-muted">Open store</a>
+        <a href="/prizes" className="text-xs font-bold text-muted">Open store</a>
       </div>
 
       {open.length > 0 && (
@@ -41,10 +41,10 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <form action={answerPrize.bind(null, a.id, false)}>
-                    <button className="h-11 w-full rounded-btn border border-line text-[13px] font-extrabold uppercase">Not today</button>
+                    <button className="h-11 w-full rounded-btn border border-line text-[13px] font-extrabold ">Not today</button>
                   </form>
                   <form action={answerPrize.bind(null, a.id, true)}>
-                    <button className="h-11 w-full rounded-btn bg-inv text-[13px] font-extrabold uppercase text-oninv">Say yes</button>
+                    <button className="h-11 w-full rounded-btn bg-inv text-[13px] font-extrabold text-oninv">Say yes</button>
                   </form>
                 </div>
               </li>
@@ -58,7 +58,7 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
           <li key={k.id} className="rounded-btn bg-soft px-2 py-2 text-center">
             <p className="text-[12px] font-bold">{k.displayName}</p>
             <p className="display text-[22px]">{balances.get(k.id)?.points ?? 0}</p>
-            <p className="text-[10px] font-bold uppercase text-muted">pts</p>
+            <p className="text-[10px] font-bold text-muted">pts</p>
           </li>
         ))}
       </ul>
@@ -69,7 +69,7 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
         </select>
         <input name="points" required inputMode="numeric" placeholder="Points" className={field} />
         <input name="reason" placeholder="Finished the Juggle 50 goal" className={`${field} col-span-2`} />
-        <button className="col-span-2 rounded-btn bg-inv px-4 py-2.5 text-sm font-extrabold uppercase text-oninv md:col-span-1">Give points</button>
+        <button className="col-span-2 rounded-btn bg-inv px-4 py-2.5 text-sm font-extrabold text-oninv md:col-span-1">Give points</button>
       </form>
 
       <details className="mt-3 border-t border-line pt-3">
@@ -83,7 +83,7 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
                 {z.forPerson && <span className="font-semibold text-muted"> · {name(z.forPerson)} only</span>}
               </span>
               <form action={removePrize.bind(null, z.id)}>
-                <button className="text-xs font-bold uppercase text-muted" aria-label={`Remove ${z.title}`}>Remove</button>
+                <button className="text-xs font-bold text-muted" aria-label={`Remove ${z.title}`}>Remove</button>
               </form>
             </li>
           ))}
@@ -95,7 +95,7 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
             <option value="">Anyone</option>
             {kids.map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
           </select>
-          <button className="col-span-2 rounded-btn bg-inv px-4 py-2.5 text-sm font-extrabold uppercase text-oninv md:col-span-1">Add prize</button>
+          <button className="col-span-2 rounded-btn bg-inv px-4 py-2.5 text-sm font-extrabold text-oninv md:col-span-1">Add prize</button>
         </form>
       </details>
 
@@ -120,7 +120,7 @@ export function PinsCard({ people }: { people: Person[] }) {
           {kids.map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}
         </select>
         <input name="pin" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="4 digits" className={field} />
-        <button className="rounded-btn bg-inv px-3 py-2.5 text-sm font-extrabold uppercase text-oninv">Set PIN</button>
+        <button className="rounded-btn bg-inv px-3 py-2.5 text-sm font-extrabold text-oninv">Set PIN</button>
       </form>
     </Card>
   );

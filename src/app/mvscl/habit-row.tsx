@@ -20,7 +20,7 @@ export function HabitRow({ id, letter, title, done }: { id: string; letter: stri
         className="flex min-h-[52px] w-full items-center gap-3 py-2 text-left"
       >
         <span
-          className={`grid h-8 w-8 flex-none place-items-center rounded-[8px] text-[14px] font-black italic ${
+          className={`grid h-8 w-8 flex-none place-items-center rounded-[8px] text-[14px] font-black ${
             on ? "bg-volt text-onvolt" : "border-[1.5px] border-white/35 text-white"
           }`}
           aria-hidden

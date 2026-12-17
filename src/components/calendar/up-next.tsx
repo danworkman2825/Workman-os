@@ -28,8 +28,8 @@ export async function UpNext() {
     <Card className="px-[18px] py-4">
       <CalendarPulse />
       <div className="flex items-baseline justify-between">
-        <p className="eyebrow">Up next</p>
-        <Link href="/calendar" className="eyebrow">Calendar →</Link>
+        <h2 className="display text-[22px]">Up next</h2>
+        <Link href="/calendar" className="text-[14px] font-bold text-muted">Full calendar →</Link>
       </div>
       {live.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Nothing on the calendar today or tomorrow.</p>
