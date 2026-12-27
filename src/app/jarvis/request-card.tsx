@@ -28,11 +28,11 @@ export function RequestCard({ id, who, summary, kind, canApprove, when }: { id: 
         <p className="mt-1.5 text-sm font-semibold text-muted">{done}</p>
       ) : (
         <div className="mt-2.5 flex gap-2">
-          <button disabled={pending} onClick={() => decide(true)} className="rounded-btn bg-inv px-4 py-2.5 text-[12px] font-black uppercase italic text-oninv disabled:opacity-60">
+          <button disabled={pending} onClick={() => decide(true)} className="rounded-btn bg-inv px-4 py-2.5 text-[12px] font-black text-oninv disabled:opacity-60">
             {canApprove ? "Yes, do it" : "Got it"}
           </button>
           {canApprove && (
-            <button disabled={pending} onClick={() => decide(false)} className="rounded-btn border border-line px-4 py-2.5 text-[12px] font-bold uppercase text-muted disabled:opacity-60">
+            <button disabled={pending} onClick={() => decide(false)} className="rounded-btn border border-line px-4 py-2.5 text-[12px] font-bold text-muted disabled:opacity-60">
               Not now
             </button>
           )}

@@ -146,7 +146,7 @@ export default async function Authorize({ searchParams }: PageProps<"/oauth/auth
               {hidden}
               <input name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} placeholder="Your email" className={field} />
               {error === "send" && <p className="text-sm font-semibold" role="alert">That email isn&apos;t set up for Workman. Check the spelling.</p>}
-              <SubmitButton className="rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt" pending="Sending…">Email me a code</SubmitButton>
+              <SubmitButton className="rounded-btn bg-volt py-4 font-black text-onvolt" pending="Sending…">Email me a code</SubmitButton>
             </form>
           ) : (
             <form action={approve} className="flex flex-col gap-3">
@@ -157,7 +157,7 @@ export default async function Authorize({ searchParams }: PageProps<"/oauth/auth
               </p>
               <input name="code" inputMode="numeric" autoComplete="one-time-code" required placeholder="123456" className={`${field} text-center text-2xl tracking-[0.3em]`} />
               {error === "code" && <p className="text-sm font-semibold" role="alert">That code didn&apos;t work. Check the newest email.</p>}
-              <SubmitButton className="rounded-btn bg-volt py-4 font-black uppercase italic text-onvolt" pending="Connecting…">Allow {app}</SubmitButton>
+              <SubmitButton className="rounded-btn bg-volt py-4 font-black text-onvolt" pending="Connecting…">Allow {app}</SubmitButton>
             </form>
           )}
           <form action={deny}>

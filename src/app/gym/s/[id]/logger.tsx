@@ -157,7 +157,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
         <div className="flex items-center justify-between gap-3">
           <button onClick={() => router.push("/gym")} className="eyebrow">← Gym</button>
           <span className="font-mono text-sm font-bold tabular-nums">{fmtTime(elapsed)}</span>
-          <button onClick={() => setFinishing(true)} className="rounded-btn bg-inv px-4 py-2 text-xs font-black uppercase italic text-oninv">Finish</button>
+          <button onClick={() => setFinishing(true)} className="rounded-btn bg-inv px-4 py-2 text-xs font-black text-oninv">Finish</button>
         </div>
         <div className="mt-2 flex items-end justify-between gap-3">
           <h1 className="display text-[28px]">{session.title}</h1>
@@ -227,7 +227,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
                             <>
                               <Inputs measure={ex.measure} v={v} set={(f, val) => setVal(o, n, f, val)} perSide={it.perSide} />
                               {(ex.measure === "distance" || ex.measure === "time") && (
-                                <button onClick={() => toggleWatch(o, n)} className={`h-11 flex-none rounded-btn px-2.5 text-[11px] font-black uppercase ${watch?.key === key ? "bg-volt text-onvolt" : "border border-line"}`}>
+                                <button onClick={() => toggleWatch(o, n)} className={`h-11 flex-none rounded-btn px-2.5 text-[11px] font-black ${watch?.key === key ? "bg-volt text-onvolt" : "border border-line"}`}>
                                   {watch?.key === key ? fmtTime(Math.round((now - watch.at) / 1000)) : "Time"}
                                 </button>
                               )}
@@ -264,7 +264,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
           </section>
         ))}
 
-        <button onClick={() => setPicker({})} className="rounded-card border-2 border-dashed border-line py-4 text-sm font-black uppercase italic">
+        <button onClick={() => setPicker({})} className="rounded-card border-2 border-dashed border-line py-4 text-sm font-black ">
           + Add exercise
         </button>
       </div>
@@ -272,7 +272,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
       {/* Rest timer */}
       {rest && restLeft >= -20 && (
         <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 px-3 pb-3">
-          <div className={`mx-auto flex max-w-[600px] items-center gap-3 rounded-card p-3 shadow-xl ${restLeft <= 0 ? "bg-volt text-onvolt" : "bg-[#111214] text-white"}`}>
+          <div className={`mx-auto flex max-w-[600px] items-center gap-3 rounded-card p-3 shadow-xl ${restLeft <= 0 ? "bg-volt text-onvolt" : "bg-pine text-white"}`}>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] opacity-70">{restLeft <= 0 ? "Rest's up" : "Rest"}</p>
               <p className="display text-[34px] tabular-nums">{restLeft <= 0 ? "Go" : fmtTime(restLeft)}</p>
@@ -288,7 +288,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
                 <button onClick={() => setRest({ endsAt: rest.endsAt + 15000, total: rest.total + 15 })} className="h-11 rounded-btn border border-white/25 px-3 text-xs font-black">+15</button>
               </>
             )}
-            <button onClick={() => setRest(null)} className="h-11 rounded-btn px-3 text-xs font-black uppercase">{restLeft <= 0 ? "Close" : "Skip"}</button>
+            <button onClick={() => setRest(null)} className="h-11 rounded-btn px-3 text-xs font-black ">{restLeft <= 0 ? "Close" : "Skip"}</button>
           </div>
         </div>
       )}
@@ -353,7 +353,7 @@ function Field({ label, value, onChange, mode = "decimal", placeholder }: { labe
   return (
     <label className="relative flex min-w-0 flex-1">
       <input aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()} inputMode={mode} className={box} />
-      <span className="pointer-events-none absolute bottom-0.5 right-1.5 text-[9px] font-bold uppercase text-muted">{label}</span>
+      <span className="pointer-events-none absolute bottom-0.5 right-1.5 text-[9px] font-bold text-muted">{label}</span>
     </label>
   );
 }
@@ -390,7 +390,7 @@ function Picker({ library, swapFrom, onPick, onClose }: { library: Lib; swapFrom
     <div className="fixed inset-0 z-40 flex flex-col bg-canvas">
       <div className="flex items-center gap-2 border-b border-line px-4 pb-3 pt-[max(14px,env(safe-area-inset-top))]">
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={swapFrom ? `Swap ${exercise(swapFrom.key).name} for…` : "Search exercises"} className="h-11 min-w-0 flex-1 rounded-btn border border-line bg-card px-3 text-base font-semibold" />
-        <button onClick={onClose} className="h-11 px-3 text-xs font-black uppercase text-muted">Close</button>
+        <button onClick={onClose} className="h-11 px-3 text-xs font-black text-muted">Close</button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-10">
         {q.trim().length > 1 && (
@@ -426,16 +426,16 @@ export function FinishSheet({ busy, sets, onFinish, onCancel, onDiscard }: { bus
         <p className="mt-1 text-sm font-semibold text-muted">{sets} sets logged. How did it feel?</p>
         <div className="mt-3 grid grid-cols-5 gap-1.5">
           {FEEL.map((f, i) => (
-            <button key={f} onClick={() => setFeel(i + 1)} className={`rounded-btn py-3 text-[11px] font-black uppercase ${feel === i + 1 ? "bg-inv text-oninv" : "border border-line"}`}>{f}</button>
+            <button key={f} onClick={() => setFeel(i + 1)} className={`rounded-btn py-3 text-[11px] font-black ${feel === i + 1 ? "bg-inv text-oninv" : "border border-line"}`}>{f}</button>
           ))}
         </div>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for next time (optional)" rows={2} className="mt-3 w-full rounded-btn border border-line bg-canvas p-3 text-sm font-semibold" />
-        <button disabled={busy} onClick={() => onFinish(feel, notes)} className="mt-3 w-full rounded-btn bg-volt py-4 text-base font-black uppercase italic text-onvolt disabled:opacity-60">
+        <button disabled={busy} onClick={() => onFinish(feel, notes)} className="mt-3 w-full rounded-btn bg-volt py-4 text-base font-black text-onvolt disabled:opacity-60">
           {busy ? "Saving…" : "Finish session"}
         </button>
         <div className="mt-2 flex justify-between">
-          <button onClick={onCancel} className="py-2 text-xs font-bold uppercase text-muted">Keep going</button>
-          <button onClick={() => (sure ? onDiscard() : setSure(true))} className={`py-2 text-xs font-bold uppercase ${sure ? "text-red-600" : "text-muted"}`}>{sure ? "Tap again to delete it" : "Discard session"}</button>
+          <button onClick={onCancel} className="py-2 text-xs font-bold text-muted">Keep going</button>
+          <button onClick={() => (sure ? onDiscard() : setSure(true))} className={`py-2 text-xs font-bold ${sure ? "text-red-600" : "text-muted"}`}>{sure ? "Tap again to delete it" : "Discard session"}</button>
         </div>
       </div>
     </div>

@@ -19,7 +19,7 @@ export async function askForPrize(prizeId: string, personId: string) {
   await notify(people.filter((p) => p.role === "parent").map((p) => p.id), {
     title: `${kid?.displayName ?? "Someone"} wants a prize`,
     body: `${z?.title ?? "A prize"} for ${z?.cost ?? "?"} points`,
-    url: "/parents#prizes",
+    url: "/parents/manage#prizes",
   });
   revalidatePath("/", "layout");
   return { ok: true as const };
@@ -94,5 +94,5 @@ export async function resetPin(form: FormData) {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("wos_set_pin", { p_person: personId, p_pin: pin });
   if (error) throw error;
-  revalidatePath("/parents");
+  revalidatePath("/parents", "layout");
 }

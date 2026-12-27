@@ -60,7 +60,7 @@ export default async function Jobs() {
             <option key={d} value={i}>{d}</option>
           ))}
         </select>
-        <button className="rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt">Add</button>
+        <button className="rounded-btn bg-volt px-4 py-2.5 text-sm font-black text-onvolt">Add</button>
       </form>
 
       {days.map((d) => (
@@ -79,7 +79,7 @@ export default async function Jobs() {
                 <span className="flex-1 text-sm font-semibold">{i.title}</span>
                 <PillarTag pillar={i.pillar} />
                 <form action={removeResponsibility.bind(null, i.id)}>
-                  <button className="rounded-btn px-2 py-1 text-xs font-bold uppercase text-muted hover:text-ink" aria-label={`Remove ${i.title}`}>
+                  <button className="rounded-btn px-2 py-1 text-xs font-bold text-muted hover:text-ink" aria-label={`Remove ${i.title}`}>
                     Remove
                   </button>
                 </form>

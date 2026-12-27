@@ -101,7 +101,7 @@ export function TrailCard({ trail, logs, people, compact = false }: { trail: Tra
             const hit = pr.minutes >= c.at;
             return (
               <li key={i} className="flex items-center gap-3 border-t border-[#2A2A2A] py-2.5 first:border-0">
-                <span className={`grid h-7 w-7 flex-none place-items-center rounded-[7px] border-[1.5px] text-[12px] font-black italic ${hit ? "border-volt bg-volt text-onvolt" : "border-[#5E6066]"}`}>
+                <span className={`grid h-7 w-7 flex-none place-items-center rounded-[7px] border-[1.5px] text-[12px] font-black ${hit ? "border-volt bg-volt text-onvolt" : "border-[#5E6066]"}`}>
                   {hit ? "✓" : i === sorted.length - 1 ? "▲" : i + 1}
                 </span>
                 <span className="flex-1 text-[14px] font-bold">{c.reward}</span>

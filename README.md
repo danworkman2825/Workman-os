@@ -10,11 +10,11 @@ Installed as a home-screen web app on the kitchen iPad and phones; Capacitor wra
     npm install
     npm run dev
 
-With no Supabase env vars the app uses demo data in server memory: every PIN is `1234`, Rome taps in.
+With no Supabase env vars the app uses demo data in server memory: parent PINs are `1234`; kids tap straight in.
 
 ## Phase 1 (this build)
-- `/` kitchen board: team progress, each person's ring and next job, this week's chores
-- `/who/[slug]` PIN pad (Rome: one tap). Sets a signed 10-minute "acting as" cookie
+- `/` kitchen board: today's calendar, each person's progress and next job, family progress
+- `/who/[slug]` PIN pad for parents. Sets a signed 10-minute "acting as" cookie. Kids skip it
 - `/me/[slug]` today's jobs grouped by part of day with pillar tags, mood tap, Done for now
 - `/parents` responsibilities editor (Dad or Mom PIN), light/dark toggle
 

@@ -45,9 +45,9 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
       </header>
 
       <InkCard className="p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">The plan</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">The plan</p>
         {events.length === 0 ? (
-          <p className="mt-2 text-sm text-[#D6D7D9]">Nothing on the family calendar today or tomorrow.</p>
+          <p className="mt-2 text-sm text-[#c5d3ce]">Nothing on the family calendar today or tomorrow.</p>
         ) : (
           <ul className="mt-1">
             {events.map((e, i) => {
@@ -60,8 +60,8 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
                     <span className="w-[64px] flex-none text-sm font-extrabold">{e.all_day ? "All day" : timeLabel(e.starts_at)}</span>
                     <div className="min-w-0">
                       <p className="text-[15px] font-bold">{e.title}</p>
-                      <p className="text-xs text-[#D6D7D9]">{[e.location, e.people.length ? names(e.people) : null].filter(Boolean).join(" · ")}</p>
-                      {e.detail && <p className="mt-0.5 text-xs text-[#D6D7D9]">{e.detail}</p>}
+                      <p className="text-xs text-[#c5d3ce]">{[e.location, e.people.length ? names(e.people) : null].filter(Boolean).join(" · ")}</p>
+                      {e.detail && <p className="mt-0.5 text-xs text-[#c5d3ce]">{e.detail}</p>}
                     </div>
                   </div>
                 </li>
@@ -80,7 +80,7 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
           return (
             <Card key={k.id} className="px-[18px] py-4">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-full text-[15px] font-black italic uppercase" style={{ background: colorFor(k.id, slugged), color: inkOn(colorFor(k.id, slugged)) }}>{k.initials}</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full text-[15px] font-black " style={{ background: colorFor(k.id, slugged), color: inkOn(colorFor(k.id, slugged)) }}>{k.initials}</span>
                 <p className="display text-[22px]">{k.name}</p>
               </div>
               {groups.map((g) => (

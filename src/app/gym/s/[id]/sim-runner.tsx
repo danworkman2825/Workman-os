@@ -71,7 +71,7 @@ export function SimRunner({ session, sets, segments, ghost }: { session: GymSess
   const spec = (s: Segment) => [s.meters ? `${s.meters} m` : null, s.reps ? `${s.reps} reps` : null, s.weight ? `${s.weight} lb` : null].filter(Boolean).join(" @ ");
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col bg-[#111214] text-white">
+    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col bg-pine text-white">
       <div className="flex items-center justify-between px-5 pt-[max(14px,env(safe-area-inset-top))]">
         <button onClick={() => router.push("/gym")} className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9a9ca1]">← Gym</button>
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9a9ca1]">{session.title}</p>
@@ -95,8 +95,8 @@ export function SimRunner({ session, sets, segments, ghost }: { session: GymSess
         <section className="px-5 pt-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#9a9ca1]">Now · {current + 1} of {segments.length}</p>
           <p className="display mt-1 text-[40px]">{seg.label}</p>
-          <p className="text-sm font-semibold text-[#D6D7D9]">{spec(seg)}</p>
-          {goAt && <p className="display mt-2 text-[44px] tabular-nums text-[#D6D7D9]">{fmtTime(segNow)}</p>}
+          <p className="text-sm font-semibold text-[#c5d3ce]">{spec(seg)}</p>
+          {goAt && <p className="display mt-2 text-[44px] tabular-nums text-[#c5d3ce]">{fmtTime(segNow)}</p>}
           {ghost[current] ? <p className="text-xs font-semibold text-[#9a9ca1]">Last time {fmtTime(ghost[current])}</p> : null}
         </section>
       )}
@@ -104,7 +104,7 @@ export function SimRunner({ session, sets, segments, ghost }: { session: GymSess
       <section className="mt-6 flex-1 overflow-y-auto px-5">
         <ol>
           {segments.map((s, i) => (
-            <li key={i} className={`flex items-baseline justify-between border-b border-white/10 py-2 text-sm ${i === current ? "font-extrabold text-white" : i < current ? "text-[#D6D7D9]" : "text-[#6b6d72]"}`}>
+            <li key={i} className={`flex items-baseline justify-between border-b border-white/10 py-2 text-sm ${i === current ? "font-extrabold text-white" : i < current ? "text-[#c5d3ce]" : "text-[#6b6d72]"}`}>
               <span>{s.label} <span className="text-xs font-medium text-[#9a9ca1]">{spec(s)}</span></span>
               <span className="tabular-nums">
                 {i < current ? fmtTime(splits[i]) : ghost[i] ? <span className="text-[#6b6d72]">{fmtTime(ghost[i])}</span> : ""}
@@ -114,16 +114,16 @@ export function SimRunner({ session, sets, segments, ghost }: { session: GymSess
         </ol>
       </section>
 
-      <div className="sticky bottom-0 flex gap-2 bg-[#111214] px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
+      <div className="sticky bottom-0 flex gap-2 bg-pine px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
         {current > 0 && !done && (
-          <button onClick={undo} className="h-20 rounded-btn border border-white/25 px-4 text-xs font-black uppercase">Undo</button>
+          <button onClick={undo} className="h-20 rounded-btn border border-white/25 px-4 text-xs font-black ">Undo</button>
         )}
         {!goAt ? (
-          <button onClick={go} className="h-20 flex-1 rounded-btn bg-volt text-[28px] font-black uppercase italic text-onvolt">Go</button>
+          <button onClick={go} className="h-20 flex-1 rounded-btn bg-volt text-[28px] font-black text-onvolt">Go</button>
         ) : done ? (
-          <button onClick={() => setFinishing(true)} className="h-20 flex-1 rounded-btn bg-volt text-xl font-black uppercase italic text-onvolt">Finish</button>
+          <button onClick={() => setFinishing(true)} className="h-20 flex-1 rounded-btn bg-volt text-xl font-black text-onvolt">Finish</button>
         ) : (
-          <button onClick={split} className="h-20 flex-1 rounded-btn bg-volt text-xl font-black uppercase italic text-onvolt">
+          <button onClick={split} className="h-20 flex-1 rounded-btn bg-volt text-xl font-black text-onvolt">
             {current + 1 < segments.length ? `Done · ${segments[current + 1].label} next` : "Done · finish line"}
           </button>
         )}

@@ -5,7 +5,7 @@ import { addLinkAction, connectAppleAction, type FormState } from "@/app/calenda
 import { SubmitButton } from "@/components/submit-button";
 
 const field = "w-full min-w-0 rounded-btn border border-line bg-canvas px-3 py-3 text-[15px] font-semibold";
-const volt = "rounded-btn bg-volt px-5 py-3.5 text-sm font-black uppercase italic text-onvolt";
+const volt = "rounded-btn bg-volt px-5 py-3.5 text-sm font-black text-onvolt";
 
 export function ConnectForm({ devServer }: { devServer: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(connectAppleAction, { error: null });
@@ -37,7 +37,7 @@ export function LinkForm({ people }: { people: { id: string; name: string }[] })
         <option value="">Whole family</option>
         {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-      <SubmitButton pending="Adding…" className="rounded-btn border border-ink px-4 py-3 text-sm font-black uppercase italic">Add link</SubmitButton>
+      <SubmitButton pending="Adding…" className="rounded-btn border border-ink px-4 py-3 text-sm font-black ">Add link</SubmitButton>
       {state.error && <p role="alert" className="text-sm font-bold md:col-span-2">{state.error}</p>}
     </form>
   );
@@ -53,7 +53,7 @@ export function CopyLink({ url, label = "Copy link" }: { url: string; label?: st
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       }}
-      className="rounded-btn border border-line bg-card px-4 py-3 text-sm font-black uppercase italic"
+      className="rounded-btn border border-line bg-card px-4 py-3 text-sm font-black "
     >
       {copied ? "Copied" : label}
     </button>

@@ -120,7 +120,7 @@ export function Player(props: {
 
       {done && (
         <section className="rounded-card bg-volt p-4 text-onvolt">
-          <p className="text-sm font-black uppercase italic">Done {shortDate(done.onDate)}</p>
+          <p className="text-sm font-black ">Done {shortDate(done.onDate)}</p>
           <p className="text-xs font-bold">Tap any step to look back at it. You can edit how it went below.</p>
         </section>
       )}
@@ -171,7 +171,7 @@ export function Player(props: {
                     <div className="flex flex-none flex-col items-end gap-1.5">
                       <span className="rounded-[6px] border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">{KIND_LABEL[it.kind]}</span>
                       {it.rest && !done && (
-                        <button onClick={() => timer.start(it.rest!)} className="rounded-btn border border-ink px-2 py-1 text-[11px] font-black uppercase italic">
+                        <button onClick={() => timer.start(it.rest!)} className="rounded-btn border border-ink px-2 py-1 text-[11px] font-black ">
                           Rest {it.rest >= 60 ? mmss(it.rest) : `${it.rest}s`}
                         </button>
                       )}
@@ -200,11 +200,11 @@ export function Player(props: {
             ))}
             {done.note && <p className="mt-1 text-muted">&ldquo;{done.note}&rdquo;</p>}
             <div className="mt-3 flex gap-2">
-              <button onClick={() => setEditing(true)} className="rounded-btn border border-line px-3 py-2 text-xs font-bold uppercase">Edit</button>
+              <button onClick={() => setEditing(true)} className="rounded-btn border border-line px-3 py-2 text-xs font-bold ">Edit</button>
               <button
                 disabled={pending}
                 onClick={() => start(async () => { await undoTraining(props.personId, session.key); router.push(`/train/${props.slug}`); })}
-                className="rounded-btn border border-line px-3 py-2 text-xs font-bold uppercase text-muted"
+                className="rounded-btn border border-line px-3 py-2 text-xs font-bold text-muted"
               >
                 Not done after all
               </button>
@@ -241,7 +241,7 @@ export function Player(props: {
                     key={e.v}
                     onClick={() => setEffort(e.v)}
                     aria-pressed={effort === e.v}
-                    className={`min-h-[44px] rounded-btn border px-1 text-[11px] font-black uppercase leading-tight ${effort === e.v ? "border-ink bg-inv text-oninv" : "border-line"}`}
+                    className={`min-h-[44px] rounded-btn border px-1 text-[11px] font-black leading-tight ${effort === e.v ? "border-ink bg-inv text-oninv" : "border-line"}`}
                   >
                     {e.label}
                   </button>
@@ -257,7 +257,7 @@ export function Player(props: {
                     key={b}
                     onClick={() => setBody(body === b ? null : b)}
                     aria-pressed={body === b}
-                    className={`min-h-[44px] rounded-btn border px-1 text-[11px] font-black uppercase leading-tight ${body === b ? "border-ink bg-inv text-oninv" : "border-line"}`}
+                    className={`min-h-[44px] rounded-btn border px-1 text-[11px] font-black leading-tight ${body === b ? "border-ink bg-inv text-oninv" : "border-line"}`}
                   >
                     {BODY_LABEL[b]}
                   </button>
@@ -286,8 +286,8 @@ export function Player(props: {
             {timer.running ? (
               <button onClick={timer.stop} className="relative overflow-hidden rounded-btn bg-inv py-3 text-oninv" aria-live="polite">
                 <i className="absolute inset-y-0 left-0 bg-white/15" style={{ width: `${(timer.left / Math.max(1, timer.total)) * 100}%` }} />
-                <span className="relative text-base font-black uppercase italic">{timer.left === 0 ? "Go" : `Rest ${mmss(timer.left)}`}</span>
-                <span className="relative ml-2 text-[11px] font-bold uppercase">tap to skip</span>
+                <span className="relative text-base font-black ">{timer.left === 0 ? "Go" : `Rest ${mmss(timer.left)}`}</span>
+                <span className="relative ml-2 text-[11px] font-bold ">tap to skip</span>
               </button>
             ) : (
               <div className="flex items-center gap-3">
@@ -297,7 +297,7 @@ export function Player(props: {
                 <span className="text-xs font-bold text-muted">{count} of {allItems.length}</span>
               </div>
             )}
-            <button disabled={pending} onClick={save} className="rounded-btn bg-volt py-4 text-base font-black uppercase italic text-onvolt disabled:opacity-60">
+            <button disabled={pending} onClick={save} className="rounded-btn bg-volt py-4 text-base font-black text-onvolt disabled:opacity-60">
               {pending ? "Saving…" : done ? "Save changes" : count === allItems.length ? "Log session" : "Finish and log"}
             </button>
           </div>

@@ -66,7 +66,7 @@ export async function logPaycheck(form: FormData) {
   await family.logPaycheck(personId, amount, note);
   if (me.id === personId) {
     const parents = (await store.people()).filter((p) => p.role === "parent").map((p) => p.id);
-    await notify(parents, { title: `${me.displayName} logged a paycheck`, body: `${dollars(amount)} into the jars. Your My Stuff match is in too.`, url: "/parents#money" }).catch(() => {});
+    await notify(parents, { title: `${me.displayName} logged a paycheck`, body: `${dollars(amount)} into the jars. Your My Stuff match is in too.`, url: "/parents/manage#money" }).catch(() => {});
   }
   revalidatePath("/", "layout");
 }
@@ -90,5 +90,5 @@ export async function saveSplit(form: FormData) {
   const split: Split = { tithing: pct(form.get("tithing")), fun: pct(form.get("fun")), save: pct(form.get("save")), stuff: pct(form.get("stuff")), match: pct(form.get("match")) };
   if (split.tithing + split.fun + split.save + split.stuff !== 100) return;
   await family.setSplit(personId, split);
-  revalidatePath("/parents");
+  revalidatePath("/parents", "layout");
 }

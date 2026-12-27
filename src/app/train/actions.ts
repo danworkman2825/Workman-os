@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { actingAs, canActFor, currentParent } from "@/lib/acting";
+import { canActFor, currentParent } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
 import { todayISO } from "@/lib/dates";
@@ -57,7 +57,7 @@ export async function logTraining(input: {
     body,
     minutes,
     note,
-    doneBy: (await actingAs()) ?? me?.id ?? null,
+    doneBy: me?.id ?? input.personId,
     marks,
   });
 

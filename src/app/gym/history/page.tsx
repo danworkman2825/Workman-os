@@ -56,14 +56,14 @@ export default async function GymLog() {
       <GymHeader active="history" initials={me.initials} name={me.displayName} demo={isDemo} partnerSlug={partner?.slug} />
 
       <InkCard className="p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Strength · best estimated max</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Strength · best estimated max</p>
         <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
           {lifts.map(({ l, key, best, est }) => (
             <li key={l}>
               <Link href={`/gym/lift/${key}`} className="block">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-[#9a9ca1]">{MAIN_LIFT_LABEL[l]}</p>
                 <p className="display text-[30px]">{est || "–"}<span className="ml-1 text-sm not-italic text-[#9a9ca1]">{est ? "lb" : ""}</span></p>
-                {best && <p className="text-[11px] font-semibold text-[#D6D7D9]">{best.weight} x {best.reps}</p>}
+                {best && <p className="text-[11px] font-semibold text-[#c5d3ce]">{best.weight} x {best.reps}</p>}
               </Link>
             </li>
           ))}

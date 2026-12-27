@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { actingAs, canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
+import { canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
 import { store } from "@/lib/store";
@@ -16,7 +16,9 @@ import { MOODS, PILLARS, type Mood, type Part, type Pillar } from "@/lib/types";
 async function requireActing(personId: string) {
   if (!(await canActFor(personId))) throw new Error("Enter your PIN first.");
   const me = await store.me();
-  return (await actingAs()) ?? me?.id ?? personId;
+  // On the kitchen iPad nobody is signed in as themselves, so the page's owner did it.
+  // A PIN entered earlier for someone else doesn't count.
+  return me?.id ?? personId;
 }
 
 export async function enterPin(personId: string, slug: string, pin: string, next?: string) {

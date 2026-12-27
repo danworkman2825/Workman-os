@@ -64,7 +64,7 @@ export function EnablePush() {
         <p className="mt-1 text-sm font-medium">{text[state]}</p>
       </div>
       {(state === "off" || state === "error") && (
-        <button onClick={turnOn} className="flex-none rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt">
+        <button onClick={turnOn} className="flex-none rounded-btn bg-volt px-4 py-2.5 text-sm font-black text-onvolt">
           Turn on
         </button>
       )}

@@ -2,12 +2,12 @@ import Link from "next/link";
 import { cache } from "react";
 import { Card } from "@/components/ui";
 import { calendar } from "@/lib/calendar/data";
-import { addDays, dayLabel, denverDay } from "@/lib/calendar/time";
+import { addDays, denverDay } from "@/lib/calendar/time";
+import { longDate } from "@/lib/dates";
 import { store } from "@/lib/store";
 import { EventRow } from "./event-row";
 import { CalendarPulse } from "./pulse";
 
-/** Kitchen board card: what's happening today and tomorrow, from every synced calendar. */
 /** The card's data, once per request. Pages call it early (without awaiting) so it loads alongside their own data. */
 export const upNextData = cache(async () => {
   const now = new Date();
@@ -19,35 +19,44 @@ export const upNextData = cache(async () => {
   return { now, events, people, sources };
 });
 
-export async function UpNext() {
+/** Top of the kitchen board: today's plan, with tomorrow beside it (below it on phones), from every synced calendar. */
+export async function TodayCalendar() {
   const { now, events, people, sources } = await upNextData();
   const today = denverDay(now);
-  const live = events.filter((e) => !e.end || Date.parse(e.end) > now.getTime()).slice(0, 6);
-  const dayOf = (e: (typeof live)[number]) => (e.allDay ? (e.start < now.toISOString() ? today : denverDay(e.start)) : denverDay(e.start));
+  const tomorrow = addDays(today, 1);
+  const { weekday, date } = longDate(now);
+  const live = events.filter((e) => !e.end || Date.parse(e.end) > now.getTime());
+  const dayOf = (e: (typeof live)[number]) => (e.start < now.toISOString() ? today : denverDay(e.start));
+  const todays = live.filter((e) => dayOf(e) === today);
+  const next = live.filter((e) => dayOf(e) === tomorrow);
+
+  const list = (rows: typeof live, max: number, empty: string) => (
+    <>
+      {rows.length === 0 && <p className="py-3 text-[15px] text-muted">{empty}</p>}
+      {rows.slice(0, max).map((e, i) => (
+        <EventRow key={e.id} e={e} people={people} sources={sources} first={i === 0} compact />
+      ))}
+      {rows.length > max && <Link href="/calendar" className="block border-t border-line py-3 text-[14px] font-bold text-muted">{rows.length - max} more →</Link>}
+    </>
+  );
+
   return (
-    <Card className="px-[18px] py-4">
+    <Card className="px-[18px] pb-2 pt-4 md:px-6 md:pb-3 md:pt-5">
       <CalendarPulse />
-      <div className="flex items-baseline justify-between">
-        <p className="eyebrow">Up next</p>
-        <Link href="/calendar" className="eyebrow">Calendar →</Link>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="display text-[26px] md:text-[32px]">{weekday}, {date}</h1>
+        <Link href="/calendar" className="flex-none text-[14px] font-bold text-muted">Full calendar →</Link>
       </div>
-      {live.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">Nothing on the calendar today or tomorrow.</p>
-      ) : (
-        <div className="mt-1">
-          {live.map((e, i) => {
-            const d = dayOf(e);
-            const prev = i === 0 ? today : dayOf(live[i - 1]);
-            const header = d !== prev ? (d === addDays(today, 1) ? "Tomorrow" : dayLabel(d)) : null;
-            return (
-              <div key={e.id}>
-                {header && <p className="eyebrow mt-3">{header}</p>}
-                <EventRow e={e} people={people} sources={sources} first={i === 0 || Boolean(header)} compact />
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
+        <section className="min-w-0">
+          <h2 className="eyebrow">Today</h2>
+          {list(todays, 6, "Nothing else on the calendar today.")}
+        </section>
+        <section className="min-w-0 md:border-l md:border-line md:pl-8">
+          <h2 className="eyebrow">Tomorrow</h2>
+          {list(next, 4, "Nothing planned yet.")}
+        </section>
+      </div>
     </Card>
   );
 }

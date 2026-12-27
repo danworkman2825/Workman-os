@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* Workman OS tokens: WSAi look (Montserrat, black/white, 12px cards, 8px buttons) + one accent, volt. */
+/* Workman OS tokens (Dec 17 restyle): warm paper and pine, DM Sans body, Montserrat headings,
+   rounder cards, volt accent, one color per person. The WORKMAN wordmark keeps the 900 italic caps. */
 @theme {
   --color-canvas: var(--wos-canvas);
   --color-card: var(--wos-card);
@@ -13,58 +14,100 @@
   --color-oninv: var(--wos-oninv);
   --color-volt: #d4ff3a;
   --color-onvolt: #111214;
-  --radius-card: 12px;
-  --radius-btn: 8px;
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --color-pine: #112524;
+  --radius-card: 18px;
+  --radius-btn: 12px;
+  --font-sans: var(--font-dm), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --wos-canvas: #f2f3f5;
+  --wos-canvas: #f3f5f2;
   --wos-card: #ffffff;
-  --wos-line: #e2e4e8;
-  --wos-ink: #111214;
-  --wos-muted: #5e6066;
-  --wos-soft: #e4e5e9;
-  --wos-ring: #c9cbd0;
-  --wos-inv: #111214;
+  --wos-line: #e0e6e0;
+  --wos-ink: #172320;
+  --wos-muted: #576560;
+  --wos-soft: #e9eeea;
+  --wos-ring: #d5ddd7;
+  --wos-inv: #112524;
   --wos-oninv: #ffffff;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --wos-canvas: #0a0a0a;
-  --wos-card: #141414;
-  --wos-line: #2a2a2a;
-  --wos-ink: #fafafa;
-  --wos-muted: #a8a29e;
-  --wos-soft: #1f1f1f;
-  --wos-ring: #3a3a3a;
-  --wos-inv: #fafafa;
-  --wos-oninv: #111214;
+  --wos-canvas: #101716;
+  --wos-card: #1c2524;
+  --wos-line: #334340;
+  --wos-ink: #f2f5ef;
+  --wos-muted: #afbfba;
+  --wos-soft: #293835;
+  --wos-ring: #3e4d4a;
+  --wos-inv: #f2f5ef;
+  --wos-oninv: #112524;
   color-scheme: dark;
+}
+
+/* A kid's own look. The page carries a data-kid-theme mark (components/kid-theme.tsx) and the whole
+   screen takes these colors while it's there. --color-volt is the accent, --color-pine the feature card. */
+:root:has([data-kid-theme="princess"]) {
+  --wos-canvas: #fdf2f7; --wos-card: #ffffff; --wos-line: #f4d8e5; --wos-ink: #3b1530; --wos-muted: #7d506b;
+  --wos-soft: #fbe5ef; --wos-ring: #efc3d7; --wos-inv: #a3286f; --wos-oninv: #ffffff; --wos-done: #c93a86;
+  --color-volt: #ff9fcb; --color-onvolt: #3b0f2b; --color-pine: #54174a;
+}
+:root:has([data-kid-theme="dino"]) {
+  --wos-canvas: #f4f7e9; --wos-card: #ffffff; --wos-line: #dce6c6; --wos-ink: #1d2b14; --wos-muted: #54633f;
+  --wos-soft: #e8f0d5; --wos-ring: #c8d8ac; --wos-inv: #2c6430; --wos-oninv: #ffffff; --wos-done: #2f7d35;
+  --color-volt: #ff9f45; --color-onvolt: #2c1600; --color-pine: #1a4224;
+}
+:root:has([data-kid-theme="sports"]) {
+  --wos-canvas: #eff4fb; --wos-card: #ffffff; --wos-line: #d7e1ef; --wos-ink: #101d33; --wos-muted: #4e5e78;
+  --wos-soft: #e3ebf6; --wos-ring: #c4d1e4; --wos-inv: #12305f; --wos-oninv: #ffffff; --wos-done: #1f6fd0;
+  --color-volt: #ffcb2e; --color-onvolt: #14213d; --color-pine: #0f2650;
+}
+:root[data-theme="dark"]:has([data-kid-theme="princess"]) {
+  --wos-canvas: #1d0f1a; --wos-card: #2d1928; --wos-line: #4d2e44; --wos-ink: #fdeef6; --wos-muted: #d3a9c1;
+  --wos-soft: #42263a; --wos-ring: #5e3a53; --wos-inv: #ffb9d9; --wos-oninv: #3b0f2b; --wos-done: #c93a86;
+}
+:root[data-theme="dark"]:has([data-kid-theme="dino"]) {
+  --wos-canvas: #101a0f; --wos-card: #1b2a19; --wos-line: #34482f; --wos-ink: #f1f7e6; --wos-muted: #b0c2a0;
+  --wos-soft: #293c25; --wos-ring: #415a3a; --wos-inv: #cfe6a8; --wos-oninv: #1a3a1c; --wos-done: #2f8a3a;
+}
+:root[data-theme="dark"]:has([data-kid-theme="sports"]) {
+  --wos-canvas: #0a1222; --wos-card: #142038; --wos-line: #293a5a; --wos-ink: #eef4ff; --wos-muted: #a6b7d3;
+  --wos-soft: #1f2f4e; --wos-ring: #344a70; --wos-inv: #dbe7fb; --wos-oninv: #12264a; --wos-done: #2a78d8;
 }
 
 body {
   background: var(--wos-canvas);
   color: var(--wos-ink);
+  letter-spacing: -0.01em;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Display type: 900 italic caps, tight. */
+/* Headings: Montserrat 800, sentence case, tight. */
 .display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+/* The WORKMAN wordmark keeps the WSAi 900 italic caps. */
+.brand {
+  font-family: var(--font-display);
   font-weight: 900;
   font-style: italic;
   text-transform: uppercase;
-  letter-spacing: -0.01em;
-  line-height: 0.95;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--wos-muted);
 }
+h1, h2, h3 { font-family: var(--font-display); }
 
 /* Loading placeholders: a soft pulse in the card colors, calm in both themes. */
 .wos-shimmer {

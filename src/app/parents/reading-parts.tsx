@@ -24,10 +24,10 @@ export function ShelveButtons({ bookId, points, kid }: { bookId: string; points:
   return (
     <div className="mt-3">
       <div className="flex gap-2">
-        <button disabled={pending} onClick={() => run(() => shelveBook(bookId))} className="flex-1 rounded-btn bg-volt px-4 py-3 text-sm font-black uppercase italic text-onvolt disabled:opacity-40">
+        <button disabled={pending} onClick={() => run(() => shelveBook(bookId))} className="flex-1 rounded-btn bg-volt px-4 py-3 text-sm font-black text-onvolt disabled:opacity-40">
           Shelve it · +{points}
         </button>
-        <button disabled={pending} onClick={() => run(() => askMore(bookId), `Sent. ${kid} will come tell you more.`)} className="rounded-btn border-[1.5px] border-ink px-4 py-3 text-sm font-black uppercase italic">
+        <button disabled={pending} onClick={() => run(() => askMore(bookId), `Sent. ${kid} will come tell you more.`)} className="rounded-btn border-[1.5px] border-ink px-4 py-3 text-sm font-black ">
           Ask more
         </button>
       </div>
@@ -39,7 +39,7 @@ export function ShelveButtons({ bookId, points, kid }: { bookId: string; points:
 export function RewardDone({ bookId, which, label }: { bookId: string; which: "reward" | "movie"; label: string }) {
   const { pending, run } = useRun();
   return (
-    <button disabled={pending} onClick={() => run(() => markReward(bookId, which, true))} className="rounded-btn border border-line px-3 py-2 text-[12px] font-extrabold uppercase">
+    <button disabled={pending} onClick={() => run(() => markReward(bookId, which, true))} className="rounded-btn border border-line px-3 py-2 text-[12px] font-extrabold ">
       {label}
     </button>
   );
@@ -75,8 +75,8 @@ export function TrailEditor({ title, target, checkpoints }: { title: string; tar
         <textarea value={c} onChange={(e) => setC(e.target.value)} rows={5} className={`${field} mt-1 w-full font-mono text-[13px]`} />
       </label>
       <div className="flex items-center gap-2">
-        <button disabled={pending} className="rounded-btn bg-inv px-4 py-2.5 text-sm font-black uppercase italic text-oninv">Save trail</button>
-        <button type="button" onClick={() => setOpen(false)} className="px-2 text-[12px] font-bold uppercase text-muted">Close</button>
+        <button disabled={pending} className="rounded-btn bg-inv px-4 py-2.5 text-sm font-black text-oninv">Save trail</button>
+        <button type="button" onClick={() => setOpen(false)} className="px-2 text-[12px] font-bold text-muted">Close</button>
         {msg && <span className="text-[12px] font-bold text-muted">{msg}</span>}
       </div>
     </form>

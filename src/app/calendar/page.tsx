@@ -123,7 +123,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             <Link href="/calendar/settings" className="rounded-btn border border-line bg-card px-3 py-2 text-xs font-bold uppercase tracking-wide">Connect Apple Calendar</Link>
           ) : null}
           {editor && <Link href="/calendar/settings" aria-label="Calendar settings" className="rounded-btn border border-line bg-card px-3 py-2 text-xs font-bold uppercase tracking-wide">Settings</Link>}
-          {editor && <Link href={`/calendar/new?d=${d >= today ? d : today}`} className="rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt">+ Add</Link>}
+          {editor && <Link href={`/calendar/new?d=${d >= today ? d : today}`} className="rounded-btn bg-volt px-4 py-2.5 text-sm font-black text-onvolt">+ Add</Link>}
         </div>
       </header>
 
@@ -131,11 +131,11 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         <Link href={`/calendar/event/${encodeURIComponent(next.id)}`} className="block">
           <InkCard className="flex flex-col gap-3 p-5 md:flex-row md:items-end md:justify-between md:p-6">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">
                 Next up <span className="ml-2 rounded-[6px] bg-volt px-1.5 py-0.5 text-onvolt">{untilLabel(next.start)}</span>
               </p>
               <p className="display mt-2 truncate text-[32px] md:text-[40px]">{next.title}</p>
-              <p className="mt-1 text-sm text-[#D6D7D9]">
+              <p className="mt-1 text-sm text-[#c5d3ce]">
                 {denverDay(next.start) === today ? "Today" : dayLabel(denverDay(next.start), { weekday: "long" })} {timeLabel(next.start)}
                 {next.end ? `–${timeLabel(next.end)}` : ""}{next.location ? ` · ${next.location}` : ""}
               </p>
@@ -149,7 +149,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         <nav aria-label="View" className="flex rounded-btn border border-line bg-card p-1">
           {(["agenda", "week", "month"] as View[]).map((v) => (
             <Link key={v} href={href(p, { view: v })} aria-current={view === v ? "page" : undefined}
-              className={`rounded-[6px] px-3.5 py-2 text-xs font-black uppercase italic tracking-wide ${view === v ? "bg-inv text-oninv" : "text-muted"}`}>
+              className={`rounded-[6px] px-3.5 py-2 text-xs font-black uppercase tracking-wide ${view === v ? "bg-inv text-oninv" : "text-muted"}`}>
               {v === "agenda" ? "List" : v}
             </Link>
           ))}
@@ -163,11 +163,11 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
       </div>
 
       <nav aria-label="Whose calendar" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        <Link href={href(p, { who: null })} className={`flex-none rounded-btn px-3 py-2 text-xs font-black uppercase italic ${!who ? "bg-inv text-oninv" : "border border-line bg-card text-muted"}`}>Everyone</Link>
+        <Link href={href(p, { who: null })} className={`flex-none rounded-btn px-3 py-2 text-xs font-black ${!who ? "bg-inv text-oninv" : "border border-line bg-card text-muted"}`}>Everyone</Link>
         {filterPeople.map((x) => (
           <Link key={x.id} href={href(p, { who: x.id })} title={x.name}
             className={`flex flex-none items-center gap-1.5 rounded-btn py-1.5 pl-1.5 pr-3 text-xs font-bold ${who === x.id ? "bg-inv text-oninv" : "border border-line bg-card"}`}>
-            <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-black italic uppercase" style={{ background: colorFor(x.id, people), color: inkOn(colorFor(x.id, people)) }}>{x.initials}</span>
+            <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-black " style={{ background: colorFor(x.id, people), color: inkOn(colorFor(x.id, people)) }}>{x.initials}</span>
             {x.name}
           </Link>
         ))}
@@ -246,7 +246,7 @@ function Week({ from, today, grouped, people }: { from: string; today: string; g
                   {e.people.length > 0 && (
                     <span className="mt-1.5 flex flex-wrap gap-1">
                       {e.people.map((x) => (
-                        <span key={x} className="rounded-[4px] px-1 py-px text-[9px] font-black italic uppercase" style={{ background: colorFor(x, people), color: inkOn(colorFor(x, people)) }}>{initialsFor(x, people)}</span>
+                        <span key={x} className="rounded-[4px] px-1 py-px text-[9px] font-black " style={{ background: colorFor(x, people), color: inkOn(colorFor(x, people)) }}>{initialsFor(x, people)}</span>
                       ))}
                     </span>
                   )}
@@ -273,7 +273,7 @@ function Month({ from, month, today, grouped, people, p }: { from: string; month
           return (
             <Link key={day} href={href(p, { view: "agenda", d: day })}
               className={`flex min-h-[74px] flex-col gap-1 p-1.5 md:min-h-[112px] md:p-2 ${i % 7 ? "border-l border-line" : ""} ${i >= 7 ? "border-t border-line" : ""} ${inMonth ? "" : "bg-canvas/60 text-muted"}`}>
-              <span className={`grid h-7 w-7 place-items-center rounded-full text-[13px] font-black italic ${day === today ? "bg-volt text-onvolt" : ""}`}>{Number(day.slice(8))}</span>
+              <span className={`grid h-7 w-7 place-items-center rounded-full text-[13px] font-black ${day === today ? "bg-volt text-onvolt" : ""}`}>{Number(day.slice(8))}</span>
               <span className="hidden flex-col gap-0.5 md:flex">
                 {evs.slice(0, 3).map((e) => (
                   <span key={e.id} className={`truncate rounded-[4px] border-l-[4px] px-1.5 py-0.5 text-[11px] font-bold ${e.allDay ? "bg-inv text-oninv" : "bg-soft"}`} style={{ borderLeftColor: e.people.length ? colorFor(e.people[0], people) : "var(--wos-ink)" }}>

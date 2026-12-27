@@ -34,12 +34,12 @@ export default async function ParentsTraining() {
 
       {flagged.length > 0 && (
         <InkCard className="p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Check in</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Check in</p>
           <ul className="mt-1">
             {flagged.map(({ k, l }) => (
               <li key={l.id} className="border-t border-white/10 py-2.5 first:border-0">
                 <p className="font-extrabold">{k.displayName} said something hurts after {l.title}</p>
-                <p className="text-xs text-[#D6D7D9]">{shortDate(l.onDate)}{l.note ? ` · "${l.note}"` : ""}</p>
+                <p className="text-xs text-[#c5d3ce]">{shortDate(l.onDate)}{l.note ? ` · "${l.note}"` : ""}</p>
               </li>
             ))}
           </ul>
@@ -62,7 +62,7 @@ export default async function ParentsTraining() {
                 </p>
               </div>
               {a && (
-                <Link href={`/train/${k.slug}`} className="rounded-btn border border-line px-3 py-2 text-xs font-bold uppercase">
+                <Link href={`/train/${k.slug}`} className="rounded-btn border border-line px-3 py-2 text-xs font-bold ">
                   Open
                 </Link>
               )}
@@ -139,12 +139,12 @@ export default async function ParentsTraining() {
                     </option>
                   ))}
                 </select>
-                <label className="col-span-2 flex flex-col gap-1 text-xs font-bold uppercase text-muted">
+                <label className="col-span-2 flex flex-col gap-1 text-xs font-bold text-muted">
                   Week 1 starts (snaps to that Monday)
                   <input type="date" name="startedOn" defaultValue={a?.plan.startedOn ?? todayISO()} className={field} />
                 </label>
                 <fieldset className="col-span-2">
-                  <legend className="text-xs font-bold uppercase text-muted">Training days</legend>
+                  <legend className="text-xs font-bold text-muted">Training days</legend>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {DAYS.map((d, i) => (
                       <label key={d} className="flex items-center gap-1.5 rounded-btn border border-line px-2.5 py-2 text-xs font-bold">
@@ -153,13 +153,13 @@ export default async function ParentsTraining() {
                     ))}
                   </div>
                 </fieldset>
-                <SubmitButton pending="Saving…" className="col-span-2 rounded-btn bg-volt px-4 py-2.5 text-sm font-black uppercase italic text-onvolt">
+                <SubmitButton pending="Saving…" className="col-span-2 rounded-btn bg-volt px-4 py-2.5 text-sm font-black text-onvolt">
                   Save plan
                 </SubmitButton>
               </form>
               {a && (
                 <form action={stopPlan.bind(null, a.plan.id)} className="mt-2">
-                  <button className="text-xs font-bold uppercase text-muted">Stop this plan</button>
+                  <button className="text-xs font-bold text-muted">Stop this plan</button>
                 </form>
               )}
               {a && <p className="mt-2 text-xs text-muted">Same program with a new date keeps the history. A different program starts fresh.</p>}

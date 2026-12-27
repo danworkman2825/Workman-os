@@ -18,22 +18,22 @@ export function GigRow({ gig, personId, mode, toGoal }: { gig: Gig; personId: st
         {sub && <p className="text-xs text-muted">{sub}</p>}
       </div>
       {mode === "open" && (
-        <button disabled={pending} onClick={() => act("claim")} className="rounded-btn bg-inv px-3.5 py-2.5 text-[11px] font-black uppercase italic text-oninv disabled:opacity-60">
+        <button disabled={pending} onClick={() => act("claim")} className="rounded-btn bg-inv px-3.5 py-2.5 text-[11px] font-black text-oninv disabled:opacity-60">
           Claim
         </button>
       )}
-      {mode === "locked" && <span className="flex-none text-[10px] font-extrabold uppercase text-muted">Locked</span>}
+      {mode === "locked" && <span className="flex-none text-[10px] font-extrabold text-muted">Locked</span>}
       {mode === "mine" && (
         <div className="flex gap-1.5">
-          <button disabled={pending} onClick={() => act("release")} className="rounded-btn border border-line px-2.5 py-2.5 text-[11px] font-bold uppercase text-muted">
+          <button disabled={pending} onClick={() => act("release")} className="rounded-btn border border-line px-2.5 py-2.5 text-[11px] font-bold text-muted">
             Let go
           </button>
-          <button disabled={pending} onClick={() => act("done")} className="rounded-btn bg-volt px-3.5 py-2.5 text-[11px] font-black uppercase italic text-onvolt disabled:opacity-60">
+          <button disabled={pending} onClick={() => act("done")} className="rounded-btn bg-volt px-3.5 py-2.5 text-[11px] font-black text-onvolt disabled:opacity-60">
             Done
           </button>
         </div>
       )}
-      {mode === "waiting" && <span className="flex-none rounded-[6px] bg-soft px-2 py-1 text-[10px] font-extrabold uppercase">Payday</span>}
+      {mode === "waiting" && <span className="flex-none rounded-[6px] bg-soft px-2 py-1 text-[10px] font-extrabold ">Payday</span>}
     </li>
   );
 }

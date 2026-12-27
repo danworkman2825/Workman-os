@@ -135,9 +135,9 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
     <>
       {empty && (
         <InkCard className="p-[18px]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Your family helper</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Your family helper</p>
           <p className="display mt-1.5 text-[28px]">Hey {name}. What do you need?</p>
-          <p className="mt-1.5 text-[13px] text-[#D6D7D9]">
+          <p className="mt-1.5 text-[13px] text-[#c5d3ce]">
             {role === "parent"
               ? "Ask, or tell Jarvis what to do: calendar, gigs, payday, goals, jobs."
               : role === "little"
@@ -187,7 +187,7 @@ export function Chat({ name, role, ready, initial, ideas, readAloud }: { name: s
           <button
             type="button"
             onClick={() => startReset(async () => { await newChat(); setItems([]); })}
-            className="h-12 flex-none rounded-btn border border-line px-3 text-[11px] font-extrabold uppercase text-muted"
+            className="h-12 flex-none rounded-btn border border-line px-3 text-[11px] font-extrabold text-muted"
           >
             New
           </button>
@@ -269,7 +269,7 @@ function Item({ item, onSpeak, onChange }: { item: ChatItem; onSpeak: ((t: strin
                 else setNote(r.message);
               })
             }
-            className="flex-1 rounded-btn bg-volt py-3 text-sm font-black uppercase italic text-onvolt disabled:opacity-60"
+            className="flex-1 rounded-btn bg-volt py-3 text-sm font-black text-onvolt disabled:opacity-60"
           >
             Confirm
           </button>
@@ -281,7 +281,7 @@ function Item({ item, onSpeak, onChange }: { item: ChatItem; onSpeak: ((t: strin
                 onChange({ ...item, status: "cancelled", summary: r.ok ? r.summary : item.summary });
               })
             }
-            className="rounded-btn border border-line px-4 py-3 text-sm font-bold uppercase text-muted disabled:opacity-60"
+            className="rounded-btn border border-line px-4 py-3 text-sm font-bold text-muted disabled:opacity-60"
           >
             Cancel
           </button>

@@ -35,12 +35,12 @@ export default async function LiftHistory({ params }: PageProps<"/gym/lift/[key]
       <Link href="/gym/history" className="eyebrow">← Log</Link>
       <h1 className="display text-[36px]">{ex.name}</h1>
       <InkCard className="p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">{label}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">{label}</p>
         <p className="display mt-1 text-[44px]">
           {best == null ? "–" : timed ? fmtTime(best) : best}
           {best != null && !timed && <span className="ml-1 text-base not-italic text-[#9a9ca1]">{ex.measure === "body" ? "reps" : "lb"}</span>}
         </p>
-        {timed && best && meters && meters >= 200 ? <p className="text-sm font-semibold text-[#D6D7D9]">{paceOf(meters, best)}</p> : null}
+        {timed && best && meters && meters >= 200 ? <p className="text-sm font-semibold text-[#c5d3ce]">{paceOf(meters, best)}</p> : null}
         {points.length > 1 && <Trend points={points} lowerIsBetter={timed} />}
       </InkCard>
       <Card className="p-4">
@@ -50,7 +50,7 @@ export default async function LiftHistory({ params }: PageProps<"/gym/lift/[key]
           {sessions.slice(0, 40).map((s) => (
             <li key={s[0].sessionId} className="border-t border-line py-2.5 first:border-0">
               <Link href={`/gym/s/${s[0].sessionId}`} className="flex items-baseline justify-between gap-3">
-                <span className="w-16 flex-none text-xs font-extrabold uppercase text-muted">
+                <span className="w-16 flex-none text-xs font-extrabold text-muted">
                   {new Date(`${s[0].onDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
                 </span>
                 <span className="flex-1 text-sm font-bold">

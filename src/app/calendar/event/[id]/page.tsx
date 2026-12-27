@@ -40,14 +40,14 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ca
       ) : (
         <>
           <InkCard className="p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">
               {dayLabel(startDay, { weekday: "long", month: "long", day: "numeric" })}
             </p>
             <h1 className="display mt-2 text-[36px] md:text-[44px]">{ev.title}</h1>
             <p className="mt-2 text-lg font-extrabold">{when}</p>
             <div className="mt-4 flex items-center gap-3">
               <Who ids={ev.people} people={people} size={36} dark />
-              <span className="text-sm text-[#D6D7D9]">{ev.people.length ? ev.people.map((x) => nameFor(x, people)).join(", ") : "Whole family"}</span>
+              <span className="text-sm text-[#c5d3ce]">{ev.people.length ? ev.people.map((x) => nameFor(x, people)).join(", ") : "Whole family"}</span>
             </div>
           </InkCard>
 
@@ -55,7 +55,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ca
             {ev.location && (
               <div className="flex items-center justify-between gap-3 py-3.5">
                 <div className="min-w-0"><p className="eyebrow">Where</p><p className="mt-0.5 font-bold">{ev.location}</p></div>
-                <a href={`https://maps.apple.com/?q=${encodeURIComponent(ev.location)}`} className="flex-none rounded-btn border border-line px-3 py-2 text-xs font-bold uppercase">Directions</a>
+                <a href={`https://maps.apple.com/?q=${encodeURIComponent(ev.location)}`} className="flex-none rounded-btn border border-line px-3 py-2 text-xs font-bold ">Directions</a>
               </div>
             )}
             {repeatText && <div className="py-3.5"><p className="eyebrow">Repeats</p><p className="mt-0.5 font-bold">{repeatText}</p></div>}
@@ -65,7 +65,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ca
 
           {editable && (
             <>
-              <Link href={`/calendar/event/${encodeURIComponent(ev.id)}?edit=1`} className="rounded-btn bg-volt px-5 py-4 text-center text-base font-black uppercase italic text-onvolt">Edit</Link>
+              <Link href={`/calendar/event/${encodeURIComponent(ev.id)}?edit=1`} className="rounded-btn bg-volt px-5 py-4 text-center text-base font-black text-onvolt">Edit</Link>
               <DeleteEvent id={ev.id} recurring={ev.recurring} where={src?.name ?? ""} />
             </>
           )}

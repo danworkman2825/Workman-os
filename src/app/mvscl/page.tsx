@@ -78,7 +78,7 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
               ) : (
                 <form action={startHabits} className="mt-3">
                   <p className="text-[14px] text-white/75">One small daily habit per pillar. Start with five and change them anytime.</p>
-                  <SubmitButton pending="Starting" className="mt-3 h-12 w-full rounded-btn bg-white text-[14px] font-black uppercase italic text-[#111214]">
+                  <SubmitButton pending="Starting" className="mt-3 h-12 w-full rounded-btn bg-white text-[14px] font-black text-[#111214]">
                     Start my five habits
                   </SubmitButton>
                 </form>
@@ -101,7 +101,7 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
                   return (
                     <li key={g.id} className="border-t border-line py-3 first:border-0">
                       <div className="flex items-center gap-3">
-                        <span className="grid h-7 w-7 flex-none place-items-center rounded-[6px] border-[1.5px] border-ink text-[12px] font-black italic">{PILLAR_LETTER[g.pillar!]}</span>
+                        <span className="grid h-7 w-7 flex-none place-items-center rounded-[6px] border-[1.5px] border-ink text-[12px] font-black ">{PILLAR_LETTER[g.pillar!]}</span>
                         <span className="min-w-0 flex-1 text-[15px] font-bold">{g.title}</span>
                         <span className="flex gap-1" aria-label={`${PILLAR_LABEL[g.pillar!]} habit, last 7 days`}>
                           {last7.map((d) => {
@@ -123,7 +123,7 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
               <form action={addSeasonGoal} className="mt-3 flex gap-2">
                 <input name="title" required maxLength={80} placeholder="New season goal" className="h-11 min-w-0 flex-1 rounded-btn border border-line bg-canvas px-3 text-[15px] outline-none focus:border-ink" />
                 <PillarSelect />
-                <SubmitButton pending="Adding" className="h-11 rounded-btn bg-inv px-4 text-[13px] font-extrabold uppercase text-oninv">Add</SubmitButton>
+                <SubmitButton pending="Adding" className="h-11 rounded-btn bg-inv px-4 text-[13px] font-extrabold text-oninv">Add</SubmitButton>
               </form>
             </Card>
           )}
@@ -140,10 +140,10 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
                 <ul className="mt-2">
                   {habits.map((h) => (
                     <li key={h.id} className="flex items-center gap-3 border-t border-line py-2 first:border-0">
-                      <span className="w-6 text-[13px] font-black italic">{PILLAR_LETTER[h.pillar]}</span>
+                      <span className="w-6 text-[13px] font-black ">{PILLAR_LETTER[h.pillar]}</span>
                       <span className="flex-1 text-[14px] font-semibold">{h.title}</span>
                       <form action={removeHabit.bind(null, h.id)}>
-                        <button className="text-[12px] font-bold uppercase text-muted">Remove</button>
+                        <button className="text-[12px] font-bold text-muted">Remove</button>
                       </form>
                     </li>
                   ))}
@@ -151,7 +151,7 @@ export default async function MvsclPage({ searchParams }: PageProps<"/mvscl">) {
                 <form action={addHabit} className="mt-2 flex gap-2">
                   <input name="title" required maxLength={80} placeholder="New habit" className="h-11 min-w-0 flex-1 rounded-btn border border-line bg-canvas px-3 text-[15px] outline-none focus:border-ink" />
                   <PillarSelect />
-                  <SubmitButton pending="Adding" className="h-11 rounded-btn bg-inv px-4 text-[13px] font-extrabold uppercase text-oninv">Add</SubmitButton>
+                  <SubmitButton pending="Adding" className="h-11 rounded-btn bg-inv px-4 text-[13px] font-extrabold text-oninv">Add</SubmitButton>
                 </form>
               </details>
             </Card>
@@ -185,7 +185,7 @@ function WeekCard({ checkin, kid }: { checkin?: Checkin; kid: boolean }) {
         <p className="mt-1 text-[14px] text-muted">
           {kid ? "Five quick taps about your week, then one thing to work on." : "Rate each pillar, answer a question if you want, pick next week's focus."}
         </p>
-        <Link href="/mvscl/review" className="mt-3 flex h-12 items-center justify-center rounded-btn bg-inv text-[14px] font-black uppercase italic text-oninv">
+        <Link href="/mvscl/review" className="mt-3 flex h-12 items-center justify-center rounded-btn bg-inv text-[14px] font-black text-oninv">
           Start my review
         </Link>
       </Card>
@@ -194,15 +194,15 @@ function WeekCard({ checkin, kid }: { checkin?: Checkin; kid: boolean }) {
     <Card className="p-4">
       <div className="flex items-baseline justify-between">
         <p className="eyebrow">This week · checked in</p>
-        <Link href="/mvscl/review" className="text-[12px] font-bold uppercase text-muted">Edit</Link>
+        <Link href="/mvscl/review" className="text-[12px] font-bold text-muted">Edit</Link>
       </div>
       <ul className="mt-2 grid grid-cols-5 gap-1.5">
         {PILLARS.map((p) => {
           const r = checkin.ratings[p];
           return (
             <li key={p} className={`rounded-btn px-1 py-2 text-center ${r ? SHADE[r] : "bg-soft"}`}>
-              <p className="text-[16px] font-black italic">{PILLAR_LETTER[p]}</p>
-              <p className="text-[9px] font-bold uppercase leading-tight sm:text-[10px]">{r ? RATING_LABEL[r] : "-"}</p>
+              <p className="text-[16px] font-black ">{PILLAR_LETTER[p]}</p>
+              <p className="text-[9px] font-bold leading-tight sm:text-[10px]">{r ? RATING_LABEL[r] : "-"}</p>
             </li>
           );
         })}
@@ -226,14 +226,14 @@ function History({ checkins, week }: { checkins: Checkin[]; week: string }) {
           <tr>
             <th className="sr-only">Pillar</th>
             {weeks.map((w, i) => (
-              <th key={w} className="text-[10px] font-bold uppercase text-muted">{i === 5 ? "Now" : `${5 - i}w`}</th>
+              <th key={w} className="text-[10px] font-bold text-muted">{i === 5 ? "Now" : `${5 - i}w`}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {PILLARS.map((p) => (
             <tr key={p}>
-              <th scope="row" className="w-20 text-left text-[12px] font-extrabold uppercase">{PILLAR_LABEL[p]}</th>
+              <th scope="row" className="w-20 text-left text-[12px] font-extrabold ">{PILLAR_LABEL[p]}</th>
               {weeks.map((w) => {
                 const r = checkins.find((c) => c.weekOf === w)?.ratings[p];
                 return (
@@ -296,7 +296,7 @@ async function FamilyPulse({ me, checkins, week, moodsP }: { me: Person; checkin
                 {PILLARS.map((pl) => {
                   const r = last.ratings[pl];
                   return (
-                    <li key={pl} className={`rounded-[6px] py-1 text-center text-[12px] font-black italic ${r ? SHADE[r] : "bg-soft"}`} title={`${PILLAR_LABEL[pl]}: ${r ? RATING_LABEL[r] : "-"}`}>
+                    <li key={pl} className={`rounded-[6px] py-1 text-center text-[12px] font-black ${r ? SHADE[r] : "bg-soft"}`} title={`${PILLAR_LABEL[pl]}: ${r ? RATING_LABEL[r] : "-"}`}>
                       {PILLAR_LETTER[pl]}
                     </li>
                   );
@@ -361,7 +361,7 @@ async function KitchenCheckins() {
           );
         })}
       </ul>
-      <section className="rounded-card bg-[#111214] p-5 text-white">
+      <section className="rounded-card bg-pine p-5 text-white">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">How it works</p>
         <p className="mt-2 text-[15px]">
           Rate Mind, Vitality, Soul, Character and Legacy: strong, steady or needs love. Answer one question if you want. Pick one thing to work on next week.

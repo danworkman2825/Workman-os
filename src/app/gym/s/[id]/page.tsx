@@ -61,7 +61,7 @@ function Summary({ session, sets, before, canEdit, owner }: { session: GymSessio
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-14 pt-[max(22px,env(safe-area-inset-top))]">
       <Link href="/gym" className="eyebrow">← Gym</Link>
       <InkCard className="p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">
           {owner} · {new Date(`${session.onDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })}
         </p>
         <p className="display mt-1.5 text-[34px]">{session.title}</p>
@@ -70,7 +70,7 @@ function Summary({ session, sets, before, canEdit, owner }: { session: GymSessio
           {volume > 0 ? <Stat label="Volume" value={`${Math.round(volume).toLocaleString()} lb`} /> : <Stat label="Distance" value={`${(meters / 1000).toFixed(1)} km`} />}
           <Stat label="PRs" value={String(prs.length)} volt={prs.length > 0} />
         </div>
-        {session.feel ? <p className="mt-4 text-sm font-semibold text-[#D6D7D9]">Felt: <b className="text-white">{FEEL[session.feel]}</b>{session.notes ? ` · ${session.notes}` : ""}</p> : null}
+        {session.feel ? <p className="mt-4 text-sm font-semibold text-[#c5d3ce]">Felt: <b className="text-white">{FEEL[session.feel]}</b>{session.notes ? ` · ${session.notes}` : ""}</p> : null}
       </InkCard>
 
       {groups.length === 0 && <p className="text-sm font-semibold text-muted">No sets logged.</p>}
@@ -98,10 +98,10 @@ function Summary({ session, sets, before, canEdit, owner }: { session: GymSessio
       {canEdit && (
         <div className="flex gap-2">
           <form action={reopenSession.bind(null, session.id)} className="flex-1">
-            <button className="w-full rounded-btn border border-line bg-card py-3 text-sm font-extrabold uppercase">Edit sets</button>
+            <button className="w-full rounded-btn border border-line bg-card py-3 text-sm font-extrabold ">Edit sets</button>
           </form>
           <form action={discardSession.bind(null, session.id)}>
-            <button className="rounded-btn px-4 py-3 text-sm font-bold uppercase text-muted">Delete</button>
+            <button className="rounded-btn px-4 py-3 text-sm font-bold text-muted">Delete</button>
           </form>
         </div>
       )}

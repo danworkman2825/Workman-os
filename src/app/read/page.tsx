@@ -38,14 +38,14 @@ export default async function ReadingClub() {
         <div className="flex flex-col gap-5">
           {latest && latestWho && (
             <InkCard className="flex flex-col gap-4 p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D6D7D9]">Just finished</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Just finished</p>
               <p className="display text-[44px] md:text-[60px]">{latestWho.displayName} finished {latest.title.replace(/ and the .*$/i, "")}</p>
-              <p className="text-[15px] font-semibold text-[#D6D7D9]">
+              <p className="text-[15px] font-semibold text-[#c5d3ce]">
                 {latest.title}{latest.totalPages ? ` · ${latest.totalPages} pages` : ""}
                 {latest.status === "finished" ? " · ready to shelve" : ""}
               </p>
               {latest.tellBest && <p className="border-l-4 border-volt pl-3 text-[16px] font-semibold">&ldquo;{latest.tellBest}&rdquo;</p>}
-              <Link href={`/read/${latestWho.slug}`} className="self-start rounded-btn bg-volt px-5 py-3.5 text-sm font-black uppercase italic text-onvolt">
+              <Link href={`/read/${latestWho.slug}`} className="self-start rounded-btn bg-volt px-5 py-3.5 text-sm font-black text-onvolt">
                 See {latestWho.displayName}&apos;s shelf
               </Link>
             </InkCard>
