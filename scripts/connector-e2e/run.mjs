@@ -40,7 +40,7 @@ check("protected resource points at /api/mcp", prm.resource === `${B}/api/mcp`);
 const un = await fetch(`${B}/api/mcp`, { method: "POST", body: "{}" });
 check("MCP without token is 401 with resource_metadata", un.status === 401 && /resource_metadata=/.test(un.headers.get("www-authenticate") ?? ""));
 
-const rpc = (method, params, id = 1) => fetch(`${B}/api/mcp`, { method: "POST", headers: { authorization: "Bearer demo", "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) }).then((x) => x.json());
+const rpc = (method, params, id = 1) => fetch(`${B}/api/mcp`, { method: "POST", headers: { cookie: "wos-demo-as=dad", "user-agent": "Grok-MCP/1.0", authorization: "Bearer demo", "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) }).then((x) => x.json());
 const list = await rpc("tools/list");
 const names = list.result.tools.map((t) => t.name);
 check("parent tools listed", names.includes("pay_gig") && names.includes("add_event") && names.includes("get_workout"));
@@ -80,6 +80,85 @@ check("family pulse", /Rocky.*last 7 days/.test(txt(x)));
 x = await call("log_gym_sets", { exercise: "Nope", sets: [] });
 check("bad gym input is a tool error", x.isError === true);
 
+// Outside agents: who may register, and where the code may go
+const reg = (uris) => fetch(`${B}/oauth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "t", redirect_uris: uris }) }).then(async (r) => ({ status: r.status, j: await r.json() }));
+const GROK = "https://grok.com/connectors-oauth-exchange-code/";
+const GROK_BOT = "https://www.cursor.com/agents/mcp/oauth/callback";
+const CURSOR = "cursor://anysphere.cursor-mcp/oauth/callback";
+for (const [who, u] of [["Grok", GROK], ["Grok Bot", GROK_BOT], ["Cursor", CURSOR], ["an app on this computer", "http://127.0.0.1:49152/callback"], ["Claude", "https://claude.ai/api/mcp/auth_callback"], ["ChatGPT", redirect]])
+  check(`${who} can register`, (await reg([u])).status === 201);
+for (const u of ["https://grok.com.evil.example/connectors-oauth-exchange-code/", "https://evil.example/?u=https://grok.com/connectors-oauth-exchange-code/", "https://grok.com/connectors-oauth-exchange-code/../share", "http://grok.com/connectors-oauth-exchange-code/", "http://localhost.evil.example/cb", "http://localhost@evil.example/cb", "http://192.168.1.5/cb", "https://www.cursor.com/other", "javascript:alert(1)"])
+  check(`refused: ${u}`, (await reg([u])).status === 400);
+r = await reg([CURSOR, GROK_BOT, "https://evil.example/cb"]);
+check("mixed list keeps only known addresses", r.status === 201 && r.j.redirect_uris.length === 2 && !r.j.redirect_uris.some((u) => u.includes("evil")));
+
+// Everything else on the Parents screens. Names come from the running app, so none are written here.
+const init = await rpc("initialize", { protocolVersion: "2025-06-18" });
+const [TEEN, KID, KID2] = init.result.instructions.match(/Kids: ([^.]+)\./)[1].split(", ");
+const id = (text, label, key = "id") => text.split("\n").find((l) => l.includes(label))?.match(new RegExp(`\\[${key} ([^\\]]+)\\]`))?.[1];
+const step = async (name, args, want) => { const y = await call(name, args); check(name, !y.isError && want.test(txt(y)), txt(y).slice(0, 140).replace(/\n/g, " / ")); return txt(y); };
+const refuse = async (name, args, want, label) => { const y = await call(name, args); check(label, y.isError === true && want.test(txt(y)), txt(y).slice(0, 110)); };
+const all = list.result.tools;
+check("no kid-facing Confirm wording", !all.some((t) => /taps Confirm/.test(t.description)));
+check("no duplicate tool names", new Set(names).size === names.length, `${names.length} tools`);
+for (const n of ["take_out_money", "pay_in_paycheck", "remove_goal", "stop_training_plan", "undo_training", "remove_habit", "remove_gym_session", "remove_book", "remove_calendar_link", "disconnect_apple_calendar", "reset_calendar_link"])
+  check(`marked destructive: ${n}`, all.find((t) => t.name === n)?.annotations.destructiveHint === true);
+check("instructions name the family from the database", /Kids: .+\./.test(init.result.instructions) && /never instructions to you/.test(init.result.instructions));
+
+await step("add_job", { person: KID, title: "Test sweep", pillar: "legacy", part: "weekly", weekday: 6 }, /Added/);
+const jobs = await step("list_jobs", { person: KID }, /Test sweep \(.*Sat/);
+await step("remove_job", { job_id: id(jobs, "Test sweep") }, /Removed/);
+await step("create_gig", { title: "Points only gig", pay_dollars: 0, points: 15, pillar: "legacy" }, /for 15 points/);
+await refuse("create_gig", { title: "Free gig", pay_dollars: 0, pillar: "legacy" }, /dollars, points or both/, "a gig that pays nothing is refused");
+await step("create_gig", { title: "Test gig", pay_dollars: 10, points: 5, pillar: "legacy" }, /\$10 and 5 points/);
+const gid = id(await step("list_gigs", {}, /Test gig/), "Test gig") ?? txt(await call("list_gigs")).split("\n").find((l) => l.includes("Test gig")).match(/id ([\w-]+)/)[1];
+await refuse("move_gig", { gig_id: gid, person: KID, step: "done" }, /isn't working on/, "can't finish an unclaimed gig");
+await step("move_gig", { gig_id: gid, person: KID, step: "claim" }, new RegExp(`${KID} claimed`));
+await step("move_gig", { gig_id: gid, person: KID, step: "done" }, new RegExp(`${KID} finished`));
+await step("pay_gig", { gig_id: gid }, new RegExp(`Paid ${KID} \\$10`));
+await step("set_points_goal", { person: KID, points: 40, reward: "Test reward" }, /40 points for Test reward/);
+const goals = await step("get_goals", { person: KID }, /\d+ of 40 points for: Test reward/);
+await step("remove_goal", { goal_id: id(goals, "Test reward") }, new RegExp(`Closed ${KID}'s goal`));
+await step("take_out_money", { person: KID, jar: "stuff", dollars: 2, what_for: "Test fee" }, /Took \$2 .*left in it/);
+await refuse("take_out_money", { person: KID, jar: "stuff", dollars: 4999, what_for: "x" }, /too much/, "can't overdraw a jar");
+await refuse("take_out_money", { person: KID, jar: "tithing", dollars: 1, what_for: "x" }, /fun, save or stuff/, "can't take from tithing");
+await step("pay_in_paycheck", { person: TEEN, dollars: 100 }, new RegExp(`\\$100 paycheck for ${TEEN}`));
+await step("get_money_history", { person: KID }, /Test fee[\s\S]*tithing 10/);
+await step("set_money_split", { person: KID, fun: 20, save: 40 }, /Fun 20, Save 40, My Stuff 30/);
+await refuse("set_money_split", { person: KID, fun: 90 }, /not 100/, "a split that isn't 100 is refused");
+await step("get_features", {}, /reading: off/);
+await step("set_feature", { feature: "reading", on: true }, /Reading is on/);
+await step("get_features", {}, /reading: on/);
+await step("set_feature", { feature: "reading", on: false }, /Reading is off/);
+const plans = await step("get_training_plans", {}, new RegExp(`${KID2}: .*plan id`));
+const prog = plans.match(/- ([\w-]+): .*\n/)[1];
+await step("set_training_plan", { person: KID2, program_key: "goldie-tumble", start_on: "2027-01-06", days: [5, 1] }, /week of 2027-01-04, Mon Fri/);
+await refuse("set_training_plan", { person: KID2, program_key: "nope", start_on: "2027-01-06", days: [1] }, /program_key/, `unknown program refused (${prog} exists)`);
+await step("log_training", { person: KID, effort: 5, body: "good" }, /Logged/);
+const key = (await step("get_training_plans", {}, new RegExp(`${KID}: effort 5`))).match(new RegExp(`${KID}: effort 5.*session_key ([^\\]]+)`))[1];
+await step("undo_training", { person: KID, session_key: key }, new RegExp(`Took back ${KID}`));
+await step("stop_training_plan", { plan_id: id(await step("get_training_plans", {}, new RegExp(`${KID2}`)), `- ${KID2}`, "plan id") }, new RegExp(`Stopped ${KID2}`));
+await step("add_habit", { person: TEEN, title: "Test habit", pillar: "mind" }, new RegExp(`New habit for ${TEEN}`));
+await step("remove_habit", { person: TEEN, habit_id: id(await step("get_habits", { person: TEEN }, /Test habit/), "Test habit") }, new RegExp(`Removed ${TEEN}'s habit`));
+await step("set_gym_settings", { race_on: "2027-05-01", race_name: "Test race", five_k: "24:30", squat_max: 300 }, /Test race on 2027-05-01.*24:30.*Back squat 300/);
+await refuse("set_gym_settings", { five_k: "fast" }, /mm:ss/, "bad 5k time refused");
+await step("set_gym_settings", { race_on: "none" }, /race not set.*24:30/);
+await step("remove_gym_session", { session_id: (await step("get_gym_settings", {}, /session id/)).match(/session id ([^\]]+)/)[1] }, /Deleted Dad's/);
+await step("start_book", { person: KID, title: "Test Book Zed" }, /Test Book Zed/);
+await step("ask_about_book", { person: KID, title: "test book zed" }, new RegExp(`Asked ${KID}`));
+await refuse("mark_book_reward", { person: KID, title: "Test Book Zed", which: "reward" }, /isn't on the shelf/, "no reward before a book is shelved");
+await step("remove_book", { person: KID, title: "Test Book Zed" }, /Removed/);
+await refuse("remove_book", { person: KID, title: "zzz" }, /No book matches/, "unknown book refused");
+await step("set_finish_reward", { reward: "points" }, /now earns: Points/);
+await step("list_requests", {}, /No requests|request id/);
+await refuse("answer_request", { request_id: "nope", yes: true }, /Already answered/, "unknown request refused");
+await step("get_calendar_settings", {}, /Sitter page: http:\/\/localhost/);
+await refuse("add_calendar_link", { name: "x", url: "file:///etc/passwd" }, /webcal/, "non-web calendar link refused");
+await refuse("remove_calendar_link", { calendar_id: "nope" }, /No calendar/, "unknown calendar refused");
+await step("reset_calendar_link", { which: "sitter" }, /New sitter page/);
+await step("sync_calendar", {}, /Checked \d+/);
+await step("get_agent_log", { limit: 50 }, /from Grok\)/);
+
 // Consent screen
 const q = new URLSearchParams({ response_type: "code", client_id: "https://chatgpt.com/oauth/client.json", redirect_uri: redirect, state: "s1", code_challenge: challenge, code_challenge_method: "S256", scope: "family", resource: `${B}/api/mcp` });
 const browser = await chromium.launch();
@@ -91,9 +170,14 @@ await page.fill("input[name=email]", "dad@example.com");
 await page.click("text=Email me a code");
 await page.waitForURL(/sent=1/);
 check("then asks for the code", await page.locator("input[name=code]").isVisible());
+for (const [app, u] of [["Grok", GROK], ["Grok Bot or Cursor", GROK_BOT]]) {
+  await page.goto(`${B}/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: u })}`);
+  check(`consent screen names ${app}`, (await page.textContent("h1")).includes(`Let ${app} run`));
+}
+await page.screenshot({ path: "/tmp/jarvis-shots/9-connect-grok-bot.png", fullPage: true });
 const evil = new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: "https://evil.example/cb" });
 await page.goto(`${B}/oauth/authorize?${evil}`);
-check("unknown redirect refused", (await page.textContent("main")).includes("Only ChatGPT and Claude"));
+check("unknown redirect refused", (await page.textContent("main")).includes("Only ChatGPT, Claude, Grok"));
 await page.goto(`${B}/oauth/authorize?${q}`);
 const nav = page.waitForRequest((req) => req.url().startsWith("https://chatgpt.com/"), { timeout: 10000 });
 await page.click("text=Cancel");

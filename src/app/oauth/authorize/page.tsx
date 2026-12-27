@@ -1,13 +1,13 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Wordmark } from "@/components/ui";
-import { allowedRedirect, mcpUrl, sealCode } from "@/lib/connector/oauth";
+import { allowedRedirect, APP_LIST, appFor, mcpUrl, sealCode } from "@/lib/connector/oauth";
+import { siteUrl as base } from "@/lib/site";
 import { hasSupabase, supabaseDetached } from "@/lib/supabase";
 
 export const metadata = { title: "Connect to Workman OS" };
 
-// Consent screen for the ChatGPT / Claude connector. A parent proves it's them with an email
+// Consent screen for outside agents (ChatGPT, Claude, Grok and others). A parent proves it's them with an email
 // code. That makes a separate session just for the connector, so this browser stays signed in.
 const KEYS = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource"] as const;
 type Req = Record<(typeof KEYS)[number], string>;
@@ -16,17 +16,10 @@ function readReq(src: (k: string) => unknown): Req {
   return Object.fromEntries(KEYS.map((k) => [k, typeof src(k) === "string" ? (src(k) as string) : ""])) as Req;
 }
 
-async function base() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
-}
-
 function problem(r: Req, b: string): string | null {
   if (r.response_type !== "code") return "This link is missing part of the sign-in request.";
   if (!r.client_id) return "This link doesn't say which app is asking.";
-  if (!allowedRedirect(r.redirect_uri)) return "Only ChatGPT and Claude can connect to Workman OS.";
+  if (!allowedRedirect(r.redirect_uri)) return `Only ${APP_LIST} can connect to Workman OS.`;
   if (!r.code_challenge || r.code_challenge_method !== "S256") return "This app's sign-in request isn't secure enough.";
   if (r.resource && r.resource.replace(/\/$/, "") !== mcpUrl(b)) return "This request is for a different server.";
   return null;
@@ -97,10 +90,6 @@ async function deny(form: FormData) {
   redirect(back(r, b, { error: "access_denied" }));
 }
 
-function appName(r: Req) {
-  return /claude\.(ai|com)/.test(r.redirect_uri) ? "Claude" : "ChatGPT";
-}
-
 export default async function Authorize({ searchParams }: PageProps<"/oauth/authorize">) {
   const q = await searchParams;
   const r = readReq((k) => q[k]);
@@ -109,7 +98,7 @@ export default async function Authorize({ searchParams }: PageProps<"/oauth/auth
   const email = typeof q.email === "string" ? q.email : "";
   const sent = q.sent === "1";
   const error = typeof q.error === "string" ? q.error : null;
-  const app = appName(r);
+  const app = appFor(r.redirect_uri) ?? "This app";
   const field = "rounded-btn border border-line bg-card px-4 py-3.5 font-semibold";
   const hidden = KEYS.map((k) => <input key={k} type="hidden" name={k} value={r[k]} />);
 
@@ -130,10 +119,11 @@ export default async function Authorize({ searchParams }: PageProps<"/oauth/auth
           <Card className="flex flex-col gap-2 p-4 text-sm font-medium">
             <p className="font-bold">{app} will be able to, as you:</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
-              <li>See the family&apos;s jobs, gigs, goals, money, calendar, training and gym plans</li>
-              <li>Add events, gigs, goals and jobs</li>
-              <li>Pay gigs and remove things, after {app} asks you to confirm</li>
+              <li>See everything a parent sees: jobs, goals, money, calendar, moods and check-ins</li>
+              <li>Add, change and remove things on every parent screen</li>
+              <li>Mark gigs paid and update the kids&apos; jars. No real money moves.</li>
             </ul>
+            <p className="font-semibold">Some agents act without asking you first. Set that in {app} before you say yes.</p>
             <p className="text-muted">Only Mom and Dad can connect. Remove it any time in {app}&apos;s settings.</p>
           </Card>
           {error === "parent" && (
