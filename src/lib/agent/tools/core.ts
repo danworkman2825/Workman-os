@@ -2,6 +2,7 @@ import "server-only";
 import { getDays } from "@/lib/board";
 import { family } from "@/lib/family";
 import { clearToEarn } from "@/lib/insights";
+import { prizes } from "@/lib/prizes";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
 import { dollars, MOODS, PART_LABEL, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
@@ -109,7 +110,7 @@ const goals: AgentTool = {
   input_schema: { type: "object", properties: { person: personProp("Whose goals (parents only for others)") }, additionalProperties: false },
   access: { parent: "direct", teen: "direct", kid: "direct", little: "direct" },
   async run(ctx, input) {
-    const all = await family.goals();
+    const [all, points] = await Promise.all([family.goals(), family.goalPoints()]);
     const who = read.str(input, "person") ? target(ctx, input) : null;
     const visible = all.filter((g) =>
       g.personId === null || (who ? g.personId === who.id : isParent(ctx) || g.personId === ctx.speaker.id),
@@ -120,7 +121,7 @@ const goals: AgentTool = {
         .map((g) => {
           const owner = g.personId ? nameOf(ctx, g.personId) : "Family";
           const prog = g.targetPoints
-            ? `${g.targetPoints} points for: ${g.reward ?? g.title}`
+            ? `${points.get(g.id) ?? 0} of ${g.targetPoints} points for: ${g.reward ?? g.title}`
             : g.targetCents
             ? `${dollars(g.savedCents)} of ${dollars(g.targetCents)}`
             : g.targetCount
@@ -234,12 +235,13 @@ const createGig: AgentTool = {
   name: "create_gig",
   status: "Posting a gig",
   description:
-    "Post a paid gig. Pay is in dollars. If to_family_goal is true, the pay goes to the shared family goal instead of the kid's jars. A kid or Leo can use this to pitch a gig idea; it goes to Mom and Dad as a request.",
+    "Post a paid gig. Pay is in dollars; a parent can add points too, or pay only points (pay_dollars 0). If to_family_goal is true, the pay goes to the shared family goal instead of the kid's jars. A kid or Leo can use this to pitch a gig idea; it goes to Mom and Dad as a request.",
   input_schema: {
     type: "object",
     properties: {
       title: { type: "string" },
       pay_dollars: { type: "number", minimum: 0, maximum: 500 },
+      points: { type: "integer", minimum: 0, maximum: 500, description: "Points it also pays (parents only)" },
       pillar: pillarProp,
       for_person: { type: "string", description: "Only this kid can claim it (first name). Leave out for anyone." },
       due: { type: "string", description: 'Plain words, e.g. "Saturday" or "This week"' },
@@ -258,10 +260,18 @@ const createGig: AgentTool = {
     const forPerson = forRef ? findPerson(ctx.people, forRef) : null;
     if (forRef && !forPerson) throw new ToolInputError(`No one named "${forRef}".`);
     const familyGoal = read.bool(input, "to_family_goal") ? (await family.goals()).find((g) => g.personId === null) : null;
+    const points = Math.max(0, Math.min(500, Math.round(read.num(input, "points") ?? 0)));
+    if (pay <= 0 && points <= 0) throw new ToolInputError("A gig pays dollars, points or both.");
+    const before = new Set((await family.gigs()).map((g) => g.id));
     await family.addGig({ title, payCents: pay, pillar, forPerson: forPerson?.id ?? null, goalId: familyGoal?.id ?? null, dueLabel: read.str(input, "due", 40) });
+    if (points > 0) {
+      const made = (await family.gigs()).find((g) => !before.has(g.id) && g.title === title);
+      if (made) await prizes.setGigPoints(made.id, points);
+    }
+    const pays = [pay > 0 ? dollars(pay) : null, points > 0 ? `${points} points` : null].filter(Boolean).join(" and ");
     const kids = ctx.people.filter((p) => p.role !== "parent" && (!forPerson || p.id === forPerson.id)).map((p) => p.id);
-    await notify(kids, { title: "New gig", body: `${title}: ${dollars(pay)}`, url: "/" });
-    return { content: `Posted "${title}" for ${dollars(pay)}${forPerson ? ` (only ${forPerson.displayName})` : ""}${familyGoal ? ` into ${familyGoal.title}` : ""}.`, summary: `Posted gig: ${title}, ${dollars(pay)}${forPerson ? ` for ${forPerson.displayName}` : ""}` };
+    await notify(kids, { title: "New gig", body: `${title}: ${pays}`, url: "/" });
+    return { content: `Posted "${title}" for ${pays}${forPerson ? ` (only ${forPerson.displayName})` : ""}${familyGoal ? ` into ${familyGoal.title}` : ""}.`, summary: `Posted gig: ${title}, ${pays}${forPerson ? ` for ${forPerson.displayName}` : ""}` };
   },
   async toRequest(ctx, input) {
     const title = read.str(input, "title", 80);
