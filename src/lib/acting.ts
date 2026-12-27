@@ -41,11 +41,13 @@ export async function stopActing() {
 }
 
 /**
- * Who may act right now: the kid or parent who entered a PIN on the kitchen iPad,
- * or the person signed in on their own phone.
+ * Who may act right now. Kids' pages have no PIN: any device signed in to the family can open
+ * and use them. A parent's own things still need that parent (their phone, or their PIN).
  */
 export async function canActFor(personId: string): Promise<boolean> {
   const { store } = await import("./store");
+  const person = (await store.people()).find((p) => p.id === personId);
+  if (person && person.role !== "parent") return true;
   if ((await actingAs()) === personId) return true;
   const me = await store.me();
   return Boolean(me && (me.id === personId || me.role === "parent"));

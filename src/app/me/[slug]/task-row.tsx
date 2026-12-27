@@ -2,10 +2,12 @@
 
 import { useOptimistic, useTransition } from "react";
 import { toggleDone } from "@/app/actions";
+import { DoneGlyph } from "@/components/kid-theme";
+import type { KidTheme } from "@/lib/kid-themes";
 import { PillarPill } from "@/components/ui";
 import { PILLAR_LETTER, type Pillar } from "@/lib/types";
 
-export function TaskRow({ id, title, pillar, done }: { id: string; title: string; pillar?: Pillar | null; done: boolean }) {
+export function TaskRow({ id, title, pillar, done, theme = null }: { id: string; title: string; pillar?: Pillar | null; done: boolean; theme?: KidTheme | null }) {
   const [optimistic, setOptimistic] = useOptimistic(done);
   const [, start] = useTransition();
   return (
@@ -22,15 +24,11 @@ export function TaskRow({ id, title, pillar, done }: { id: string; title: string
       >
         <span
           className={`grid h-7 w-7 flex-none place-items-center rounded-[9px] border-2 transition ${
-            optimistic ? "border-[#1f9e6e] bg-[#1f9e6e] text-white" : "border-ring"
+            optimistic ? "border-[var(--wos-done,#1f9e6e)] bg-[var(--wos-done,#1f9e6e)] text-white" : "border-ring"
           }`}
           aria-hidden
         >
-          {optimistic && (
-            <svg width="16" height="16" viewBox="0 0 16 16">
-              <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
+          {optimistic && <DoneGlyph theme={theme} />}
         </span>
         <span className={`flex-1 text-[15px] ${optimistic ? "text-muted line-through decoration-1" : "font-semibold"}`}>{title}</span>
         {pillar ? (

@@ -160,7 +160,7 @@ export default async function Manage() {
         Daily jobs → <span className="font-medium text-muted">{days.reduce((n, d) => n + d.items.length, 0)} jobs across {days.filter((d) => d.items.length).length} kids</span>
       </Link>
 
-      <PinsCard people={people} />
+      {(on.jarvis || on.mvscl) && <PinsCard people={people} />}
 
       <FeaturesCard on={on} />
     </main>

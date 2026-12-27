@@ -76,7 +76,7 @@ export function KitchenTraining({ rows }: { rows: { slug: string; name: string; 
           const label = today ? `${a.doneToday[0].title} done` : a.next ? (a.todayIsDay ? a.next.title : "Rest day") : "Week done";
           return (
             <li key={slug} className={i ? "border-t border-line" : ""}>
-              <Link href={`/who/${slug}`} className="flex min-h-[44px] items-center gap-3 py-2">
+              <Link href={`/me/${slug}`} className="flex min-h-[44px] items-center gap-3 py-2">
               <span className="w-14 flex-none text-sm font-extrabold">{name}</span>
               <span className={`min-w-0 flex-1 truncate text-[13px] ${today || !a.next ? "text-muted" : "font-bold"}`}>{label}</span>
               <span className="flex-none text-xs font-bold text-muted">

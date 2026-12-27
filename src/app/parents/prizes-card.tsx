@@ -108,13 +108,13 @@ export async function PrizesCard({ people, data }: { people: Person[]; data?: Re
   );
 }
 
-/** Reset a kid's kitchen PIN (they can also change their own from their screen). */
+/** Reset a kid's PIN. Only the private extras (Jarvis, the Sunday review) use one. */
 export function PinsCard({ people }: { people: Person[] }) {
   const kids = people.filter((p) => p.hasPin && p.role !== "parent");
   return (
     <Card className="p-4">
-      <p className="eyebrow">Kitchen PINs</p>
-      <p className="mt-1 text-xs text-muted">Kids can change their own PIN from their screen. Forgot it? Set a new one here.</p>
+      <p className="eyebrow">Kids&apos; PINs</p>
+      <p className="mt-1 text-xs text-muted">Only Jarvis and the Sunday review ask for these. Forgot one? Set a new one here.</p>
       <form action={resetPin} className="mt-2 grid grid-cols-3 gap-2">
         <select name="personId" required className={field} aria-label="Who">
           {kids.map((k) => <option key={k.id} value={k.id}>{k.displayName}</option>)}

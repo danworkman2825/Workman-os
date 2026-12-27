@@ -5,7 +5,7 @@ import { features } from "@/lib/features";
 import { store } from "@/lib/store";
 import { dollars } from "@/lib/types";
 
-// Kitchen view of every gig. Kids claim from their own screen after their PIN.
+// Kitchen view of every gig. Kids claim from their own screen.
 export default async function Gigs() {
   const [people, gigs, goals, on] = await Promise.all([store.people(), family.gigs(), family.goals(), features()]);
   const name = (id: string | null) => people.find((p) => p.id === id);

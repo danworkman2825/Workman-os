@@ -10,6 +10,7 @@ import { family } from "@/lib/family";
 import { clearToEarn, streaks } from "@/lib/insights";
 import { store } from "@/lib/store";
 import { dollars, JAR_LABEL, JAR_NOTE, JARS, PART_LABEL, type Part } from "@/lib/types";
+import { themeFor } from "@/lib/kid-themes";
 import { features } from "@/lib/features";
 import { PaycheckCard } from "./paycheck-card";
 import { groupLines, lineLabel } from "@/lib/money";
@@ -77,12 +78,15 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const myLines = groupLines(lines.filter((l) => l.personId === me.id)).slice(0, 4);
   // A paycheck is logged from your own phone (or by Mom or Dad).
   const canLogPay = me.role === "teen" && viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent");
+  // Anyone can open a kid's page on the kitchen iPad, so today's mood only shows to that kid's own phone and parents.
+  const seesMood = Boolean(viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent"));
   const familyGoal = goals.find((g) => g.personId === null);
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
 
   const people = await store.people();
   const color = colorFor(me.id, people);
+  const theme = themeFor(me.slug);
   const nextItem =
     day.items.find((i) => !i.done && i.part === now && !i.id.startsWith("hw:")) ??
     day.items.find((i) => !i.done && i.part !== "weekly" && !i.id.startsWith("hw:")) ??
@@ -109,7 +113,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         <p className="-mt-1 flex items-center gap-1.5 text-[14px] font-bold"><Flame size={16} className="text-[#e0664f]" aria-hidden /> {streak}-day streak</p>
       )}
 
-      <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} />
+      <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} />
 
       <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{day.done} of {day.total} done</span>} />
       {groups.map(({ part, items }) => {
@@ -135,7 +139,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
                 i.id.startsWith("hw:") && hw ? (
                   <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
                 ) : (
-                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} />
+                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} />
                 ),
               )}
             </ul>
@@ -222,9 +226,9 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
 
       {on.prizes && <PointsRow personId={me.id} slug={me.slug} data={pointsP} />}
 
-      <MoodTap personId={me.id} current={day.mood} />
+      <MoodTap personId={me.id} current={seesMood ? day.mood : null} answered={day.mood !== null} />
 
-      {me.hasPin && (
+      {me.hasPin && (on.jarvis || on.mvscl) && (
         <Link href={`/me/${me.slug}/pin`} className="text-center text-[12px] font-bold uppercase tracking-wide text-muted">Change my PIN</Link>
       )}
 

@@ -4,7 +4,7 @@ import { Avatar } from "@/components/ui";
 import { prizes } from "@/lib/prizes";
 import { store } from "@/lib/store";
 
-/** Kitchen iPad: everyone's points. Tap your name, enter your PIN, shop. */
+/** Kitchen iPad: everyone's points. Tap your name, shop. */
 export default async function Prizes() {
   await requireFeature("prizes");
   const [people, balances, list] = await Promise.all([store.people(), prizes.balances(), prizes.prizes()]);

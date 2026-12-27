@@ -18,7 +18,7 @@ function Face({ i }: { i: number }) {
   );
 }
 
-export function MoodTap({ personId, current }: { personId: string; current: Mood | null }) {
+export function MoodTap({ personId, current, answered = false }: { personId: string; current: Mood | null; answered?: boolean }) {
   const [mood, setMood] = useOptimistic(current);
   const [, start] = useTransition();
   return (
@@ -45,6 +45,7 @@ export function MoodTap({ personId, current }: { personId: string; current: Mood
           </button>
         ))}
       </div>
+      {!mood && answered && <p className="mt-3 rounded-btn bg-soft px-3 py-2.5 text-[14px]">Thanks for checking in today. You can tap again if it changes.</p>}
       {mood && <p className="mt-3 rounded-btn bg-soft px-3 py-2.5 text-[14px]">{mood === "rough" || mood === "meh" ? "It's okay to have a hard day. Mom and Dad can see this." : "Thanks for checking in."}</p>}
     </section>
   );

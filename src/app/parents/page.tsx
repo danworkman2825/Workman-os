@@ -247,7 +247,7 @@ export default async function Parents() {
             title="Daily jobs"
             sub={`${days.reduce((n, d) => n + d.items.length, 0)} jobs across ${days.filter((d) => d.items.length).length} people`}
           />
-          <Shortcut href="/parents/manage" icon={SlidersHorizontal} tone={TONE.teal} title="Manage" sub="Goals, money jars, gigs, family goal, PINs" />
+          <Shortcut href="/parents/manage" icon={SlidersHorizontal} tone={TONE.teal} title="Manage" sub="Goals, money jars, gigs, family goal" />
         </div>
       </div>
     </main>

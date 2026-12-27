@@ -47,6 +47,36 @@
   color-scheme: dark;
 }
 
+/* A kid's own look. The page carries a data-kid-theme mark (components/kid-theme.tsx) and the whole
+   screen takes these colors while it's there. --color-volt is the accent, --color-pine the feature card. */
+:root:has([data-kid-theme="princess"]) {
+  --wos-canvas: #fdf2f7; --wos-card: #ffffff; --wos-line: #f4d8e5; --wos-ink: #3b1530; --wos-muted: #7d506b;
+  --wos-soft: #fbe5ef; --wos-ring: #efc3d7; --wos-inv: #a3286f; --wos-oninv: #ffffff; --wos-done: #c93a86;
+  --color-volt: #ff9fcb; --color-onvolt: #3b0f2b; --color-pine: #54174a;
+}
+:root:has([data-kid-theme="dino"]) {
+  --wos-canvas: #f4f7e9; --wos-card: #ffffff; --wos-line: #dce6c6; --wos-ink: #1d2b14; --wos-muted: #54633f;
+  --wos-soft: #e8f0d5; --wos-ring: #c8d8ac; --wos-inv: #2c6430; --wos-oninv: #ffffff; --wos-done: #2f7d35;
+  --color-volt: #ff9f45; --color-onvolt: #2c1600; --color-pine: #1a4224;
+}
+:root:has([data-kid-theme="sports"]) {
+  --wos-canvas: #eff4fb; --wos-card: #ffffff; --wos-line: #d7e1ef; --wos-ink: #101d33; --wos-muted: #4e5e78;
+  --wos-soft: #e3ebf6; --wos-ring: #c4d1e4; --wos-inv: #12305f; --wos-oninv: #ffffff; --wos-done: #1f6fd0;
+  --color-volt: #ffcb2e; --color-onvolt: #14213d; --color-pine: #0f2650;
+}
+:root[data-theme="dark"]:has([data-kid-theme="princess"]) {
+  --wos-canvas: #1d0f1a; --wos-card: #2d1928; --wos-line: #4d2e44; --wos-ink: #fdeef6; --wos-muted: #d3a9c1;
+  --wos-soft: #42263a; --wos-ring: #5e3a53; --wos-inv: #ffb9d9; --wos-oninv: #3b0f2b; --wos-done: #c93a86;
+}
+:root[data-theme="dark"]:has([data-kid-theme="dino"]) {
+  --wos-canvas: #101a0f; --wos-card: #1b2a19; --wos-line: #34482f; --wos-ink: #f1f7e6; --wos-muted: #b0c2a0;
+  --wos-soft: #293c25; --wos-ring: #415a3a; --wos-inv: #cfe6a8; --wos-oninv: #1a3a1c; --wos-done: #2f8a3a;
+}
+:root[data-theme="dark"]:has([data-kid-theme="sports"]) {
+  --wos-canvas: #0a1222; --wos-card: #142038; --wos-line: #293a5a; --wos-ink: #eef4ff; --wos-muted: #a6b7d3;
+  --wos-soft: #1f2f4e; --wos-ring: #344a70; --wos-inv: #dbe7fb; --wos-oninv: #12264a; --wos-done: #2a78d8;
+}
+
 body {
   background: var(--wos-canvas);
   color: var(--wos-ink);
