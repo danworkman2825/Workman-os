@@ -99,7 +99,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       : "Homework's the last one. Open it below.";
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-4 pb-10 pt-[max(20px,env(safe-area-inset-top))]">
+    <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-4 pb-10 pt-[max(20px,env(safe-area-inset-top))] md:max-w-[1180px] md:px-8">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar initials={me.initials} size={46} color={color} done={left === 0} />
@@ -115,123 +115,130 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
 
       <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} />
 
-      <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{day.done} of {day.total} done</span>} />
-      {groups.map(({ part, items }) => {
-        const open = part === now || part === "weekly" || (part === "morning" && items.some((i) => !i.done));
-        const doneCount = items.filter((i) => i.done).length;
-        if (!open)
-          return (
-            <Card key={part} className="flex items-center justify-between px-4 py-3">
-              <span className="eyebrow">{PART_LABEL[part]}</span>
-              <span className="text-sm font-bold text-muted">
-                {doneCount === items.length ? "All done" : now === "morning" && part === "evening" ? `${items.length} jobs tonight` : `${doneCount} of ${items.length}`}
-              </span>
+      {/* iPhone: one column. iPad: jobs on the left, everything else beside them. */}
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
+        <div className="flex min-w-0 flex-col gap-4">
+          <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{day.done} of {day.total} done</span>} />
+          {groups.map(({ part, items }) => {
+            const open = part === now || part === "weekly" || (part === "morning" && items.some((i) => !i.done));
+            const doneCount = items.filter((i) => i.done).length;
+            if (!open)
+              return (
+                <Card key={part} className="flex items-center justify-between px-4 py-3">
+                  <span className="eyebrow">{PART_LABEL[part]}</span>
+                  <span className="text-sm font-bold text-muted">
+                    {doneCount === items.length ? "All done" : now === "morning" && part === "evening" ? `${items.length} jobs tonight` : `${doneCount} of ${items.length}`}
+                  </span>
+                </Card>
+              );
+            return (
+              <Card key={part} className="px-4 py-1">
+                <div className="flex items-baseline justify-between pt-3">
+                  <span className="eyebrow">{PART_LABEL[part]}</span>
+                  {part === now && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-onvolt">Now</span>}
+                </div>
+                <ul>
+                  {items.map((i) =>
+                    i.id.startsWith("hw:") && hw ? (
+                      <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
+                    ) : (
+                      <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} />
+                    ),
+                  )}
+                </ul>
+              </Card>
+            );
+          })}
+
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          {goal?.targetPoints ? (
+            <section className="rounded-card border border-[#1f9e6e]/25 bg-[color-mix(in_srgb,#1f9e6e_10%,var(--wos-card))] p-[18px]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="eyebrow">{pts >= goal.targetPoints ? "Goal hit" : "My goal"}</p>
+                  <h3 className="display mt-1 text-[22px]">{goal.reward ?? goal.title}</h3>
+                </div>
+                <Puck icon={Trophy} tone="#1f9e6e" size={48} />
+              </div>
+              <div className="mt-4 h-[10px] overflow-hidden rounded-full bg-[color-mix(in_srgb,#1f9e6e_18%,transparent)]">
+                <div className="h-full rounded-full bg-[#1f9e6e]" style={{ width: `${Math.min(100, (pts / goal.targetPoints) * 100)}%` }} />
+              </div>
+              <div className="mt-2.5 flex items-baseline justify-between gap-3">
+                <span className="text-[16px] font-bold">{Math.min(pts, goal.targetPoints)} of {goal.targetPoints} points</span>
+                <span className="text-[14px] text-muted">{pts >= goal.targetPoints ? "Go tell Mom or Dad!" : `${goal.targetPoints - pts} to go`}</span>
+              </div>
+            </section>
+          ) : goal ? (
+            <Card className="p-[18px]">
+              <p className="eyebrow">My goal</p>
+              <h3 className="display mt-1 text-[22px]">{goal.title}</h3>
             </Card>
-          );
-        return (
-          <Card key={part} className="px-4 py-1">
-            <div className="flex items-baseline justify-between pt-3">
-              <span className="eyebrow">{PART_LABEL[part]}</span>
-              {part === now && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-onvolt">Now</span>}
+          ) : (
+            <Card className="px-4 py-3.5 text-[15px] text-muted">No goal yet. Every job still counts: ask Mom or Dad to set one with you.</Card>
+          )}
+
+          {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
+
+          {athlete && <TrainingCard a={athlete} slug={me.slug} />}
+
+          <Card id="gigs" className="px-4 py-3.5">
+            <div className="flex items-baseline justify-between">
+              <h3 className="display text-[20px]">My gigs</h3>
+              {!clear && open.length > 0 && <span className="text-xs font-bold text-muted">After today&apos;s jobs</span>}
             </div>
-            <ul>
-              {items.map((i) =>
-                i.id.startsWith("hw:") && hw ? (
-                  <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
-                ) : (
-                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} />
-                ),
-              )}
-            </ul>
+            {mine.length + open.length === 0 ? (
+              <p className="py-3 text-sm text-muted">No gigs right now. Ask Mom or Dad what needs doing.</p>
+            ) : (
+              <ul>
+                {mine.map((g) => (
+                  <GigRow key={g.id} gig={g} personId={me.id} mode={g.status === "done" ? "waiting" : "mine"} toGoal={g.goalId && familyGoal?.id === g.goalId ? familyGoal.title : null} />
+                ))}
+                {open.map((g) => (
+                  <GigRow key={g.id} gig={g} personId={me.id} mode={clear ? "open" : "locked"} toGoal={g.goalId && familyGoal?.id === g.goalId ? familyGoal.title : null} />
+                ))}
+              </ul>
+            )}
           </Card>
-        );
-      })}
 
-      {goal?.targetPoints ? (
-        <section className="rounded-card border border-[#1f9e6e]/25 bg-[color-mix(in_srgb,#1f9e6e_10%,var(--wos-card))] p-[18px]">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="eyebrow">{pts >= goal.targetPoints ? "Goal hit" : "My goal"}</p>
-              <h3 className="display mt-1 text-[22px]">{goal.reward ?? goal.title}</h3>
+          <Card className="px-4 py-3">
+            <div className="flex items-baseline justify-between">
+              <h3 className="display text-[20px]">My money</h3>
+              {money.tithing > 0 && <span className="text-xs font-bold text-muted">Tithing paid {dollars(money.tithing)}</span>}
             </div>
-            <Puck icon={Trophy} tone="#1f9e6e" size={48} />
-          </div>
-          <div className="mt-4 h-[10px] overflow-hidden rounded-full bg-[color-mix(in_srgb,#1f9e6e_18%,transparent)]">
-            <div className="h-full rounded-full bg-[#1f9e6e]" style={{ width: `${Math.min(100, (pts / goal.targetPoints) * 100)}%` }} />
-          </div>
-          <div className="mt-2.5 flex items-baseline justify-between gap-3">
-            <span className="text-[16px] font-bold">{Math.min(pts, goal.targetPoints)} of {goal.targetPoints} points</span>
-            <span className="text-[14px] text-muted">{pts >= goal.targetPoints ? "Go tell Mom or Dad!" : `${goal.targetPoints - pts} to go`}</span>
-          </div>
-        </section>
-      ) : goal ? (
-        <Card className="p-[18px]">
-          <p className="eyebrow">My goal</p>
-          <h3 className="display mt-1 text-[22px]">{goal.title}</h3>
-        </Card>
-      ) : (
-        <Card className="px-4 py-3.5 text-[15px] text-muted">No goal yet. Every job still counts: ask Mom or Dad to set one with you.</Card>
-      )}
-
-      {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
-
-      {athlete && <TrainingCard a={athlete} slug={me.slug} />}
-
-      <Card id="gigs" className="px-4 py-3.5">
-        <div className="flex items-baseline justify-between">
-          <h3 className="display text-[20px]">My gigs</h3>
-          {!clear && open.length > 0 && <span className="text-xs font-bold text-muted">After today&apos;s jobs</span>}
-        </div>
-        {mine.length + open.length === 0 ? (
-          <p className="py-3 text-sm text-muted">No gigs right now. Ask Mom or Dad what needs doing.</p>
-        ) : (
-          <ul>
-            {mine.map((g) => (
-              <GigRow key={g.id} gig={g} personId={me.id} mode={g.status === "done" ? "waiting" : "mine"} toGoal={g.goalId && familyGoal?.id === g.goalId ? familyGoal.title : null} />
-            ))}
-            {open.map((g) => (
-              <GigRow key={g.id} gig={g} personId={me.id} mode={clear ? "open" : "locked"} toGoal={g.goalId && familyGoal?.id === g.goalId ? familyGoal.title : null} />
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card className="px-4 py-3">
-        <div className="flex items-baseline justify-between">
-          <h3 className="display text-[20px]">My money</h3>
-          {money.tithing > 0 && <span className="text-xs font-bold text-muted">Tithing paid {dollars(money.tithing)}</span>}
-        </div>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {JARS.map((b) => (
-            <div key={b} className={`rounded-[10px] p-3 ${b === "stuff" ? "bg-volt text-onvolt" : "bg-soft"}`}>
-              <p className="text-[11px] font-bold uppercase tracking-wide">{JAR_LABEL[b]}</p>
-              <p className="text-xl font-extrabold">{dollars(money[b])}</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {JARS.map((b) => (
+                <div key={b} className={`rounded-[10px] p-3 ${b === "stuff" ? "bg-volt text-onvolt" : "bg-soft"}`}>
+                  <p className="text-[11px] font-bold uppercase tracking-wide">{JAR_LABEL[b]}</p>
+                  <p className="text-xl font-extrabold">{dollars(money[b])}</p>
+                </div>
+              ))}
             </div>
-          ))}
+            <p className="mt-2 text-xs text-muted">{JAR_NOTE.stuff}</p>
+            {myLines.length > 0 && (
+              <ul className="mt-2">
+                {myLines.map((l, i) => (
+                  <li key={i} className="flex justify-between gap-3 border-t border-line py-2 text-[13px]">
+                    <span className="min-w-0 truncate font-semibold">{l.note}</span>
+                    <span className="flex-none text-right font-extrabold">{lineLabel(l)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          {canLogPay && <PaycheckCard personId={me.id} name={me.displayName} />}
+
+          {on.prizes && <PointsRow personId={me.id} slug={me.slug} data={pointsP} />}
+
+          <MoodTap personId={me.id} current={seesMood ? day.mood : null} answered={day.mood !== null} />
+
+          {me.hasPin && (on.jarvis || on.mvscl) && (
+            <Link href={`/me/${me.slug}/pin`} className="text-center text-[12px] font-bold uppercase tracking-wide text-muted">Change my PIN</Link>
+          )}
         </div>
-        <p className="mt-2 text-xs text-muted">{JAR_NOTE.stuff}</p>
-        {myLines.length > 0 && (
-          <ul className="mt-2">
-            {myLines.map((l, i) => (
-              <li key={i} className="flex justify-between gap-3 border-t border-line py-2 text-[13px]">
-                <span className="min-w-0 truncate font-semibold">{l.note}</span>
-                <span className="flex-none text-right font-extrabold">{lineLabel(l)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      {canLogPay && <PaycheckCard personId={me.id} name={me.displayName} />}
-
-      {on.prizes && <PointsRow personId={me.id} slug={me.slug} data={pointsP} />}
-
-      <MoodTap personId={me.id} current={seesMood ? day.mood : null} answered={day.mood !== null} />
-
-      {me.hasPin && (on.jarvis || on.mvscl) && (
-        <Link href={`/me/${me.slug}/pin`} className="text-center text-[12px] font-bold uppercase tracking-wide text-muted">Change my PIN</Link>
-      )}
-
+      </div>
     </main>
   );
 }

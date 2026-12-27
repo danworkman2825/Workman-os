@@ -144,7 +144,7 @@ export default async function Parents() {
   const jobsTotal = crew.reduce((n, d) => n + d.total, 0);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1000px] flex-col gap-4 px-4 pb-12 pt-[max(20px,env(safe-area-inset-top))] md:px-6">
+    <main className="mx-auto flex min-h-dvh max-w-[1180px] flex-col gap-4 px-4 pb-12 pt-[max(20px,env(safe-area-inset-top))] md:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="display text-[34px]">Hey, {parent.displayName}</h1>

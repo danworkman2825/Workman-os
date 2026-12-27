@@ -191,7 +191,7 @@ export function WellbeingCard({ kids, moods }: { kids: Person[]; moods: MoodPoin
         <p className="eyebrow">Wellbeing</p>
         <span className="text-xs font-bold text-muted">Daily check-in, last 7 days</span>
       </div>
-      <ul className="mt-1 grid grid-cols-2 gap-x-4 md:grid-cols-3">
+      <ul className="mt-1 grid grid-cols-2 gap-x-6">
         {rows.map(({ k, t }) => (
           <li key={k.id} className="flex items-center justify-between gap-3 border-t border-line py-2.5">
             <span className="text-sm font-bold">{k.displayName}</span>
