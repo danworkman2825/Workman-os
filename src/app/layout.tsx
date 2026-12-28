@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { KeepWarm } from "@/components/keep-warm";
 import { NavPlaceholder } from "@/components/nav";
 import { NavForViewer } from "@/components/nav-server";
+import { StayCurrent } from "@/components/stay-current";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" data-theme={theme} className={`${montserrat.variable} ${dmSans.variable} h-full antialiased`}>
       <body className="min-h-full pb-[calc(56px+env(safe-area-inset-bottom))] font-sans">
         {children}
-        <KeepWarm />
+        <StayCurrent />
         <Suspense fallback={<NavPlaceholder />}>
           <NavForViewer />
         </Suspense>

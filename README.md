@@ -21,3 +21,9 @@ With no Supabase env vars the app uses demo data in server memory: parent PINs a
 ## Database
 `supabase/migrations/` holds the schema (RLS on every table, PIN hashes never leave Postgres)
 and the family seed. Apply in order to the workman-os Supabase project.
+
+## Updates on open phones
+Vercel's skew protection keeps an open page on the version it was loaded from, and home-screen apps are
+rarely closed. `components/stay-current.tsx` asks `/api/warm` which version is live when the app opens or comes
+back, then reloads (or refreshes the data). It waits on the screens listed in `BUSY`: add any new screen where
+a reload would lose someone's place.
