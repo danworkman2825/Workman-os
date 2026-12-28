@@ -6,7 +6,7 @@ import { prizes } from "@/lib/prizes";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
 import { isOnceAWeek, PARTS, whenLabel } from "@/lib/jobs";
-import { dollars, MOODS, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
+import { dollars, gigPay, MOODS, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
 import { agentDb } from "../db";
 import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } from "../registry";
 
@@ -97,10 +97,9 @@ const gigs: AgentTool = {
   input_schema: { type: "object", properties: {}, additionalProperties: false },
   access: { parent: "direct", teen: "direct", kid: "direct", little: "direct" },
   async run(ctx) {
-    const [all, goals] = await Promise.all([family.gigs(), family.goals()]);
-    const goalName = (id: string | null) => goals.find((g) => g.id === id)?.title;
+    const [all, pts] = await Promise.all([family.gigs(), prizes.gigPoints()]);
     const line = (g: (typeof all)[number]) =>
-      `- ${g.title}: ${dollars(g.payCents)}${g.goalId ? ` (goes to "${goalName(g.goalId)}")` : ""}, ${PILLAR_LABEL[g.pillar]}${g.dueLabel ? `, due ${g.dueLabel}` : ""}, ${g.status}${g.claimedBy ? ` by ${nameOf(ctx, g.claimedBy)}` : ""}${g.forPerson ? `, only for ${nameOf(ctx, g.forPerson)}` : ""} [id ${g.id}]`;
+      `- ${g.title}: ${gigPay(g.payCents, pts.get(g.id))}, ${PILLAR_LABEL[g.pillar]}${g.dueLabel ? `, due ${g.dueLabel}` : ""}, ${g.status}${g.claimedBy ? ` by ${nameOf(ctx, g.claimedBy)}` : ""}${g.forPerson ? `, only for ${nameOf(ctx, g.forPerson)}` : ""} [id ${g.id}]`;
     if (isParent(ctx)) return { content: all.length ? all.map(line).join("\n") : "No gigs posted." };
     const mine = all.filter((g) => g.claimedBy === ctx.speaker.id && g.status !== "paid");
     const open = all.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === ctx.speaker.id));
@@ -134,7 +133,7 @@ const goals: AgentTool = {
         .map((g) => {
           const owner = g.personId ? nameOf(ctx, g.personId) : "Family";
           const prog = g.targetPoints
-            ? `${points.get(g.id) ?? 0} of ${g.targetPoints} points for: ${g.reward ?? g.title}`
+            ? `${points.get(g.id) ?? 0} of ${g.targetPoints} points${g.personId ? ` for: ${g.reward ?? g.title}` : ", filled by everyone's jobs and gig points"}`
             : g.targetCents
             ? `${dollars(g.savedCents)} of ${dollars(g.targetCents)}`
             : g.targetCount
@@ -248,7 +247,7 @@ const createGig: AgentTool = {
   name: "create_gig",
   status: "Posting a gig",
   description:
-    "Post a paid gig. Pay is in dollars; a parent can add points too, or pay only points (pay_dollars 0). If to_family_goal is true, the pay goes to the shared family goal instead of the kid's jars. A kid or Leo can use this to pitch a gig idea; it goes to Mom and Dad as a request.",
+    "Post a paid gig. Pay is in dollars; a parent can add points too, or pay only points (pay_dollars 0). Points count toward the kid's own goal and the family goal. A kid or Leo can use this to pitch a gig idea; it goes to Mom and Dad as a request.",
   input_schema: {
     type: "object",
     properties: {
@@ -258,7 +257,6 @@ const createGig: AgentTool = {
       pillar: pillarProp,
       for_person: { type: "string", description: "Only this kid can claim it (first name). Leave out for anyone." },
       due: { type: "string", description: 'Plain words, e.g. "Saturday" or "This week"' },
-      to_family_goal: { type: "boolean" },
     },
     required: ["title", "pay_dollars", "pillar"],
     additionalProperties: false,
@@ -272,11 +270,10 @@ const createGig: AgentTool = {
     const forRef = read.str(input, "for_person", 40);
     const forPerson = forRef ? findPerson(ctx.people, forRef) : null;
     if (forRef && !forPerson) throw new ToolInputError(`No one named "${forRef}".`);
-    const familyGoal = read.bool(input, "to_family_goal") ? (await family.goals()).find((g) => g.personId === null) : null;
     const points = Math.max(0, Math.min(500, Math.round(read.num(input, "points") ?? 0)));
     if (pay <= 0 && points <= 0) throw new ToolInputError("A gig pays dollars, points or both.");
     const before = new Set((await family.gigs()).map((g) => g.id));
-    await family.addGig({ title, payCents: pay, pillar, forPerson: forPerson?.id ?? null, goalId: familyGoal?.id ?? null, dueLabel: read.str(input, "due", 40) });
+    await family.addGig({ title, payCents: pay, pillar, forPerson: forPerson?.id ?? null, goalId: null, dueLabel: read.str(input, "due", 40) });
     if (points > 0) {
       const made = (await family.gigs()).find((g) => !before.has(g.id) && g.title === title);
       if (made) await prizes.setGigPoints(made.id, points);
@@ -284,7 +281,7 @@ const createGig: AgentTool = {
     const pays = [pay > 0 ? dollars(pay) : null, points > 0 ? `${points} points` : null].filter(Boolean).join(" and ");
     const kids = ctx.people.filter((p) => p.role !== "parent" && (!forPerson || p.id === forPerson.id)).map((p) => p.id);
     await notify(kids, { title: "New gig", body: `${title}: ${pays}`, url: "/" });
-    return { content: `Posted "${title}" for ${pays}${forPerson ? ` (only ${forPerson.displayName})` : ""}${familyGoal ? ` into ${familyGoal.title}` : ""}.`, summary: `Posted gig: ${title}, ${pays}${forPerson ? ` for ${forPerson.displayName}` : ""}` };
+    return { content: `Posted "${title}" for ${pays}${forPerson ? ` (only ${forPerson.displayName})` : ""}.`, summary: `Posted gig: ${title}, ${pays}${forPerson ? ` for ${forPerson.displayName}` : ""}` };
   },
   async toRequest(ctx, input) {
     const title = read.str(input, "title", 80);
@@ -297,18 +294,19 @@ const createGig: AgentTool = {
 const payGig: AgentTool = {
   name: "pay_gig",
   status: "Getting payday ready",
-  description: "Pay a finished gig (status done). Takes 10% tithing, splits the rest into the Fun, Save and My Stuff jars (with the parents' My Stuff match), or adds it to the gig's goal. The parent taps Confirm first.",
+  description: "Pay a finished gig (status done). Takes 10% tithing, splits the rest into the Fun, Save and My Stuff jars (with the parents' My Stuff match), and gives any points. The parent taps Confirm first.",
   input_schema: { type: "object", properties: { gig_id: { type: "string" } }, required: ["gig_id"], additionalProperties: false },
   access: { parent: "confirm" },
   async preview(ctx, input) {
     const gig = await doneGig(read.str(input, "gig_id", 80));
-    return `Pay ${nameOf(ctx, gig.claimedBy)} ${dollars(gig.payCents)} for "${gig.title}"`;
+    return `Pay ${nameOf(ctx, gig.claimedBy)} ${gigPay(gig.payCents, (await prizes.gigPoints()).get(gig.id))} for "${gig.title}"`;
   },
   async run(ctx, input) {
     const gig = await doneGig(read.str(input, "gig_id", 80));
+    const pays = gigPay(gig.payCents, (await prizes.gigPoints()).get(gig.id));
     await family.payGig(gig.id);
-    if (gig.claimedBy) await notify([gig.claimedBy], { title: "Payday", body: `${dollars(gig.payCents)} for ${gig.title}. Nice work.`, url: "/" });
-    return { content: `Paid ${nameOf(ctx, gig.claimedBy)} ${dollars(gig.payCents)}.`, summary: `Paid ${nameOf(ctx, gig.claimedBy)} ${dollars(gig.payCents)} for ${gig.title}` };
+    if (gig.claimedBy) await notify([gig.claimedBy], { title: "Payday", body: `${pays} for ${gig.title}. Nice work.`, url: "/" });
+    return { content: `Paid ${nameOf(ctx, gig.claimedBy)} ${pays}.`, summary: `Paid ${nameOf(ctx, gig.claimedBy)} ${pays} for ${gig.title}` };
   },
 };
 
@@ -328,7 +326,7 @@ const removeGig: AgentTool = {
   async preview(_ctx, input) {
     const gig = (await family.gigs()).find((g) => g.id === read.str(input, "gig_id", 80));
     if (!gig) throw new ToolInputError("No gig with that id.");
-    return `Take down "${gig.title}" (${dollars(gig.payCents)})`;
+    return `Take down "${gig.title}" (${gigPay(gig.payCents, (await prizes.gigPoints()).get(gig.id))})`;
   },
   async run(_ctx, input) {
     const gig = (await family.gigs()).find((g) => g.id === read.str(input, "gig_id", 80));
@@ -343,7 +341,7 @@ const setGoal: AgentTool = {
   status: "Setting the goal",
   pillar: "mind",
   description:
-    'Create a goal, or update one by goal_id. A goal is for one person or for the whole family (person "family"). Use target_dollars for saving goals or target_count for a number to hit (e.g. juggle 50); best_count records a new personal best. Help people make goals specific and measurable. Kids and Leo: this becomes a request Mom and Dad approve.',
+    'Create a goal, or update one by goal_id. A goal is for one person or for the whole family (person "family"). Goals never use dollars. Use target_points for the family goal (a trip or anything the family works toward: every job anyone does adds 1 point) or target_count for a number to hit (e.g. juggle 50); best_count records a new personal best. Help people make goals specific and measurable. Kids and Leo: this becomes a request Mom and Dad approve.',
   input_schema: {
     type: "object",
     properties: {
@@ -352,7 +350,7 @@ const setGoal: AgentTool = {
       title: { type: "string" },
       detail: { type: "string", description: "Why it matters, or the plan" },
       pillar: pillarProp,
-      target_dollars: { type: "number", minimum: 0, maximum: 50000 },
+      target_points: { type: "integer", minimum: 1, maximum: 100000, description: "Family goal only. For a kid's points goal use set_points_goal." },
       target_count: { type: "integer", minimum: 1, maximum: 100000 },
       best_count: { type: "integer", minimum: 0, maximum: 100000 },
     },
@@ -370,14 +368,20 @@ const setGoal: AgentTool = {
     const existing = id ? (await family.goals()).find((g) => g.id === id) : null;
     if (id && !existing) throw new ToolInputError("No goal with that id. Call get_goals.");
     const pillar = (read.str(input, "pillar") as Pillar | null) ?? existing?.pillar ?? null;
-    const td = read.num(input, "target_dollars");
+    const tp = read.num(input, "target_points");
+    const forFamily = (existing ? existing.personId : personId) === null;
+    if (tp !== null && !forFamily) throw new ToolInputError("target_points here is for the family goal. Use set_points_goal for a kid.");
+    if (tp !== null && (!Number.isInteger(tp) || tp < 1 || tp > 100000)) throw new ToolInputError("target_points is a whole number from 1 to 100000.");
+    if (forFamily && !existing && tp === null) throw new ToolInputError("A family goal needs target_points.");
+    if (forFamily && !existing && (await family.goals()).some((g) => g.personId === null)) throw new ToolInputError("There's already a family goal. Update it by goal_id, or close it with remove_goal first.");
     await family.saveGoal({
       id,
       personId: existing ? existing.personId : personId,
       title,
       detail: read.str(input, "detail", 300) ?? existing?.detail ?? null,
       pillar: pillar && PILLARS.includes(pillar) ? pillar : null,
-      targetCents: td !== null ? Math.round(td * 100) : (existing?.targetCents ?? null),
+      targetCents: existing?.targetCents ?? null,
+      ...(tp !== null ? { targetPoints: tp } : {}),
       targetCount: read.num(input, "target_count") ?? existing?.targetCount ?? null,
       bestCount: read.num(input, "best_count") ?? existing?.bestCount ?? null,
     });
@@ -387,8 +391,8 @@ const setGoal: AgentTool = {
   async toRequest(ctx, input) {
     const title = read.str(input, "title", 80);
     if (!title) throw new ToolInputError("What's the goal?");
-    const n = read.num(input, "target_count"), d = read.num(input, "target_dollars"), best = read.num(input, "best_count");
-    const extra = best !== null && read.str(input, "goal_id") ? `, new best ${best}` : n ? `, target ${n}` : d ? `, save ${dollars(Math.round(d * 100))}` : "";
+    const n = read.num(input, "target_count"), d = read.num(input, "target_points"), best = read.num(input, "best_count");
+    const extra = best !== null && read.str(input, "goal_id") ? `, new best ${best}` : n ? `, target ${n}` : d ? `, ${d} points` : "";
     return { kind: "goal", summary: `${ctx.speaker.displayName} ${read.str(input, "goal_id") ? "updated" : "set"} a goal: "${title}"${extra}` };
   },
 };
@@ -396,15 +400,15 @@ const setGoal: AgentTool = {
 const addToGoal: AgentTool = {
   name: "add_to_goal",
   status: "Adding to the goal",
-  description: "Add dollars toward a saving goal (negative to take some back). Parents only.",
-  input_schema: { type: "object", properties: { goal_id: { type: "string" }, dollars: { type: "number" } }, required: ["goal_id", "dollars"], additionalProperties: false },
+  description: "Add bonus points to a points goal, like the family trip (negative takes some back). Jobs and gigs already count on their own. Parents only.",
+  input_schema: { type: "object", properties: { goal_id: { type: "string" }, points: { type: "integer" } }, required: ["goal_id", "points"], additionalProperties: false },
   access: { parent: "direct" },
   async run(_ctx, input) {
     const goal = (await family.goals()).find((g) => g.id === read.str(input, "goal_id", 80));
-    const d = read.num(input, "dollars");
-    if (!goal || d === null || Math.abs(d) > 10000) throw new ToolInputError("Need a goal_id from get_goals and a dollar amount.");
-    await family.addToGoal(goal.id, Math.round(d * 100));
-    return { content: `${d >= 0 ? "Added" : "Took back"} ${dollars(Math.abs(Math.round(d * 100)))} on "${goal.title}".`, summary: `${d >= 0 ? "+" : "-"}${dollars(Math.abs(Math.round(d * 100)))} to ${goal.title}` };
+    const n = read.num(input, "points");
+    if (!goal?.targetPoints || !n || !Number.isInteger(n) || Math.abs(n) > 10000) throw new ToolInputError("Need the goal_id of a points goal from get_goals and a whole number of points.");
+    await family.addToGoal(goal.id, n);
+    return { content: `${n > 0 ? "Added" : "Took back"} ${Math.abs(n)} points on "${goal.title}".`, summary: `${n > 0 ? "+" : "-"}${Math.abs(n)} points to ${goal.title}` };
   },
 };
 

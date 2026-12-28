@@ -6,13 +6,13 @@ import { dollars, type Gig } from "@/lib/types";
 
 type Mode = "open" | "locked" | "mine" | "waiting";
 
-export function GigRow({ gig, personId, mode, toGoal }: { gig: Gig; personId: string; mode: Mode; toGoal: string | null }) {
+export function GigRow({ gig, personId, mode, points }: { gig: Gig; personId: string; mode: Mode; points: number }) {
   const [pending, start] = useTransition();
   const act = (step: "claim" | "done" | "release") => start(() => gigStep(gig.id, personId, step));
-  const sub = [toGoal ? `Pays into ${toGoal}` : null, gig.dueLabel].filter(Boolean).join(" · ");
+  const sub = [gig.payCents && points ? `+${points} pts` : null, gig.dueLabel].filter(Boolean).join(" · ");
   return (
     <li className="flex items-center gap-3.5 border-t border-line py-3 first:border-0">
-      <span className="display w-16 flex-none text-[24px]">{dollars(gig.payCents)}</span>
+      <span className="display w-16 flex-none text-[24px] leading-tight">{gig.payCents ? dollars(gig.payCents) : `${points} pts`}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-extrabold">{gig.title}</p>
         {sub && <p className="text-xs text-muted">{sub}</p>}

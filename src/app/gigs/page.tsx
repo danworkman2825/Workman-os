@@ -2,15 +2,16 @@ import Link from "next/link";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { family } from "@/lib/family";
 import { features } from "@/lib/features";
+import { familyGoalProgress, num } from "@/lib/goals";
 import { prizes } from "@/lib/prizes";
 import { store } from "@/lib/store";
 import { dollars } from "@/lib/types";
 
 // Kitchen view of every gig. Kids claim from their own screen.
 export default async function Gigs() {
-  const [people, gigs, goals, on, pts] = await Promise.all([store.people(), family.gigs(), family.goals(), features(), prizes.gigPoints()]);
+  const [people, gigs, goals, on, pts, goalPts] = await Promise.all([store.people(), family.gigs(), family.goals(), features(), prizes.gigPoints(), family.goalPoints()]);
   const name = (id: string | null) => people.find((p) => p.id === id);
-  const familyGoal = goals.find((g) => g.personId === null);
+  const familyGoal = familyGoalProgress(goals, goalPts);
   const open = gigs.filter((g) => g.status === "open");
   const taken = gigs.filter((g) => g.status !== "open");
   return (
@@ -20,13 +21,14 @@ export default async function Gigs() {
         <h1 className="display text-[44px]">Gigs</h1>
         {on.prizes && <Link href="/prizes" className="mb-1 rounded-btn border border-ink px-3.5 py-2 text-[13px] font-extrabold ">Prize store →</Link>}
       </div>
-      <p className="-mt-2 text-sm font-semibold text-muted">Gigs are extra work for real money, on top of your daily jobs. Finish your jobs, then tap your card on the board to claim one.</p>
+      <p className="-mt-2 text-sm font-semibold text-muted">Gigs are extra work for money or points, on top of your daily jobs. Finish your jobs, then tap your card on the board to claim one.</p>
 
-      {familyGoal?.targetCents ? (
+      {familyGoal ? (
         <InkCard className="p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Family goal · {familyGoal.title}</p>
-          <p className="display mt-1 text-[32px]">{dollars(familyGoal.savedCents)} <span className="text-[18px] text-[#c5d3ce]">of {dollars(familyGoal.targetCents)}</span></p>
-          <div className="mt-3"><VoltBar pct={(familyGoal.savedCents / familyGoal.targetCents) * 100} /></div>
+          <p className="display mt-1 text-[32px]">{num(familyGoal.points)} <span className="text-[18px] text-[#c5d3ce]">of {num(familyGoal.target)} points</span></p>
+          <div className="mt-3"><VoltBar pct={familyGoal.pct} /></div>
+          <p className="mt-3 text-[14px] text-[#c5d3ce]">{familyGoal.full ? "All filled up. You earned it!" : `${num(familyGoal.left)} to go. Every job anyone checks off adds a point.`}</p>
         </InkCard>
       ) : null}
 
@@ -38,7 +40,7 @@ export default async function Gigs() {
               <p className="font-extrabold">{g.title}</p>
               <p className="text-xs text-muted">
                 {g.forPerson ? `${name(g.forPerson)?.displayName} only` : "Anyone"}
-                {g.goalId && g.goalId === familyGoal?.id ? ` · pays into ${familyGoal.title}` : ""}
+                {g.payCents && pts.get(g.id) ? ` · +${pts.get(g.id)} pts` : ""}
                 {g.dueLabel ? ` · ${g.dueLabel}` : ""}
               </p>
             </div>
