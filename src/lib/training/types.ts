@@ -83,6 +83,8 @@ export type Program = {
   weeks: Week[];
   /** Little kids: one move fills the screen at a time, video first, no lists to read. */
   followAlong?: boolean;
+  /** Works like the parents' Gym: Today, Log and Plan, with every set logged. */
+  gymStyle?: boolean;
   /** A short routine done every day (e.g. soccer touches). Content by program week. Logged once per day. */
   daily?: (week: number) => Omit<Session, "key">;
 };

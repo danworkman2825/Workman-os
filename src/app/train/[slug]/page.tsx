@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Avatar, Card, InkCard, VoltBar, colorFor } from "@/components/ui";
-import { Spark, WeekStrip } from "@/components/training/bits";
+import { Spark } from "@/components/training/bits";
+import { PlanCards } from "@/components/training/plan-cards";
 import { DailyCard } from "@/components/training/training-card";
 import { Thumb } from "@/components/training/video";
 import { canActFor } from "@/lib/acting";
@@ -13,6 +14,7 @@ import { athletes } from "@/lib/training/load";
 import { flatItems, moveKey, type Videos } from "@/lib/training/moves";
 import { workouts } from "@/lib/training/workouts";
 import type { Person } from "@/lib/types";
+import { AthleteGym } from "./athlete-gym";
 
 type Tab = "today" | "log" | "records";
 
@@ -44,6 +46,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
   }
 
   const { program } = a;
+  if (program.gymStyle) return <AthleteGym a={a} person={person} people={people} all={all} videos={videos} back={back} asParent={asParent} tab={sp.tab} pick={sp.s} />;
   const tab: Tab = sp.tab === "log" || sp.tab === "records" ? sp.tab : "today";
   const justDid =
     typeof sp.done !== "string" ? undefined
@@ -100,7 +103,7 @@ const Check = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-/** Like the parents' Gym: today's workout with a video by each move, the week, who else is training, records. */
+/** A simpler Gym for a kid: today's workout with a video by each move, the week, who else is training, records. */
 function GymHome({ a, slug, videos, crew, all, people }: { a: Athlete; slug: string; videos: Videos; crew: Person[]; all: Map<string, Athlete>; people: Person[] }) {
   const { program, week } = a;
   const dow = weekdayIndex();
@@ -320,8 +323,7 @@ function Log({ a, slug }: { a: Athlete; slug: string }) {
 }
 
 function Records({ a }: { a: Athlete }) {
-  const { program, week } = a;
-  const phaseIdx = program.phases.findIndex((p) => p.name === week.phase);
+  const { program } = a;
   const levelWeeks = a.nextLevel ? program.levels!.find((l) => l.name === a.level)! : null;
   return (
     <div className={COLS}>
@@ -371,35 +373,7 @@ function Records({ a }: { a: Athlete }) {
         </Card>
       </div>
       <div className={COL}>
-        <Card className="p-4">
-          <span className="eyebrow">The plan</span>
-          <div className="mt-3">
-            <WeekStrip weeks={a.weekly} current={a.started ? a.weekNo : 0} />
-          </div>
-          <ol className="mt-3">
-            {program.phases.map((p, i) => (
-              <li key={p.name} className={`flex gap-3 border-t border-line py-2.5 first:border-0 ${i === phaseIdx ? "" : "opacity-60"}`}>
-                <span className={`mt-0.5 h-3 w-3 flex-none rounded-full ${i < phaseIdx ? "bg-ink" : i === phaseIdx ? "bg-volt ring-2 ring-ink" : "border-2 border-ring"}`} />
-                <div>
-                  <p className="text-sm font-extrabold">
-                    {p.name} <span className="font-semibold text-muted">· {p.weeks}</span>
-                  </p>
-                  <p className="text-xs text-muted">{p.goal}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-
-        <details className="rounded-card border border-line bg-card p-4">
-          <summary className="eyebrow cursor-pointer">How this plan works</summary>
-          <p className="mt-2 text-sm text-muted">{program.summary}</p>
-          <ul className="mt-2 list-disc pl-5 text-sm text-muted">
-            {program.principles.map((p) => (
-              <li key={p} className="mt-1">{p}</li>
-            ))}
-          </ul>
-        </details>
+        <PlanCards a={a} />
       </div>
     </div>
   );

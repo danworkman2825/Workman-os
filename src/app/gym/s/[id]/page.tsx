@@ -7,6 +7,11 @@ import { EXERCISES, exercise, kgToLb, raceWeightsKg } from "@/lib/gym/library";
 import { bySession, e1rm, fmtTime, isForTime, paceOf, simSegments, type GymSession, type SetRow } from "@/lib/gym/progress";
 import { gymPeople, sexHint } from "@/lib/gym/who";
 import { isDemo } from "@/lib/store";
+import { fmt } from "@/lib/training/engine";
+import { planKeyOf } from "@/lib/training/gym";
+import { athleteFor } from "@/lib/training/load";
+import { workouts } from "@/lib/training/workouts";
+import type { Metric } from "@/lib/training/types";
 import { discardSession, reopenSession } from "../../actions";
 import { Logger } from "./logger";
 import { SimRunner } from "./sim-runner";
@@ -22,6 +27,13 @@ export default async function SessionPage({ params }: PageProps<"/gym/s/[id]">) 
   const [allowed, history] = await Promise.all([isDemo || canActFor(session.personId), gym.history(session.personId)]);
   const canEdit = allowed;
   const before = history.filter((r) => r.sessionId !== session.id);
+  // A kid's workout goes back to their own training page and carries its plan's tests.
+  const kid = owner && owner.role !== "parent" ? owner : null;
+  const home = kid ? `/train/${kid.slug}` : "/gym";
+  const a = kid ? await athleteFor(kid.id) : null;
+  const key = planKeyOf(session);
+  const log = a?.recent.find((l) => l.sessionKey === key);
+  const mark = (m: Metric) => a?.bests.find((b) => b.metric.key === m.key)?.history.find((h) => h.sessionKey === key)?.value ?? null;
 
   if (session.status === "active" && canEdit) {
     if (isForTime(session)) {
@@ -43,13 +55,34 @@ export default async function SessionPage({ params }: PageProps<"/gym/s/[id]">) 
       if (prior) last[it.key] = prior.map((r) => ({ weight: r.weight, reps: r.reps, meters: r.meters, seconds: r.seconds }));
     }
     const library = EXERCISES.map((e) => ({ key: e.key, name: e.name, category: e.category }));
-    return <Logger session={session} sets={sets} last={last} library={library} />;
+    if (!kid) return <Logger session={session} sets={sets} last={last} library={library} />;
+    const tests = new Set(a?.program.weeks.flatMap((w) => w.sessions).find((s) => s.key === session.planKey)?.blocks.flatMap((b) => b.items.map((i) => i.test)));
+    const metrics = a?.program.metrics.filter((m) => tests.has(m.key)) ?? [];
+    return (
+      <Logger
+        session={session}
+        sets={sets}
+        last={last}
+        library={library}
+        home={home}
+        videos={await workouts.videos()}
+        athletic={{
+          metrics,
+          bests: Object.fromEntries(a?.bests.map((b) => [b.metric.key, b.best]) ?? []),
+          marks: Object.fromEntries(metrics.flatMap((m) => (mark(m) === null ? [] : [[m.key, String(mark(m))]]))),
+          body: log?.body ?? null,
+          effort: log?.effort ?? null,
+        }}
+      />
+    );
   }
 
-  return <Summary session={session} sets={sets} before={before} canEdit={canEdit} owner={owner?.displayName ?? ""} />;
+  return <Summary session={session} sets={sets} before={before} canEdit={canEdit} owner={owner?.displayName ?? ""} home={home} who={kid?.slug} tests={(a?.program.metrics ?? []).flatMap((m) => (mark(m) === null ? [] : [{ label: m.label, value: fmt(m, mark(m)) }]))} />;
 }
 
-function Summary({ session, sets, before, canEdit, owner }: { session: GymSession; sets: SetRow[]; before: SetRow[]; canEdit: boolean; owner: string }) {
+function Summary({ session, sets: all, before, canEdit, owner, home, who, tests }: { session: GymSession; sets: SetRow[]; before: SetRow[]; canEdit: boolean; owner: string; home: string; who?: string; tests: { label: string; value: string }[] }) {
+  // Tapped-off moves have no numbers to look back at; they only count.
+  const sets = all.filter((r) => exercise(r.exerciseKey).measure !== "check");
   const secs = session.finishedAt ? Math.round((new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime()) / 1000) : 0;
   const volume = sets.reduce((n, r) => n + (exercise(r.exerciseKey).measure === "load" ? (r.weight ?? 0) * (r.reps ?? 0) : 0), 0);
   const meters = sets.reduce((n, r) => n + (exercise(r.exerciseKey).measure === "distance" ? r.meters ?? 0 : 0), 0);
@@ -59,7 +92,7 @@ function Summary({ session, sets, before, canEdit, owner }: { session: GymSessio
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-14 pt-[max(22px,env(safe-area-inset-top))]">
-      <Link href="/gym" className="eyebrow">← Gym</Link>
+      <Link href={home} className="eyebrow">← Gym</Link>
       <InkCard className="p-5">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">
           {owner} · {new Date(`${session.onDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })}
@@ -67,13 +100,21 @@ function Summary({ session, sets, before, canEdit, owner }: { session: GymSessio
         <p className="display mt-1.5 text-[34px]">{session.title}</p>
         <div className="mt-4 grid grid-cols-3 gap-3">
           <Stat label={forTime ? "Total" : "Time"} value={fmtTime(forTime ? sets.reduce((n, r) => n + (r.seconds ?? 0), 0) : secs)} />
-          {volume > 0 ? <Stat label="Volume" value={`${Math.round(volume).toLocaleString()} lb`} /> : <Stat label="Distance" value={`${(meters / 1000).toFixed(1)} km`} />}
+          {volume > 0 ? <Stat label="Volume" value={`${Math.round(volume).toLocaleString()} lb`} /> : meters === 0 ? <Stat label="Sets" value={String(all.length)} /> : <Stat label="Distance" value={`${(meters / 1000).toFixed(1)} km`} />}
           <Stat label="PRs" value={String(prs.length)} volt={prs.length > 0} />
         </div>
         {session.feel ? <p className="mt-4 text-sm font-semibold text-[#c5d3ce]">Felt: <b className="text-white">{FEEL[session.feel]}</b>{session.notes ? ` · ${session.notes}` : ""}</p> : null}
       </InkCard>
 
-      {groups.length === 0 && <p className="text-sm font-semibold text-muted">No sets logged.</p>}
+      {tests.length > 0 && (
+        <Card className="p-4">
+          <p className="eyebrow">Test results</p>
+          <div className="mt-2 grid grid-cols-2 gap-3">{tests.map((t) => <div key={t.label}><p className="display text-[24px]">{t.value}</p><p className="text-xs text-muted">{t.label}</p></div>)}</div>
+        </Card>
+      )}
+
+      {all.length === 0 && <p className="text-sm font-semibold text-muted">No sets logged.</p>}
+      {all.length > 0 && groups.length === 0 && <p className="text-sm font-semibold text-muted">{all.length} sets checked off.</p>}
       {groups.map((g) => {
         const ex = exercise(g[0].exerciseKey);
         const priorBest = Math.max(0, ...before.filter((r) => r.exerciseKey === ex.key).map((r) => e1rm(r.weight, r.reps)));
@@ -81,7 +122,7 @@ function Summary({ session, sets, before, canEdit, owner }: { session: GymSessio
         return (
           <Card key={g[0].exOrder} className="p-4">
             <div className="flex items-baseline justify-between gap-2">
-              <Link href={`/gym/lift/${ex.key}`} className="text-[15px] font-extrabold">{forTime ? `${g[0].exOrder + 1}. ` : ""}{ex.name}</Link>
+              <Link href={`/gym/lift/${encodeURIComponent(ex.key)}${who ? `?p=${who}` : ""}`} className="text-[15px] font-extrabold">{forTime ? `${g[0].exOrder + 1}. ` : ""}{ex.name}</Link>
               {best > 0 && <span className="text-xs font-bold text-muted">e1RM {Math.round(best)}{priorBest ? ` (best ${Math.round(Math.max(best, priorBest))})` : ""}</span>}
             </div>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -119,6 +160,8 @@ function line(r: SetRow) {
       return `${r.meters ? `${r.meters} m ` : ""}${fmtTime(r.seconds)}${r.meters && r.seconds && r.meters >= 200 ? ` (${paceOf(r.meters, r.seconds)})` : ""}`;
     case "carry":
       return `${r.weight ? `${r.weight} lb ` : ""}${r.meters ?? ""} m${r.seconds ? ` · ${fmtTime(r.seconds)}` : ""}`;
+    case "check":
+      return "Done";
     case "time":
       return fmtTime(r.seconds);
   }
