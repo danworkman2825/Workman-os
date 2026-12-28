@@ -87,4 +87,6 @@ export type Program = {
   gymStyle?: boolean;
   /** A short routine done every day (e.g. soccer touches). Content by program week. Logged once per day. */
   daily?: (week: number) => Omit<Session, "key">;
+  /** Fitness jobs that are the same work as the plan's workouts or the daily routine. Logging one checks off the job. */
+  covers?: { plan?: RegExp; daily?: RegExp };
 };

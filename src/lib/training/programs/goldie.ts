@@ -176,4 +176,5 @@ export const goldieTumble: Program = {
     { name: "Gold", fromWeek: 9 },
   ],
   weeks: Array.from({ length: 12 }, (_, i) => week(i + 1)),
+  covers: { plan: /\b(stretch|tumbl)/i },
 };

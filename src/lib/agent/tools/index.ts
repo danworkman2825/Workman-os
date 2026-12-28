@@ -6,13 +6,14 @@ import { moreTools } from "./more";
 import { calendarTools } from "./calendar";
 import { readingTools } from "./reading";
 import { parentTools } from "./parents";
+import { workoutTools } from "./workouts";
 import { calendarSetupTools } from "./calendar-setup";
 
 /**
  * Every tool Jarvis knows. Feature threads (calendar sync, training, gym, MVSCL check-ins) add their
  * own file next to core.ts and spread it in here. Order is fixed so the prompt cache stays warm.
  */
-export const ALL_TOOLS: AgentTool[] = [...coreTools, ...featureTools, ...calendarTools, ...moreTools, ...readingTools, ...parentTools, ...calendarSetupTools];
+export const ALL_TOOLS: AgentTool[] = [...coreTools, ...featureTools, ...calendarTools, ...moreTools, ...readingTools, ...parentTools, ...workoutTools, ...calendarSetupTools];
 
 export function toolsFor(role: AgentRole): AgentTool[] {
   return ALL_TOOLS.filter((t) => t.access[role]);

@@ -2,11 +2,13 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { todayISO } from "@/lib/dates";
 import { finishDayIfDone } from "@/lib/day-done";
+import { dueOn, isOnceAWeek } from "@/lib/jobs";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
 import { better, fmt, parseMark, sessionByKey } from "./engine";
 import { athleteFor } from "./load";
 import { BODIES, training, type Body } from "./store";
+import { coversJob } from "./today";
 import type { Block } from "./types";
 
 export type LogResult = { ok: true; prs: string[] } | { ok: false; error: string };
@@ -35,7 +37,7 @@ export async function recordTraining(input: RecordInput, gym?: { onDate: string;
     : sessionByKey(athlete.program, input.sessionKey, athlete.plan.startedOn);
   if (!hit) return { ok: false, error: "That session isn't in your plan." };
   const daily = input.sessionKey.match(/-daily-(\d{4}-\d{2}-\d{2})$/)?.[1];
-  if (daily && daily !== todayISO()) return { ok: false, error: "Daily touches log for today only." };
+  if (daily && daily !== todayISO()) return { ok: false, error: "The everyday routine logs for today only." };
 
   const effort = input.effort && input.effort >= 1 && input.effort <= 10 ? Math.round(input.effort) : null;
   const body = BODIES.includes(input.body as Body) ? (input.body as Body) : null;
@@ -82,6 +84,14 @@ export async function recordTraining(input: RecordInput, gym?: { onDate: string;
     });
   else if (kid && prs.length)
     await notify(parents, { title: `${kid.displayName} set a new best`, body: prs.join(" · "), url: "/parents/training" });
+
+  // A job that's the same work ("20 min of soccer") is done too, so nobody does it twice.
+  if ((gym?.onDate ?? todayISO()) === todayISO()) {
+    const [jobs, doneIds] = await Promise.all([store.responsibilities(), store.doneIds()]);
+    for (const j of jobs)
+      if (j.personId === input.personId && j.fitness && !isOnceAWeek(j) && dueOn(j, todayISO()) && !doneIds.has(j.id) && !mine && coversJob(athlete.program, daily ? "daily" : "plan", j.title))
+        await store.setDone(j, true, me?.id ?? input.personId);
+  }
 
   // A workout can be the last thing of the day. Saving the same one again doesn't count twice.
   const again = athlete.recent.some((l) => l.sessionKey === input.sessionKey);
