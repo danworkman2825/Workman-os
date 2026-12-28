@@ -20,17 +20,25 @@ export type Responsibility = {
   title: string;
   pillar: Pillar;
   part: Part;
-  weekday: number | null;
+  /** Weekdays it's due (0=Sun..6=Sat). Null = every day, or once a week for part "weekly". See lib/jobs.ts. */
+  days: number[] | null;
+  /** The first day it counts with its current kid and days, so an edit never breaks a streak. */
+  since: string | null;
   sortOrder: number;
 };
+
+export type RemovedJob = Responsibility & { removedAt: string | null };
 
 export type DayItem = Responsibility & { done: boolean };
 
 export type PersonDay = {
   person: Person;
+  /** What's on the list today: jobs due today, plus once-a-week ones. */
   items: DayItem[];
   done: number;
   total: number;
+  /** Has any job set up, even if none are due today. */
+  hasJobs: boolean;
   mood: Mood | null;
 };
 
@@ -46,7 +54,7 @@ export const PART_LABEL: Record<Part, string> = {
   morning: "Morning",
   afternoon: "After school",
   evening: "Evening",
-  weekly: "This week",
+  weekly: "Any time",
 };
 
 /** Every dollar a kid earns: 10% tithing off the top, the rest into three jars. */

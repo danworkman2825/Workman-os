@@ -6,10 +6,11 @@ import { Avatar, Card, colorFor, Puck, SectionHead } from "@/components/ui";
 import { NextJob } from "./next-job";
 import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
+import { isOnceAWeek, nextUp } from "@/lib/jobs";
 import { family } from "@/lib/family";
 import { clearToEarn, streaks } from "@/lib/insights";
 import { store } from "@/lib/store";
-import { dollars, JAR_LABEL, JAR_NOTE, JARS, PART_LABEL, type Part } from "@/lib/types";
+import { dollars, JAR_LABEL, JAR_NOTE, JARS, PART_LABEL, type DayItem, type Part } from "@/lib/types";
 import { themeFor } from "@/lib/kid-themes";
 import { features } from "@/lib/features";
 import { PaycheckCard } from "./paycheck-card";
@@ -26,7 +27,14 @@ import { athletes } from "@/lib/training/load";
 import { MyReadingCard } from "@/components/reading/cards";
 import { reading } from "@/lib/reading";
 
-const ORDER: Part[] = ["morning", "afternoon", "evening", "weekly"];
+/** Today's list in order. "Any time" jobs with set days are due today; once-a-week ones can wait. */
+const GROUPS: { key: Part | "week"; label: string; has: (i: DayItem) => boolean }[] = [
+  { key: "morning", label: PART_LABEL.morning, has: (i) => i.part === "morning" },
+  { key: "afternoon", label: PART_LABEL.afternoon, has: (i) => i.part === "afternoon" },
+  { key: "evening", label: PART_LABEL.evening, has: (i) => i.part === "evening" },
+  { key: "weekly", label: "Any time today", has: (i) => i.part === "weekly" && !isOnceAWeek(i) },
+  { key: "week", label: "This week", has: isOnceAWeek },
+];
 
 export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const { slug } = await params;
@@ -68,7 +76,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       })()
     : null;
   const now = currentPart();
-  const groups = ORDER.map((part) => ({ part, items: day.items.filter((i) => i.part === part) })).filter((g) => g.items.length);
+  const groups = GROUPS.map((g) => ({ part: g.key, label: g.label, items: day.items.filter(g.has) })).filter((g) => g.items.length);
   const left = day.total - day.done;
   const clear = clearToEarn(day.items);
   const myGoals = goals.filter((g) => g.personId === me.id);
@@ -88,12 +96,10 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const color = colorFor(me.id, people);
   const theme = themeFor(me.slug);
   const nextItem =
-    day.items.find((i) => !i.done && i.part === now && !i.id.startsWith("hw:")) ??
-    day.items.find((i) => !i.done && i.part !== "weekly" && !i.id.startsWith("hw:")) ??
-    day.items.find((i) => !i.done && !i.id.startsWith("hw:"));
+    nextUp(day.items.filter((i) => !i.id.startsWith("hw:")), now);
   const goalLeft = goal?.targetPoints ? Math.max(0, goal.targetPoints - pts) : null;
   const nextSub = nextItem
-    ? `${PART_LABEL[nextItem.part]} · job ${day.done + 1} of ${day.total}`
+    ? isOnceAWeek(nextItem) ? "Any day this week" : `${PART_LABEL[nextItem.part]} · job ${day.done + 1} of ${day.total}`
     : clear
       ? "Every job's done. Pick a gig or take a break."
       : "Homework's the last one. Open it below.";
@@ -119,22 +125,22 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
         <div className="flex min-w-0 flex-col gap-4">
           <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{day.done} of {day.total} done</span>} />
-          {groups.map(({ part, items }) => {
-            const open = part === now || part === "weekly" || (part === "morning" && items.some((i) => !i.done));
+          {groups.map(({ part, label, items }) => {
+            const open = part === now || part === "weekly" || part === "week" || (part === "afternoon" && now === "evening") || (part === "morning" && items.some((i) => !i.done));
             const doneCount = items.filter((i) => i.done).length;
             if (!open)
               return (
                 <Card key={part} className="flex items-center justify-between px-4 py-3">
-                  <span className="eyebrow">{PART_LABEL[part]}</span>
+                  <span className="eyebrow">{label}</span>
                   <span className="text-sm font-bold text-muted">
-                    {doneCount === items.length ? "All done" : now === "morning" && part === "evening" ? `${items.length} jobs tonight` : `${doneCount} of ${items.length}`}
+                    {doneCount === items.length ? "All done" : now === "morning" && part !== "morning" ? `${items.length} ${items.length === 1 ? "job" : "jobs"} ${part === "evening" ? "tonight" : "later"}` : `${doneCount} of ${items.length}`}
                   </span>
                 </Card>
               );
             return (
               <Card key={part} className="px-4 py-1">
                 <div className="flex items-baseline justify-between pt-3">
-                  <span className="eyebrow">{PART_LABEL[part]}</span>
+                  <span className="eyebrow">{label}</span>
                   {part === now && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-onvolt">Now</span>}
                 </div>
                 <ul>

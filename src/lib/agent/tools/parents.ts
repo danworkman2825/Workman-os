@@ -10,10 +10,12 @@ import { groupLines, lineLabel } from "@/lib/money";
 import { mvscl } from "@/lib/mvscl";
 import { notify } from "@/lib/push";
 import { FINISH_REWARD_LABEL, reading, type Book, type FinishReward } from "@/lib/reading";
+import { PARTS, whenLabel } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { PROGRAMS, programByKey } from "@/lib/training/programs";
 import { training } from "@/lib/training/store";
-import { dollars, JAR_LABEL, JARS, PART_LABEL, PILLAR_LABEL, PILLARS, type Bucket, type Person, type Pillar, type Split } from "@/lib/types";
+import { dollars, JAR_LABEL, JARS, PILLAR_LABEL, PILLARS, type Bucket, type Part, type Person, type Pillar, type Split } from "@/lib/types";
+import { daysProp, readDays } from "./core";
 import { agentDb } from "../db";
 import { fmtWhen } from "../time";
 import { findPerson, read, ToolInputError, type AgentTool, type JsonSchema, type ToolContext, type ToolResult } from "../registry";
@@ -75,7 +77,7 @@ function isoDate(input: Input, key: string): string | null {
 const listJobs = direct({
   name: "list_jobs",
   status: "Looking at every job",
-  description: "Every responsibility that's set up, for one person or everyone, including weekly jobs on other days. Gives the id that remove_job needs.",
+  description: "Every responsibility that's set up, for one person or everyone, including ones not due today, with the days each is due. Gives the id that edit_job and remove_job need.",
   input_schema: obj({ person: { type: "string", description: "First name. Leave out for everyone." } }),
   async run(ctx, input) {
     const only = input.person === undefined ? null : someone(ctx, input);
@@ -83,9 +85,55 @@ const listJobs = direct({
     if (!list.length) return { content: "No jobs set up." };
     return {
       content: list
-        .map((r) => `- ${nameOf(ctx, r.personId)}: ${r.title} (${PART_LABEL[r.part]}${r.weekday !== null ? `, ${DAYS[r.weekday]}` : ""}; ${PILLAR_LABEL[r.pillar]}) [id ${r.id}]`)
+        .map((r) => `- ${nameOf(ctx, r.personId)}: ${r.title} (${whenLabel(r)}; ${PILLAR_LABEL[r.pillar]}) [id ${r.id}]`)
         .join("\n"),
     };
+  },
+});
+
+const editJob = direct({
+  name: "edit_job",
+  status: "Changing the job",
+  description: "Change a job that's already set up: its name, who it's for, time of day (part; weekly means any time of day), or days. Send only what changes. every_day: true clears set days.",
+  input_schema: obj(
+    { job_id: idProp("list_jobs"), title: { type: "string" }, person: personProp, part: { type: "string", enum: PARTS }, days: daysProp, every_day: { type: "boolean" } },
+    ["job_id"],
+  ),
+  async run(ctx, input) {
+    const r = pickFrom(await store.responsibilities(), input, "job_id", "list_jobs");
+    const part = (read.str(input, "part") as Part | null) ?? r.part;
+    if (!PARTS.includes(part)) throw new ToolInputError(`part must be one of ${PARTS.join(", ")}.`);
+    const job = {
+      title: read.str(input, "title", 80) ?? r.title,
+      personId: input.person === undefined ? r.personId : kid(ctx, input).id,
+      part,
+      days: read.bool(input, "every_day") ? [0, 1, 2, 3, 4, 5, 6] : readDays(input) ?? r.days,
+    };
+    await store.editResponsibility(r.id, job);
+    return did(`${job.title} is now ${nameOf(ctx, job.personId)}'s job, ${whenLabel(job)}`);
+  },
+});
+
+const listRemovedJobs = direct({
+  name: "list_removed_jobs",
+  status: "Looking at removed jobs",
+  description: "Jobs that were removed and can be brought back with restore_job.",
+  input_schema: obj({}),
+  async run(ctx) {
+    const list = await store.removedResponsibilities();
+    return { content: list.length ? list.map((r) => `- ${nameOf(ctx, r.personId)}: ${r.title} (${whenLabel(r)}) [id ${r.id}]`).join("\n") : "No removed jobs." };
+  },
+});
+
+const restoreJob = direct({
+  name: "restore_job",
+  status: "Bringing the job back",
+  description: "Bring back a removed job with the same kid, time and days.",
+  input_schema: obj({ job_id: idProp("list_removed_jobs") }, ["job_id"]),
+  async run(ctx, input) {
+    const r = pickFrom(await store.removedResponsibilities(), input, "job_id", "list_removed_jobs");
+    await store.restoreResponsibility(r.id);
+    return did(`Brought back ${r.title} for ${nameOf(ctx, r.personId)}`);
   },
 });
 
@@ -585,7 +633,7 @@ const changeLog = direct({
 });
 
 export const parentTools: AgentTool[] = [
-  listJobs, moveGig, setPointsGoal, closeGoal,
+  listJobs, editJob, listRemovedJobs, restoreJob, moveGig, setPointsGoal, closeGoal,
   moneyHistory, takeOut, paycheck, setSplit,
   getFeatures, switchFeature,
   trainingPlans, saveTrainingPlan, stopTrainingPlan, undoTraining,

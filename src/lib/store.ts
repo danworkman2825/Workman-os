@@ -3,7 +3,8 @@ import { todayISO, weekStartISO } from "./dates";
 import { DEMO_PIN, SEED_PEOPLE, SEED_RESPONSIBILITIES } from "./seed";
 import { cache } from "react";
 import { authUserId, hasSupabase, supabaseServer } from "./supabase";
-import type { Mood, Part, Person, Pillar, Responsibility } from "./types";
+import { cleanDays, isOnceAWeek } from "./jobs";
+import type { Mood, Part, Person, Pillar, RemovedJob, Responsibility } from "./types";
 
 /** Everything the screens need. One implementation per backend. */
 export interface Store {
@@ -17,18 +18,32 @@ export interface Store {
   verifyPin(personId: string, pin: string): Promise<boolean>;
   setDone(r: Responsibility, done: boolean, doneBy: string): Promise<void>;
   setMood(personId: string, mood: Mood): Promise<void>;
-  addResponsibility(input: { personId: string; title: string; pillar: Pillar; part: Part; weekday: number | null }): Promise<void>;
+  addResponsibility(input: JobInput): Promise<void>;
+  editResponsibility(id: string, patch: Partial<JobInput>): Promise<void>;
+  /** Takes it off the list. It stays under removed jobs and can come back. */
   removeResponsibility(id: string): Promise<void>;
+  removedResponsibilities(): Promise<RemovedJob[]>;
+  restoreResponsibility(id: string): Promise<void>;
+}
+
+export type JobInput = { personId: string; title: string; pillar: Pillar; part: Part; days: number[] | null };
+
+/** The job after an edit. A new kid or new days start counting today, so past days (and streaks) don't change. */
+function edited(r: Responsibility, patch: Partial<JobInput>): Responsibility {
+  const next = { ...r, ...patch };
+  next.days = cleanDays(next.part, next.days);
+  const moved = next.personId !== r.personId || isOnceAWeek(next) !== isOnceAWeek(r) || String(next.days) !== String(r.days);
+  return { ...next, since: moved ? todayISO() : r.since };
 }
 
 function completionDate(r: Responsibility) {
-  return r.part === "weekly" ? weekStartISO() : todayISO();
+  return isOnceAWeek(r) ? weekStartISO() : todayISO();
 }
 
 // ---------- Demo store (no database yet): lives in server memory. ----------
-type Demo = { resp: Responsibility[]; done: Map<string, string>; moods: Map<string, Mood> };
+type Demo = { resp: Responsibility[]; removed: RemovedJob[]; done: Map<string, string>; moods: Map<string, Mood> };
 const g = globalThis as unknown as { __wosDemo?: Demo };
-const demo = (g.__wosDemo ??= { resp: [...SEED_RESPONSIBILITIES], done: new Map(), moods: new Map() });
+const demo: Demo = (g.__wosDemo ??= { resp: [...SEED_RESPONSIBILITIES], removed: [], done: new Map(), moods: new Map() });
 
 const demoStore: Store = {
   async people() {
@@ -68,10 +83,26 @@ const demoStore: Store = {
     demo.moods.set(`${personId}|${todayISO()}`, mood);
   },
   async addResponsibility(input) {
-    demo.resp.push({ ...input, id: `r${Date.now()}`, sortOrder: demo.resp.length });
+    demo.resp.push({ ...input, days: cleanDays(input.part, input.days), since: todayISO(), id: `r${Date.now()}`, sortOrder: demo.resp.length });
   },
   async removeResponsibility(id) {
-    demo.resp = demo.resp.filter((r) => r.id !== id);
+    const r = demo.resp.find((x) => x.id === id);
+    if (!r) throw new Error("No job with that id.");
+    demo.resp = demo.resp.filter((x) => x.id !== id);
+    demo.removed.unshift({ ...r, removedAt: new Date().toISOString() });
+  },
+  async editResponsibility(id, patch) {
+    if (!demo.resp.some((r) => r.id === id)) throw new Error("No job with that id.");
+    demo.resp = demo.resp.map((r) => (r.id === id ? edited(r, patch) : r));
+  },
+  async removedResponsibilities() {
+    return demo.removed;
+  },
+  async restoreResponsibility(id) {
+    const r = demo.removed.find((x) => x.id === id);
+    if (!r) throw new Error("No removed job with that id.");
+    demo.removed = demo.removed.filter((x) => x.id !== id);
+    demo.resp.push({ ...r, since: todayISO() });
   },
 };
 
@@ -115,6 +146,17 @@ const supaMe = cache(async (): Promise<Person | null> => {
   return people.find((p) => p.id === id) ?? null;
 });
 
+const JOB_COLS = "id, person_id, title, pillar, part, days, since, sort_order";
+type JobRow = { id: string; person_id: string; title: string; pillar: Pillar; part: Part; days: number[] | null; since: string | null; sort_order: number };
+const toJob = (r: JobRow): Responsibility => ({
+  id: r.id, personId: r.person_id, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, sortOrder: r.sort_order,
+});
+/** Row security hides a refused write as "no rows", so check that one really changed. */
+function changed(res: { data: unknown[] | null; error: unknown }) {
+  if (res.error) throw res.error;
+  if (!res.data?.length) throw new Error("That job couldn't be changed.");
+}
+
 const supaStore: Store = {
   people: async () => (await supaFamily()).people,
   me: () => supaMe(),
@@ -122,28 +164,22 @@ const supaStore: Store = {
     const sb = await supabaseServer();
     const { data, error } = await sb
       .from("wos_responsibilities")
-      .select("id, person_id, title, pillar, part, weekday, sort_order")
+      .select(JOB_COLS)
       .eq("active", true)
       .order("sort_order");
     if (error) throw error;
-    return (data ?? []).map((r) => ({
-      id: r.id,
-      personId: r.person_id,
-      title: r.title,
-      pillar: r.pillar,
-      part: r.part,
-      weekday: r.weekday,
-      sortOrder: r.sort_order,
-    }));
+    return ((data ?? []) as JobRow[]).map(toJob);
   },
   async doneIds() {
     const sb = await supabaseServer();
     const { data, error } = await sb
       .from("wos_completions")
-      .select("responsibility_id, on_date")
+      .select("responsibility_id, on_date, job:wos_responsibilities!inner(part, days)")
       .in("on_date", [todayISO(), weekStartISO()]);
     if (error) throw error;
-    return new Set((data ?? []).map((c) => c.responsibility_id as string));
+    // Monday's ticks come back all week, so only a once-a-week job may count one from Monday.
+    const rows = (data ?? []) as unknown as { responsibility_id: string; on_date: string; job: Pick<Responsibility, "part" | "days"> }[];
+    return new Set(rows.filter((c) => c.on_date === (isOnceAWeek(c.job) ? weekStartISO() : todayISO())).map((c) => c.responsibility_id));
   },
   async moods(date) {
     const sb = await supabaseServer();
@@ -184,15 +220,43 @@ const supaStore: Store = {
       title: input.title,
       pillar: input.pillar,
       part: input.part,
-      weekday: input.weekday,
+      days: cleanDays(input.part, input.days),
+      since: todayISO(),
       sort_order: 100,
     });
     if (error) throw error;
   },
   async removeResponsibility(id) {
     const sb = await supabaseServer();
-    const { error } = await sb.from("wos_responsibilities").update({ active: false }).eq("id", id);
+    changed(await sb.from("wos_responsibilities").update({ active: false, removed_at: new Date().toISOString() }).eq("id", id).select("id"));
+  },
+  async editResponsibility(id, patch) {
+    const sb = await supabaseServer();
+    const { data, error } = await sb.from("wos_responsibilities").select(JOB_COLS).eq("id", id).eq("active", true).maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error("No job with that id.");
+    const r = edited(toJob(data as JobRow), patch);
+    changed(
+      await sb
+        .from("wos_responsibilities")
+        .update({ person_id: r.personId, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since })
+        .eq("id", id)
+        .select("id"),
+    );
+  },
+  async removedResponsibilities() {
+    const sb = await supabaseServer();
+    const { data, error } = await sb
+      .from("wos_responsibilities")
+      .select(`${JOB_COLS}, removed_at`)
+      .eq("active", false)
+      .order("removed_at", { ascending: false, nullsFirst: false });
+    if (error) throw error;
+    return ((data ?? []) as (JobRow & { removed_at: string | null })[]).map((r) => ({ ...toJob(r), removedAt: r.removed_at }));
+  },
+  async restoreResponsibility(id) {
+    const sb = await supabaseServer();
+    changed(await sb.from("wos_responsibilities").update({ active: true, removed_at: null, since: todayISO() }).eq("id", id).select("id"));
   },
 };
 

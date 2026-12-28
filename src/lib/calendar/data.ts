@@ -14,7 +14,7 @@ export type LocalInput = {
 export type NewAccount = { personId: string | null; label: string; serverUrl: string; username: string; secretEnc: string; principalUrl: string | null; homeUrl: string | null };
 export type NewSource = { accountId: string | null; kind: "caldav" | "ics"; url: string; name: string; color: string | null; enabled: boolean; isTarget: boolean; inFeed: boolean; people: string[]; ctag?: string | null };
 export type SourcePatch = Partial<Pick<CalSource, "enabled" | "inFeed" | "people" | "name">>;
-export type SitterData = { people: { id: string; name: string; initials: string; role: string }[]; routines: { person_id: string; title: string; part: Part; weekday: number | null }[] };
+export type SitterData = { people: { id: string; name: string; initials: string; role: string }[]; routines: { person_id: string; title: string; part: Part; days?: number[] | null }[] };
 
 export interface CalendarData {
   events(fromISO: string, toISO: string): Promise<CalEvent[]>;
@@ -187,7 +187,7 @@ const demoData: CalendarData = {
     const { SEED_PEOPLE } = await import("../seed");
     return {
       people: SEED_PEOPLE.map((p) => ({ id: p.id, name: p.displayName, initials: p.initials, role: p.role })),
-      routines: SEED_RESPONSIBILITIES.filter((r) => r.part !== "weekly").map((r) => ({ person_id: r.personId, title: r.title, part: r.part, weekday: r.weekday })),
+      routines: SEED_RESPONSIBILITIES.filter((r) => r.part !== "weekly").map((r) => ({ person_id: r.personId, title: r.title, part: r.part, days: r.days })),
     };
   },
 };

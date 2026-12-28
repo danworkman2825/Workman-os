@@ -5,11 +5,24 @@ import { clearToEarn } from "@/lib/insights";
 import { prizes } from "@/lib/prizes";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
-import { dollars, MOODS, PART_LABEL, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
+import { isOnceAWeek, PARTS, whenLabel } from "@/lib/jobs";
+import { dollars, MOODS, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
 import { agentDb } from "../db";
 import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } from "../registry";
 
-const PARTS: Part[] = ["morning", "afternoon", "evening", "weekly"];
+export const daysProp = {
+  type: "array",
+  items: { type: "integer", minimum: 0, maximum: 6 },
+  minItems: 1,
+  description: "Weekdays it's due, 0=Sun..6=Sat, like [1,3,5]. Leave out for every day (or, with part weekly, once a week on any day).",
+};
+/** Days from an agent's input: undefined = not given. */
+export function readDays(input: Record<string, unknown>): number[] | undefined {
+  if (input.days === undefined || input.days === null) return undefined;
+  const d = Array.isArray(input.days) ? input.days.map(Number) : [];
+  if (!d.length || d.some((n) => !Number.isInteger(n) || n < 0 || n > 6)) throw new ToolInputError("days must be weekday numbers, 0=Sun to 6=Sat, like [1,3,5].");
+  return d;
+}
 const pillarProp = { type: "string", enum: [...PILLARS], description: "MVSCL pillar: mind, vitality, soul, character or legacy" };
 const personProp = (what: string) => ({ type: "string", description: `${what}. A first name like "Rocky". Leave out for the person talking.` });
 
@@ -52,7 +65,7 @@ const getDay: AgentTool = {
     const who = target(ctx, input);
     const day = (await getDays()).find((d) => d.person.id === who.id);
     if (!day) return { content: `${who.displayName} has no jobs set up.` };
-    const lines = day.items.map((i) => `- [${i.done ? "x" : " "}] ${i.title} (id ${i.id}; ${PART_LABEL[i.part]}; ${PILLAR_LABEL[i.pillar]})`);
+    const lines = day.items.map((i) => `- [${i.done ? "x" : " "}] ${i.title} (id ${i.id}; ${whenLabel(i)}; ${PILLAR_LABEL[i.pillar]})`);
     return {
       content: `${who.displayName}: ${day.done} of ${day.total} daily jobs done. Clear to earn gigs: ${clearToEarn(day.items) ? "yes" : "not yet"}. Mood today: ${day.mood ?? "not tapped"}.\n${lines.join("\n") || "No jobs."}`,
     };
@@ -68,7 +81,7 @@ const familyToday: AgentTool = {
   async run(ctx) {
     const days = await getDays();
     const lines = days.map((d) => {
-      const left = d.items.filter((i) => !i.done && i.part !== "weekly").map((i) => i.title);
+      const left = d.items.filter((i) => !i.done && !isOnceAWeek(i)).map((i) => i.title);
       const mood = ctx.speaker.role === "parent" ? `, mood ${d.mood ?? "not tapped"}` : "";
       return `- ${d.person.displayName}: ${d.done}/${d.total}${mood}${left.length ? `. Left: ${left.join(", ")}` : ". All done"}`;
     });
@@ -398,7 +411,7 @@ const addToGoal: AgentTool = {
 const addJob: AgentTool = {
   name: "add_job",
   status: "Adding a job",
-  description: "Add a daily or weekly responsibility for someone. part: morning, afternoon, evening or weekly. weekday (0=Sun..6=Sat) only for weekly jobs.",
+  description: "Add a responsibility for someone, every day or on set days. part: morning, afternoon, evening, or weekly (any time of day).",
   input_schema: {
     type: "object",
     properties: {
@@ -406,7 +419,7 @@ const addJob: AgentTool = {
       title: { type: "string" },
       pillar: pillarProp,
       part: { type: "string", enum: PARTS },
-      weekday: { type: "integer", minimum: 0, maximum: 6 },
+      days: daysProp,
     },
     required: ["person", "title", "pillar", "part"],
     additionalProperties: false,
@@ -418,16 +431,18 @@ const addJob: AgentTool = {
     const pillar = read.str(input, "pillar") as Pillar | null;
     const part = read.str(input, "part") as Part | null;
     if (!p || !title || !pillar || !PILLARS.includes(pillar) || !part || !PARTS.includes(part)) throw new ToolInputError("Need person, title, pillar and part.");
-    const wd = part === "weekly" ? read.num(input, "weekday") : null;
-    await store.addResponsibility({ personId: p.id, title, pillar, part, weekday: wd });
-    return { content: `Added "${title}" to ${p.displayName}'s ${PART_LABEL[part]} jobs.`, summary: `New job for ${p.displayName}: ${title} (${PART_LABEL[part]})` };
+    // Agents that connected before set days existed may still send one weekday for a weekly job.
+    const old = part === "weekly" ? read.num(input, "weekday") : null;
+    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]) };
+    await store.addResponsibility(job);
+    return { content: `Added "${title}" to ${p.displayName}'s jobs: ${whenLabel(job)}.`, summary: `New job for ${p.displayName}: ${title} (${whenLabel(job)})` };
   },
 };
 
 const removeJob: AgentTool = {
   name: "remove_job",
   status: "Removing a job",
-  description: "Remove a responsibility. Get the id from get_jobs_today. The parent taps Confirm first.",
+  description: "Remove a responsibility. It can be brought back with restore_job. Get the id from get_jobs_today. The parent taps Confirm first.",
   input_schema: { type: "object", properties: { job_id: { type: "string" } }, required: ["job_id"], additionalProperties: false },
   access: { parent: "confirm" },
   async preview(ctx, input) {

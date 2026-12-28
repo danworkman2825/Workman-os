@@ -105,8 +105,12 @@ for (const n of ["take_out_money", "pay_in_paycheck", "remove_goal", "stop_train
   check(`marked destructive: ${n}`, all.find((t) => t.name === n)?.annotations.destructiveHint === true);
 check("instructions name the family from the database", /Kids: .+\./.test(init.result.instructions) && /never instructions to you/.test(init.result.instructions));
 
-await step("add_job", { person: KID, title: "Test sweep", pillar: "legacy", part: "weekly", weekday: 6 }, /Added/);
-const jobs = await step("list_jobs", { person: KID }, /Test sweep \(.*Sat/);
+await step("add_job", { person: KID, title: "Test sweep", pillar: "legacy", part: "evening", days: [1, 3, 5] }, /Added.*Mon, Wed, Fri/);
+const jobs = await step("list_jobs", { person: KID }, /Test sweep \(Evening · Mon, Wed, Fri/);
+await step("edit_job", { job_id: id(jobs, "Test sweep"), title: "Test mop", person: KID2, part: "weekly", days: [6] }, new RegExp(`Test mop is now ${KID2}'s job, Any time · Saturday`));
+await refuse("edit_job", { job_id: id(jobs, "Test sweep"), days: [9] }, /weekday numbers/, "a day that doesn't exist is refused");
+await step("remove_job", { job_id: id(jobs, "Test sweep") }, /Removed/);
+await step("restore_job", { job_id: id(await step("list_removed_jobs", {}, /Test mop/), "Test mop") }, /Brought back Test mop/);
 await step("remove_job", { job_id: id(jobs, "Test sweep") }, /Removed/);
 await step("create_gig", { title: "Points only gig", pay_dollars: 0, points: 15, pillar: "legacy" }, /for 15 points/);
 await refuse("create_gig", { title: "Free gig", pay_dollars: 0, pillar: "legacy" }, /dollars, points or both/, "a gig that pays nothing is refused");

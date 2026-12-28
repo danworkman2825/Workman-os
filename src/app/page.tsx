@@ -4,6 +4,7 @@ import { ChevronRight, CircleCheck, Clock3, TentTree, Timer, Zap } from "lucide-
 import { Avatar, Card, colorFor, SectionHead, Segments, Shortcut, TONE, Wordmark } from "@/components/ui";
 import { currentPart, getDays } from "@/lib/board";
 import { hourNow, TZ, weekStartISO } from "@/lib/dates";
+import { nextUp } from "@/lib/jobs";
 import { family } from "@/lib/family";
 import { pillarWeek } from "@/lib/insights";
 import { isDemo, store } from "@/lib/store";
@@ -39,7 +40,7 @@ export default async function KitchenBoard() {
   const trainingRows = days
     .filter((d) => training.has(d.person.id))
     .map((d) => ({ slug: d.person.slug, name: d.person.displayName, initials: d.person.initials, a: training.get(d.person.id)! }));
-  const crew = days.filter((d) => d.total > 0);
+  const crew = days.filter((d) => d.hasJobs || d.total > 0);
   const part = currentPart();
   const familyGoal = goals.find((g) => g.personId === null);
   const openGigs = gigs.filter((g) => g.status === "open");
@@ -78,7 +79,7 @@ export default async function KitchenBoard() {
               const color = colorFor(person.id, everyone);
               const goal = goals.find((g) => g.personId === person.id && g.targetPoints);
               const pts = goal ? Math.min(goalPts.get(goal.id) ?? 0, goal.targetPoints!) : 0;
-              const next = items.find((i) => !i.done && i.part === part) ?? items.find((i) => !i.done && i.part !== "weekly") ?? items.find((i) => !i.done);
+              const next = nextUp(items, part);
               return (
                 <Link key={person.id} href={`/me/${person.slug}`} className="flex min-w-0 items-center gap-3.5 rounded-card border border-line bg-card p-4 transition active:scale-[0.99] md:gap-4 md:px-5">
                   <Avatar initials={person.initials} size={54} color={color} done={left === 0} />
@@ -86,7 +87,7 @@ export default async function KitchenBoard() {
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="display min-w-0 truncate text-[22px]">{person.displayName}</span>
                       <span className={`flex flex-none items-center gap-1 text-[14px] ${left === 0 ? "font-bold text-[#1f9e6e]" : "text-muted"}`}>
-                        {left === 0 ? <><CircleCheck size={15} aria-hidden /> All done</> : `${done} of ${total} done`}
+                        {left === 0 ? <><CircleCheck size={15} aria-hidden /> {total ? "All done" : "No jobs today"}</> : `${done} of ${total} done`}
                         {goal && <span className="hidden text-muted sm:inline">{" · "}{pts >= goal.targetPoints! ? "goal hit" : `${pts}/${goal.targetPoints} pts`}</span>}
                       </span>
                     </span>
