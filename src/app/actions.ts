@@ -91,7 +91,7 @@ async function requireParent() {
   if (!(await currentParent())) throw new Error("Parents only.");
 }
 
-export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar };
+export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar; house: boolean };
 type Saved = { ok: true } | { ok: false; reason: string };
 
 async function jobChange(work: () => Promise<void>): Promise<Saved> {
@@ -116,7 +116,7 @@ export async function saveJob(id: string | null, form: JobForm): Promise<Saved> 
   if (!PARTS.includes(form.part)) return { ok: false, reason: "Pick a time of day." };
   if (form.days && !cleanDays(form.part, form.days)) return { ok: false, reason: "Pick at least one day." };
   const pillar = form.pillar && PILLARS.includes(form.pillar) ? form.pillar : undefined;
-  const job = { personId: kid.id, title, part: form.part, days: form.days };
+  const job = { personId: kid.id, title, part: form.part, days: form.days, house: form.house === true };
   return jobChange(() =>
     id ? store.editResponsibility(id, pillar ? { ...job, pillar } : job) : store.addResponsibility({ ...job, pillar: pillar ?? "character" }),
   );

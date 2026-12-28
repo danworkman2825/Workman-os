@@ -25,6 +25,8 @@ export type Responsibility = {
   /** The first day it counts with its current kid and days, so an edit never breaks a streak. */
   since: string | null;
   sortOrder: number;
+  /** Shared work around the house. These come up on Draft day; everything else stays with its kid. */
+  house: boolean;
 };
 
 export type RemovedJob = Responsibility & { removedAt: string | null };
@@ -103,6 +105,8 @@ export type Gig = {
   dueLabel: string | null;
   status: GigStatus;
   claimedBy: string | null;
+  /** Opens again by itself after it's paid. */
+  repeats?: boolean;
 };
 
 export type FamilyEvent = { id: string; title: string; detail: string | null; startsAt: string };
