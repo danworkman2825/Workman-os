@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { COLORS, shuffled } from "@/lib/games/dinos";
-import { EggArt } from "./dino-art";
+import { EggArt, NEST } from "./dino-art";
 import { CHEERS, GameFrame, NUMBER_WORDS, pick, Prompt, say, sound, type BoardProps, type GameProps } from "./kit";
 
 const MAX = [5, 5, 7, 10, 10, 10];
@@ -57,7 +57,7 @@ function Board({ level, done }: BoardProps) {
               );
             })}
           </div>
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[70px] rounded-[50%] bg-[#b98a4a] shadow-[inset_0_-14px_0_#96692f] md:h-[96px]" />
+          <div aria-hidden className="absolute inset-x-0 -bottom-[18px] h-[96px] bg-[length:100%_100%] bg-no-repeat md:-bottom-[26px] md:h-[136px]" style={{ backgroundImage: NEST }} />
         </div>
         <div className="grid w-full max-w-[560px] grid-cols-3 gap-3 landscape:w-auto landscape:grid-cols-1 landscape:gap-4">
           {choices.map((c) => (

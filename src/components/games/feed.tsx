@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { COLORS, SPECIES, shuffled, type ColorName, type Species } from "@/lib/games/dinos";
+import { COLORS, SPECIES, SPECIES_INFO, shuffled, type ColorName, type Species } from "@/lib/games/dinos";
 import { BerryArt, DinoArt, LeafArt } from "./dino-art";
 import { Draggable, GameFrame, inside, pick, Prompt, say, sound, type BoardProps, type GameProps } from "./kit";
 
@@ -12,13 +12,22 @@ const BERRY: ColorName[] = ["red", "purple", "blue", "orange", "yellow"];
 function Board({ level, done }: BoardProps) {
   const bySize = level < 2;
   const [{ bins, start }] = useState(() => {
-    const species = pick(SPECIES.filter((s) => s !== "ptero"));
+    // Only dinosaurs that come in the color asked for, and never the same kind twice.
+    const walkers = SPECIES.filter((s) => s !== "ptero");
+    const species = pick(walkers);
+    const own = SPECIES_INFO[species].colors[0];
+    const taken: Species[] = [];
+    const wearing = (color: ColorName) => {
+      const s = shuffled(walkers).find((w) => !taken.includes(w) && SPECIES_INFO[w].colors.includes(color)) ?? species;
+      taken.push(s);
+      return s;
+    };
     const bins: Bin[] = bySize
       ? [
-          { key: "big", species, color: "green", scale: 1, label: "the big dino" },
-          { key: "small", species, color: "green", scale: 0.55, label: "the baby" },
+          { key: "big", species, color: own, scale: 1, label: "the big dino" },
+          { key: "small", species, color: own, scale: 0.55, label: "the baby" },
         ]
-      : shuffled(BERRY).slice(0, level < 3 ? 2 : 3).map((color, i) => ({ key: color, species: shuffled(SPECIES.filter((s) => s !== "ptero"))[i], color, scale: 0.9, label: `the ${color} dino` }));
+      : shuffled(BERRY).slice(0, level < 3 ? 2 : 3).map((color) => ({ key: color, species: wearing(color), color, scale: 0.9, label: `the ${color} dino` }));
     const each = bySize ? (level === 0 ? 3 : 4) : 3;
     const start: Food[] = shuffled(bins.flatMap((b) => Array.from({ length: each }, () => b.key))).map((key, id) => ({ id, key }));
     return { bins, start };

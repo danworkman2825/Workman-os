@@ -17,5 +17,5 @@ export default async function PlayGame({ params }: PageProps<"/me/[slug]/games/[
   const mine = (await hatches(day.person.id)) ?? [];
   const today = todayISO();
   const buddy = mine.find((h) => h.onDate === today)?.dino ?? mine.at(-1)?.dino ?? null;
-  return <GameHost game={game as GameId} personId={day.person.id} today={today} backHref={`/me/${slug}/games`} buddy={buddy} />;
+  return <GameHost game={game as GameId} personId={day.person.id} today={today} backHref={`/me/${slug}/games`} buddy={buddy} dinos={mine.length} />;
 }

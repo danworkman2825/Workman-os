@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Volume2, X } from "lucide-react";
 import { dinoName, type Dino, type GameId } from "@/lib/games/dinos";
-import { DinoArt, LeafArt } from "./dino-art";
+import { DinoArt, HILLS, LeafArt } from "./dino-art";
 
 // ---------- Voice. The players can't read yet, so every game says what to do. ----------
 let lastSaid = "";
@@ -71,14 +71,14 @@ export const CHEERS = ["Yes!", "You got it!", "Great job!", "Roar! That's right!
 // ---------- What's kept on this iPad or phone: how far each game has got, and today's leaves. ----------
 const levelKey = (personId: string, game: string) => `wos-game:${personId}:${game}`;
 const leafKey = (personId: string, day: string) => `wos-leaves:${personId}:${day}`;
-function readNumber(key: string) {
+export function readNumber(key: string) {
   try {
     return Number(window.localStorage.getItem(key)) || 0;
   } catch {
     return 0;
   }
 }
-function writeNumber(key: string, n: number) {
+export function writeNumber(key: string, n: number) {
   try {
     window.localStorage.setItem(key, String(n));
   } catch {
@@ -91,7 +91,8 @@ export const MAX_LEVEL = 5;
 
 // ---------- The frame every game sits in. ----------
 export type BoardProps = { level: number; buddy: Dino | null; done: () => void };
-export type GameProps = { personId: string; today: string; backHref: string; buddy: Dino | null };
+/** `dinos` is how many dinosaurs are home so far; some games open more to explore as it grows. */
+export type GameProps = { personId: string; today: string; backHref: string; buddy: Dino | null; dinos: number };
 
 export function GameFrame({ id, title, rounds, personId, today, backHref, buddy, children }: GameProps & { id: GameId; title: string; rounds: number; children: (p: BoardProps) => React.ReactNode }) {
   const [state, setState] = useState(() => ({ level: Math.min(MAX_LEVEL, levelOf(personId, id)), round: 0, run: 0, won: false, leaves: leavesToday(personId, today) }));
@@ -110,7 +111,8 @@ export function GameFrame({ id, title, rounds, personId, today, backHref, buddy,
 
   return (
     <div className="fixed inset-0 z-[80] flex touch-none select-none flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[max(12px,env(safe-area-inset-top))] text-ink">
-      <header className="flex flex-none items-center gap-3 px-4 md:px-6">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[30dvh] bg-[length:100%_100%] bg-bottom bg-no-repeat opacity-70" style={{ backgroundImage: HILLS }} />
+      <header className="relative flex flex-none items-center gap-3 px-4 md:px-6">
         <Link href={backHref} aria-label="Back to Dino Valley" className="grid h-14 w-14 flex-none place-items-center rounded-[18px] border border-line bg-card">
           <X size={28} strokeWidth={2.6} aria-hidden />
         </Link>
@@ -121,7 +123,7 @@ export function GameFrame({ id, title, rounds, personId, today, backHref, buddy,
           ))}
         </div>
       </header>
-      <div key={`${state.run}-${state.round}`} className="flex min-h-0 flex-1 flex-col">
+      <div key={`${state.run}-${state.round}`} className="relative flex min-h-0 flex-1 flex-col">
         {!state.won && children({ level: state.level, buddy, done })}
       </div>
       {state.won && (
