@@ -380,5 +380,6 @@ export const leoTrack: Program = {
     { key: "vertical", label: "Vertical", unit: "in", how: "Wall reach, touch minus standing reach." },
   ],
   effortScale: "rpe",
+  gymStyle: true,
   weeks: Array.from({ length: 12 }, (_, i) => week(i + 1)),
 };

@@ -1,7 +1,9 @@
 import { todayISO, weekdayIndex } from "@/lib/dates";
+import { customize } from "./customize";
 import { programByKey } from "./programs";
 import type { TrainingLog, TrainingMark, TrainingPlan } from "./store";
 import type { Metric, Program, Session, Week } from "./types";
+import type { Workout } from "./workouts";
 
 export function daysBetween(a: string, b: string) {
   return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
@@ -11,6 +13,7 @@ export function addDaysISO(iso: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+const weekdayOf = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 export const shortDate = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${iso}T12:00:00Z`));
 
@@ -46,13 +49,24 @@ export type Athlete = {
   nextLevel: { name: string; inWeeks: number } | null;
   bests: Best[];
   daysToTarget: number | null;
-  recent: (TrainingLog & { title: string; weekNo: number })[];
+  recent: (TrainingLog & { title: string; weekNo: number; open: boolean })[];
   weekly: { n: number; done: number; total: number }[];
   /** Optional sessions this week (shown, never counted against the week). */
   extras: SessionState[];
   /** The every-day routine, if the program has one. */
   daily: Daily | null;
 };
+
+/**
+ * The workout planned for today, or null on a rest day. It's done once it's logged (today, or earlier in the week
+ * by a kid who got ahead), and catching up on a missed one today counts as today's.
+ */
+export function workoutToday(a: Athlete | null | undefined): { session: SessionState; done: boolean } | null {
+  if (!a || !a.started || a.finished) return null;
+  const planned = a.sessions.filter((s) => s.dow === weekdayIndex());
+  if (!planned.length) return null;
+  return { session: planned.find((s) => !s.done) ?? planned[0], done: a.doneToday.length > 0 || planned.every((s) => s.done) };
+}
 
 export const dailyKey = (program: Program, date: string) => `${program.key}-daily-${date}`;
 
@@ -80,10 +94,11 @@ export function better(metric: Metric, a: number, b: number) {
   return metric.lowerIsBetter ? a < b : a > b;
 }
 
-export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: TrainingMark[], today = todayISO()): Athlete | null {
-  const program = programByKey(plan.programKey);
-  if (!program) return null;
+export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: TrainingMark[], today = todayISO(), workouts: Workout[] = []): Athlete | null {
+  const base = programByKey(plan.programKey);
+  if (!base) return null;
   const mine = logs.filter((l) => l.planId === plan.id);
+  const program = customize(base, plan, workouts, mine);
   const byKey = new Map(mine.map((l) => [l.sessionKey, l]));
   const elapsed = daysBetween(plan.startedOn, today);
   const started = elapsed >= 0;
@@ -94,7 +109,9 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
   const all = week.sessions.map((s) => ({ ...s, done: byKey.get(s.key) ?? null }));
   const sessions = all.filter(counts);
   const extras = all.filter((s) => !counts(s));
-  const next = sessions.find((s) => !s.done) ?? null;
+  // Today's workout first; otherwise the earliest one still open this week.
+  const dow = weekdayOf(today);
+  const next = (started ? sessions.find((s) => !s.done && s.dow === dow) : undefined) ?? sessions.find((s) => !s.done) ?? null;
   const counted = (w: Week) => w.sessions.filter(counts);
   const prefix = `${program.key}-daily-`;
   const countedKeys = new Set(program.weeks.flatMap((w) => counted(w).map((x) => x.key)));
@@ -137,10 +154,10 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
 
   const recent = [...mine]
     .sort((a, b) => b.onDate.localeCompare(a.onDate))
-    .slice(0, 8)
+    .slice(0, 60)
     .map((l) => {
       const hit = sessionByKey(program, l.sessionKey, plan.startedOn);
-      return { ...l, title: hit?.session.title ?? "Session", weekNo: hit?.week.n ?? 0 };
+      return { ...l, title: hit?.session.title ?? l.title ?? "Session", weekNo: hit?.week.n ?? 0, open: Boolean(hit) };
     });
 
   return {

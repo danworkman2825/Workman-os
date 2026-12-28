@@ -6,39 +6,18 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { logTraining, undoTraining } from "@/app/train/actions";
 import { KIND_LABEL } from "@/components/training/bits";
 import { BODY_LABEL, fmt, KID_EFFORT, shortDate } from "@/lib/training/engine";
+import { moveKey, setsOf, type Videos } from "@/lib/training/moves";
 import type { Metric, Session } from "@/lib/training/types";
+import { Thumb } from "@/components/training/video";
+import { useTimer } from "@/components/training/use-timer";
+import { FollowAlong } from "./follow-along";
+import { MoveView } from "./move-view";
 
 type Done = { onDate: string; effort: number | null; body: string | null; minutes: number | null; note: string | null; marks: Record<string, number> } | null;
 
-function useTimer() {
-  const [end, setEnd] = useState<number | null>(null);
-  const [total, setTotal] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!end) return;
-    const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
-  }, [end]);
-  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : 0;
-  useEffect(() => {
-    if (end && left === 0) {
-      navigator.vibrate?.([200, 100, 200]);
-      const t = setTimeout(() => setEnd(null), 1500);
-      return () => clearTimeout(t);
-    }
-  }, [end, left]);
-  return {
-    left,
-    total,
-    running: end !== null,
-    start: (s: number) => { setTotal(s); setNow(Date.now()); setEnd(Date.now() + s * 1000); },
-    stop: () => setEnd(null),
-  };
-}
-
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function Player(props: {
+export type PlayerProps = {
   personId: string;
   slug: string;
   name: string;
@@ -48,11 +27,26 @@ export function Player(props: {
   metrics: Metric[];
   bests: Record<string, number | null>;
   done: Done;
-}) {
+  videos: Videos;
+  followAlong: boolean;
+  /** Set for a parent: where they change this workout. */
+  editBase?: string;
+};
+
+export function Player(props: PlayerProps) {
+  return props.followAlong ? <FollowAlong {...props} /> : <ListPlayer {...props} />;
+}
+
+function ListPlayer(props: PlayerProps) {
   const { session, done } = props;
   const router = useRouter();
   const storeKey = `wos-train-${props.personId}-${session.key}`;
-  const allItems = session.blocks.flatMap((b, bi) => b.items.map((_, ii) => `${bi}.${ii}`));
+  const moves = session.blocks.flatMap((b, bi) => b.items.map((item, ii) => ({ k: `${bi}.${ii}`, item, block: b.title })));
+  const allItems = moves.map((m) => m.k);
+  const number = new Map(allItems.map((k, i) => [k, i]));
+  // The move that's open full screen, if any. Sets tapped live here so they survive going back to the list.
+  const [open, setOpen] = useState<number | null>(null);
+  const [sets, setSets] = useState<Record<string, number>>({});
   const [checked, setChecked] = useState<Set<string>>(() => new Set(done ? allItems : []));
   const hydrated = useRef(false);
   useEffect(() => {
@@ -81,13 +75,24 @@ export function Player(props: {
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(!done);
 
-  const toggle = (k: string) =>
+  const mark = (k: string, on: boolean) =>
     setChecked((s) => {
       const n = new Set(s);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
+      if (on) n.add(k);
+      else n.delete(k);
       return n;
     });
+  const toggle = (k: string) => {
+    const on = !checked.has(k);
+    mark(k, on);
+    setSets((s) => ({ ...s, [k]: on ? setsOf(moves[number.get(k)!].item.dose) : 0 }));
+  };
+  const tapSets = (k: string, n: number) => {
+    setSets((s) => ({ ...s, [k]: n }));
+    mark(k, n >= setsOf(moves[number.get(k)!].item.dose));
+  };
+  const anyVideo = moves.some((m) => props.videos[moveKey(m.item.name)]);
+  const firstOpen = Math.max(0, moves.findIndex((m) => !checked.has(m.k)));
 
   const count = checked.size;
   const pct = Math.round((count / allItems.length) * 100);
@@ -106,6 +111,25 @@ export function Player(props: {
     });
   }
 
+  if (open !== null)
+    return (
+      <MoveView
+        moves={moves}
+        at={open}
+        videos={props.videos}
+        sets={Object.fromEntries(moves.map((m) => [m.k, checked.has(m.k) ? setsOf(m.item.dose) : sets[m.k] ?? 0]))}
+        onSets={tapSets}
+        onGo={setOpen}
+        onClose={() => { setOpen(null); window.scrollTo(0, 0); }}
+        onFinish={() => {
+          setOpen(null);
+          requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("finish")?.scrollIntoView({ block: "start" })));
+        }}
+        title={session.title}
+        editHref={props.editBase}
+      />
+    );
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-3.5 px-5 pb-56 pt-[max(22px,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between">
@@ -116,12 +140,18 @@ export function Player(props: {
         <p className="eyebrow">{session.day} · {session.minutes} min</p>
         <h1 className="display mt-1 text-[38px]">{session.title}</h1>
         <p className="mt-1 text-sm font-semibold text-muted">{session.focus}</p>
+        {!done && (
+          <button onClick={() => setOpen(firstOpen)} className="mt-3 w-full rounded-btn bg-inv py-4 text-base font-black text-oninv">
+            {count > 0 && count < allItems.length ? "Keep going, one move at a time" : "Go move by move"}
+          </button>
+        )}
+        {props.editBase && <Link href={props.editBase} className="mt-2 block py-2 text-center text-sm font-bold text-muted underline underline-offset-4">Change this workout</Link>}
       </div>
 
       {done && (
         <section className="rounded-card bg-volt p-4 text-onvolt">
           <p className="text-sm font-black ">Done {shortDate(done.onDate)}</p>
-          <p className="text-xs font-bold">Tap any step to look back at it. You can edit how it went below.</p>
+          <p className="text-xs font-bold">Tap any move to look back at it. You can edit how it went below.</p>
         </section>
       )}
 
@@ -157,7 +187,10 @@ export function Player(props: {
                         </svg>
                       )}
                     </button>
-                    <div className="min-w-0 flex-1" onClick={() => toggle(k)}>
+                    <button type="button" onClick={() => setOpen(number.get(k)!)} aria-label={`Open ${it.name}`} className="flex-none">
+                      <Thumb video={props.videos[moveKey(it.name)]} n={number.get(k)! + 1} className="w-[78px]" small={!anyVideo} />
+                    </button>
+                    <div className="min-w-0 flex-1 cursor-pointer" onClick={() => setOpen(number.get(k)!)}>
                       <p className={`text-[15px] leading-snug ${on ? "font-semibold text-muted" : "font-extrabold"}`}>{it.name}</p>
                       <p className="mt-0.5 text-sm font-bold">{it.dose}</p>
                       {it.cue && !on && <p className="mt-0.5 text-[13px] text-muted">{it.cue}</p>}
@@ -184,7 +217,7 @@ export function Player(props: {
         </section>
       ))}
 
-      <section className="rounded-card border border-line bg-card p-4">
+      <section id="finish" className="scroll-mt-4 rounded-card border border-line bg-card p-4">
         <span className="eyebrow">{done && !editing ? "How it went" : "Finish"}</span>
         {done && !editing ? (
           <div className="mt-2 text-sm">

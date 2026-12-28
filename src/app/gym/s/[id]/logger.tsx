@@ -2,10 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deleteSet, discardSession, finishSession, logSet, updateItems } from "../../actions";
+import { deleteSet, discardSession, finishSession, logSet, updateItems, type FinishExtras } from "../../actions";
+import { Thumb, VideoPlayer } from "@/components/training/video";
 import { CATEGORY_LABEL, exercise, type Category } from "@/lib/gym/library";
 import { fmtPace } from "@/lib/gym/program";
-import { fmtTime, plates, targetText, warmups, type GymSession, type SessionItem, type SetRow } from "@/lib/gym/progress";
+import { fmtTime, itemName, plates, targetText, warmups, type GymSession, type SessionItem, type SetRow } from "@/lib/gym/progress";
+import { BODY_LABEL, fmt } from "@/lib/training/engine";
+import type { Videos } from "@/lib/training/moves";
+import type { Metric } from "@/lib/training/types";
 
 type Vals = { weight: string; reps: string; meters: string; time: string };
 type Logged = { weight: number | null; reps: number | null; meters: number | null; seconds: number | null; isPr: boolean; state: "saving" | "saved" | "error" };
@@ -25,9 +29,13 @@ function parseTime(s: string) {
   if (p.some((x) => !Number.isFinite(x))) return null;
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0];
 }
+const restFor = (seconds: number) => ({ endsAt: Date.now() + seconds * 1000, total: seconds });
 const FEEL = ["Rough", "Heavy", "Solid", "Strong", "Flying"];
 
-export function Logger({ session, sets, last, library }: { session: GymSession; sets: SetRow[]; last: Last; library: Lib }) {
+/** Extra questions for a kid's workout: what the parents' training page shows, and any tests in it. */
+export type Athletic = { metrics: Metric[]; bests: Record<string, number | null>; marks: Record<string, string>; body: string | null; effort: number | null };
+
+export function Logger({ session, sets, last, library, home = "/gym", videos = {}, athletic }: { session: GymSession; sets: SetRow[]; last: Last; library: Lib; home?: string; videos?: Videos; athletic?: Athletic }) {
   const router = useRouter();
   const [items, setItems] = useState<(SessionItem & { hidden?: boolean })[]>(session.items);
   const [logged, setLogged] = useState<Map<string, Logged>>(
@@ -38,6 +46,8 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
   const [watch, setWatch] = useState<{ key: string; at: number } | null>(null);
   const [picker, setPicker] = useState<{ swap?: number } | null>(null);
+  const [watching, setWatching] = useState<number | null>(null);
+  const [finishError, setFinishError] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [pending, start] = useTransition();
@@ -106,6 +116,9 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
       meters: ex.measure === "distance" || ex.measure === "carry" ? num(v.meters) : null,
       seconds: ex.measure === "distance" || ex.measure === "time" || ex.measure === "carry" ? parseTime(v.time) : null,
     };
+    // Whole meters and seconds are what gets stored.
+    if (row.meters !== null) row.meters = Math.round(row.meters);
+    if (row.seconds !== null) row.seconds = Math.round(row.seconds);
     const key = k(o, n);
     setLogged((m) => new Map(m).set(key, { ...row, isPr: false, state: "saving" }));
     setEditing((s) => {
@@ -115,7 +128,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
     });
     if (it.rest > 0) {
       buzzed.current = false;
-      setRest({ endsAt: Date.now() + it.rest * 1000, total: it.rest });
+      setRest(restFor(it.rest));
     }
     logSet(session.id, { exerciseKey: it.key, exOrder: o, setNo: n, rpe: null, ...row })
       .then((r) => setLogged((m) => new Map(m).set(key, { ...row, isPr: r.isPr, state: "saved" })))
@@ -150,12 +163,19 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
   const visible = items.map((it, o) => ({ it, o })).filter(({ it }) => !it.hidden);
   const blocks = [...new Set(visible.map(({ it }) => it.block))];
 
+  /** Warm-ups and stretches in a block that are one tap each and not done yet. */
+  const quick = (b: string) => visible.filter(({ it, o }) => it.block === b && it.sets === 1 && exercise(it.key).measure === "check" && !logged.has(k(o, 1)));
+
+  function checkAll(b: string) {
+    for (const { o } of quick(b)) save(o, 1);
+  }
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col pb-40">
       {/* Top bar */}
       <div className="sticky top-0 z-20 border-b border-line bg-canvas/95 px-5 pb-3 pt-[max(14px,env(safe-area-inset-top))] backdrop-blur">
         <div className="flex items-center justify-between gap-3">
-          <button onClick={() => router.push("/gym")} className="eyebrow">← Gym</button>
+          <button onClick={() => router.push(home)} className="eyebrow">← Gym</button>
           <span className="font-mono text-sm font-bold tabular-nums">{fmtTime(elapsed)}</span>
           <button onClick={() => setFinishing(true)} className="rounded-btn bg-inv px-4 py-2 text-xs font-black text-oninv">Finish</button>
         </div>
@@ -174,18 +194,29 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
         )}
         {blocks.map((b) => (
           <section key={b} className="flex flex-col gap-3">
-            <p className="eyebrow px-1 pt-1">{b}</p>
+            <div className="flex items-center justify-between px-1 pt-1">
+              <p className="eyebrow">{b}</p>
+              {quick(b).length > 1 && (
+                <button onClick={() => checkAll(b)} className="min-h-9 rounded-btn px-2 text-xs font-extrabold text-muted underline underline-offset-4">Check all</button>
+              )}
+            </div>
             {visible.filter(({ it }) => it.block === b).map(({ it, o }) => {
               const ex = exercise(it.key);
               const loggedHere = Array.from({ length: it.sets }, (_, i) => logged.has(k(o, i + 1))).filter(Boolean).length;
               const lastSets = last[it.key];
               const draftW = num(valsFor(o, Math.min(it.sets, loggedHere + 1)).weight);
+              const video = it.move ? videos[it.move] : undefined;
+              const taps = ex.measure === "check";
               const isMain = ex.barbell && b === "Strength" && it.weight;
               return (
                 <article key={o} className={`rounded-card border bg-card ${loggedHere === it.sets ? "border-line opacity-80" : "border-line"}`}>
+                  {video && watching === o && <div className="p-2 pb-0"><VideoPlayer video={video} name={itemName(it)} autoStart /></div>}
                   <header className="flex items-start justify-between gap-2 px-4 pt-3.5">
-                    <div className="min-w-0">
-                      <h2 className="text-[17px] font-extrabold leading-tight">{ex.name}</h2>
+                    {video && watching !== o && (
+                      <button onClick={() => setWatching(o)} aria-label={`Watch: ${itemName(it)}`} className="mr-1 flex-none"><Thumb video={video} n={o + 1} className="w-[84px]" /></button>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-[17px] font-extrabold leading-tight">{itemName(it)}</h2>
                       <p className="mt-0.5 text-[13px] font-bold">{targetText(it)}{it.rpe ? ` · RPE ${it.rpe}` : ""}</p>
                       {it.why && <p className="mt-0.5 text-[11px] font-semibold text-muted">{it.why}</p>}
                     </div>
@@ -200,7 +231,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
                   </header>
 
                   {(it.note || ex.cue) && <p className="px-4 pt-1.5 text-[12px] font-medium text-muted">{it.note ?? ex.cue}</p>}
-                  {lastSets && (
+                  {lastSets && !taps && (
                     <p className="px-4 pt-1 text-[11px] font-semibold text-muted">
                       Last time: {lastSets.map((s) => (s.weight ? `${s.weight}x${s.reps ?? ""}` : s.reps ? `${s.reps}` : s.seconds ? fmtTime(s.seconds) : `${s.meters ?? ""}m`)).join(", ")}
                     </p>
@@ -214,6 +245,25 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
                     </p>
                   ) : null}
 
+                  {taps ? (
+                    <ol className="flex flex-wrap gap-2 px-4 pb-3.5 pt-3">
+                      {Array.from({ length: it.sets }, (_, i) => i + 1).map((n) => {
+                        const done = logged.get(k(o, n));
+                        return (
+                          <li key={n} className={it.sets === 1 ? "w-full" : ""}>
+                            <button
+                              onClick={() => (done && done.state !== "error" ? unlog(o, n) : save(o, n))}
+                              aria-pressed={Boolean(done)}
+                              aria-label={`${itemName(it)}${it.sets > 1 ? `, set ${n}` : ""} done`}
+                              className={`grid h-11 place-items-center rounded-btn text-sm font-black ${it.sets === 1 ? "w-full" : "w-11"} ${done?.state === "error" ? "border-2 border-red-600 text-red-600" : done ? "bg-inv text-oninv" : "border-2 border-ink"}`}
+                            >
+                              {done?.state === "error" ? "!" : done ? <Check /> : it.sets === 1 ? "Done" : n}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : (
                   <ol className="mt-2 px-2 pb-2">
                     {Array.from({ length: it.sets }, (_, i) => i + 1).map((n) => {
                       const key = k(o, n);
@@ -252,12 +302,13 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
                       );
                     })}
                   </ol>
-                  <button
+                  )}
+                  {!(taps && it.sets === 1) && <button
                     onClick={() => persistItems(items.map((x, i) => (i === o ? { ...x, sets: x.sets + 1 } : x)))}
                     className="w-full border-t border-line py-2.5 text-xs font-black uppercase tracking-wide text-muted"
                   >
                     + Set
-                  </button>
+                  </button>}
                 </article>
               );
             })}
@@ -301,7 +352,7 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
           onPick={(key) => {
             const ex = exercise(key);
             if (picker.swap !== undefined) {
-              persistItems(items.map((x, i) => (i === picker.swap ? { ...x, key, weight: undefined, why: `Swapped in for ${exercise(x.key).name}`, note: undefined, rest: ex.rest || x.rest } : x)));
+              persistItems(items.map((x, i) => (i === picker.swap ? { ...x, key, name: undefined, dose: undefined, move: undefined, rpe: undefined, ...(["load", "body"].includes(ex.measure) ? { reps: x.reps ?? 10 } : {}), weight: undefined, why: `Swapped in for ${itemName(x)}`, note: undefined, rest: ex.rest || x.rest } : x)));
             } else {
               const distance = ex.measure === "distance" || ex.measure === "carry";
               persistItems([...items, { key, block: session.kind === "own" ? "Workout" : "Added", sets: 3, reps: ex.measure === "load" || ex.measure === "body" ? 10 : undefined, meters: distance ? 500 : undefined, rest: ex.rest || 60 }]);
@@ -317,10 +368,18 @@ export function Logger({ session, sets, last, library }: { session: GymSession; 
           sets={doneCount}
           onCancel={() => setFinishing(false)}
           onDiscard={() => start(() => discardSession(session.id))}
-          onFinish={(feel, notes) =>
+          athletic={athletic}
+          before={session}
+          failed={finishError}
+          onFinish={(feel, notes, extras) =>
             start(async () => {
-              await finishSession(session.id, feel, notes);
-              router.refresh();
+              setFinishError(false);
+              try {
+                await finishSession(session.id, feel, notes, extras);
+                router.refresh();
+              } catch {
+                setFinishError(true);
+              }
             })
           }
         />
@@ -343,6 +402,8 @@ function show(measure: string, l: Logged) {
       return <span>{l.meters ? `${l.meters} m` : ""} {l.seconds ? fmtTime(l.seconds) : ""}{l.meters && l.seconds && l.meters >= 200 ? <span className="text-muted"> · {fmtPace((l.seconds / l.meters) * 1000)}</span> : null}</span>;
     case "carry":
       return <span>{l.weight ? `${l.weight} lb · ` : ""}{l.meters ?? 0} m{l.seconds ? ` · ${fmtTime(l.seconds)}` : ""}</span>;
+    case "check":
+      return <span>Done</span>;
     default:
       return <span>{fmtTime(l.seconds ?? 0)}</span>;
   }
@@ -387,9 +448,9 @@ function Picker({ library, swapFrom, onPick, onClose }: { library: Lib; swapFrom
   const list = library.filter((e) => e.name.toLowerCase().includes(q.toLowerCase()) && e.key !== swapFrom?.key);
   const cats = [...new Set(list.map((e) => e.category))].sort((a, b) => (a === fromCat ? -1 : b === fromCat ? 1 : 0));
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-canvas">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-canvas">
       <div className="flex items-center gap-2 border-b border-line px-4 pb-3 pt-[max(14px,env(safe-area-inset-top))]">
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={swapFrom ? `Swap ${exercise(swapFrom.key).name} for…` : "Search exercises"} className="h-11 min-w-0 flex-1 rounded-btn border border-line bg-card px-3 text-base font-semibold" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={swapFrom ? `Swap ${itemName(swapFrom)} for…` : "Search exercises"} className="h-11 min-w-0 flex-1 rounded-btn border border-line bg-card px-3 text-base font-semibold" />
         <button onClick={onClose} className="h-11 px-3 text-xs font-black text-muted">Close</button>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-10">
@@ -415,13 +476,16 @@ function Picker({ library, swapFrom, onPick, onClose }: { library: Lib; swapFrom
   );
 }
 
-export function FinishSheet({ busy, sets, onFinish, onCancel, onDiscard }: { busy: boolean; sets: number; onFinish: (feel: number | null, notes: string) => void; onCancel: () => void; onDiscard: () => void }) {
-  const [feel, setFeel] = useState<number | null>(null);
-  const [notes, setNotes] = useState("");
+export function FinishSheet({ busy, sets, athletic, before, failed = false, onFinish, onCancel, onDiscard }: { busy: boolean; sets: number; athletic?: Athletic; before?: Pick<GymSession, "feel" | "notes">; failed?: boolean; onFinish: (feel: number | null, notes: string, extras?: FinishExtras) => void; onCancel: () => void; onDiscard: () => void }) {
+  const [feel, setFeel] = useState<number | null>(before?.feel ?? null);
+  const [notes, setNotes] = useState(before?.notes ?? "");
   const [sure, setSure] = useState(false);
+  const [effort, setEffort] = useState<number | null>(athletic?.effort ?? null);
+  const [body, setBody] = useState<string | null>(athletic?.body ?? null);
+  const [marks, setMarks] = useState<Record<string, string>>(athletic?.marks ?? {});
   return (
-    <div className="fixed inset-0 z-40 flex items-end bg-black/40" onClick={onCancel}>
-      <div className="mx-auto w-full max-w-[620px] rounded-t-[16px] bg-card p-5 pb-[max(20px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex items-end bg-black/40" onClick={onCancel}>
+      <div className="mx-auto w-full max-h-[92dvh] max-w-[620px] overflow-y-auto rounded-t-[16px] bg-card p-5 pb-[max(20px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
         <p className="display text-[28px]">Finish up</p>
         <p className="mt-1 text-sm font-semibold text-muted">{sets} sets logged. How did it feel?</p>
         <div className="mt-3 grid grid-cols-5 gap-1.5">
@@ -429,8 +493,38 @@ export function FinishSheet({ busy, sets, onFinish, onCancel, onDiscard }: { bus
             <button key={f} onClick={() => setFeel(i + 1)} className={`rounded-btn py-3 text-[11px] font-black ${feel === i + 1 ? "bg-inv text-oninv" : "border border-line"}`}>{f}</button>
           ))}
         </div>
+        {athletic && (
+          <>
+            <p className="mt-4 text-sm font-semibold text-muted">How hard was it, 1 to 10?</p>
+            <div className="mt-2 grid grid-cols-10 gap-1">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                <button key={n} aria-pressed={effort === n} onClick={() => setEffort(n)} className={`h-11 rounded-[8px] text-sm font-black ${effort === n ? "bg-inv text-oninv" : "border border-line"}`}>{n}</button>
+              ))}
+            </div>
+            <p className="mt-4 text-sm font-semibold text-muted">How does your body feel?</p>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {Object.entries(BODY_LABEL).map(([key, label]) => (
+                <button key={key} aria-pressed={body === key} onClick={() => setBody(key)} className={`min-h-11 rounded-btn px-1 py-2 text-[11px] font-black leading-tight ${body === key ? "bg-inv text-oninv" : "border border-line"}`}>{label}</button>
+              ))}
+            </div>
+            {athletic.metrics.length > 0 && (
+              <>
+                <p className="mt-4 text-sm font-semibold text-muted">Test results. Your best try for each.</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {athletic.metrics.map((m) => (
+                    <label key={m.key} className="rounded-btn border border-line p-2.5 text-xs font-bold text-muted">{m.label}
+                      <input inputMode={m.unit === "in" ? "text" : "decimal"} value={marks[m.key] ?? ""} onChange={(e) => setMarks({ ...marks, [m.key]: e.target.value })} placeholder={m.unit === "in" ? `inches or 6'4"` : m.unit === "s" ? "seconds" : "count"} className="mt-1 h-11 w-full rounded-btn border border-line bg-canvas px-2.5 text-base font-bold text-ink" />
+                      <span className="mt-1 block text-[11px] font-medium">{athletic.bests[m.key] != null ? `Best ${fmt(m, athletic.bests[m.key]!)}` : m.how}</span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for next time (optional)" rows={2} className="mt-3 w-full rounded-btn border border-line bg-canvas p-3 text-sm font-semibold" />
-        <button disabled={busy} onClick={() => onFinish(feel, notes)} className="mt-3 w-full rounded-btn bg-volt py-4 text-base font-black text-onvolt disabled:opacity-60">
+        {failed && <p role="alert" className="mt-3 text-sm font-bold text-red-600">That didn&apos;t save. Your sets are safe. Try again.</p>}
+        <button disabled={busy} onClick={() => onFinish(feel, notes, athletic && { effort, body, marks })} className="mt-3 w-full rounded-btn bg-volt py-4 text-base font-black text-onvolt disabled:opacity-60">
           {busy ? "Saving…" : "Finish session"}
         </button>
         <div className="mt-2 flex justify-between">

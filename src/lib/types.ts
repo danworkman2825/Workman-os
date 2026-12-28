@@ -27,6 +27,8 @@ export type Responsibility = {
   sortOrder: number;
   /** Shared work around the house. These come up on Draft day; everything else stays with its kid. */
   house: boolean;
+  /** Checked off on the kid's training page instead of the daily list. Still part of finishing the day. */
+  fitness: boolean;
 };
 
 export type RemovedJob = Responsibility & { removedAt: string | null };
