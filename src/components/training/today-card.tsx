@@ -13,7 +13,8 @@ const Tick = ({ size = 18 }: { size?: number }) => (
 /** "6 moves", or the moves themselves when there are only a few. */
 function inside(p: TodayPart) {
   const items = p.blocks.flatMap((b) => b.items);
-  if (p.kind !== "jobs") return `${items.length} ${items.length === 1 ? "move" : "moves"}`;
+  // Says up front which part needs somebody, so the rest can be done alone while they wait.
+  if (p.kind !== "jobs") return `${items.length} ${items.length === 1 ? "move" : "moves"}${items.some((i) => i.parent) ? " · with a grown-up" : ""}`;
   return p.jobs.length > 1 || p.jobs[0].title !== p.title ? p.jobs.map((j) => j.title).join(", ") : null;
 }
 
