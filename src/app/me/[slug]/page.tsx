@@ -21,6 +21,7 @@ import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
 import { loadPointsRow, PointsRow } from "./points-row";
 import { TaskRow } from "./task-row";
+import { AddFirstJob, DayPart } from "./day-part";
 import { HomeworkCard } from "./homework-card";
 import { homework } from "@/lib/homework";
 import { todayISO } from "@/lib/dates";
@@ -99,6 +100,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const canLogPay = me.role === "teen" && viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent");
   // Anyone can open a kid's page on the kitchen iPad, so today's mood only shows to that kid's own phone and parents.
   const seesMood = Boolean(viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent"));
+  // Parents can add a job right here from their own phone. The database doesn't let the kitchen iPad or the kids change jobs.
+  const addFor = viewerMe?.role === "parent" && me.role !== "parent" ? { id: me.id, name: me.displayName } : null;
   const familyGoal = familyGoalProgress(goals, goalPts);
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
@@ -144,36 +147,28 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
         <div className="flex min-w-0 flex-col gap-4">
           <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{choresDone} of {daily.length} done</span>} />
-          {groups.map(({ part, label, items }) => {
-            const open = part === now || part === "weekly" || part === "week" || (part === "afternoon" && now === "evening") || (part === "morning" && items.some((i) => !i.done));
-            const doneCount = items.filter((i) => i.done).length;
-            if (!open)
-              return (
-                <Card key={part} className="flex items-center justify-between px-4 py-3">
-                  <span className="eyebrow">{label}</span>
-                  <span className="text-sm font-bold text-muted">
-                    {doneCount === items.length ? "All done" : now === "morning" && part !== "morning" ? `${items.length} ${items.length === 1 ? "job" : "jobs"} ${part === "evening" ? "tonight" : "later"}` : `${doneCount} of ${items.length}`}
-                  </span>
-                </Card>
-              );
-            return (
-              <Card key={part} className="px-4 py-1">
-                <div className="flex items-baseline justify-between pt-3">
-                  <span className="eyebrow">{label}</span>
-                  {part === now && <span className="rounded-[6px] bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-onvolt">Now</span>}
-                </div>
-                <ul>
-                  {items.map((i) =>
-                    i.id.startsWith("hw:") && hw ? (
-                      <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
-                    ) : (
-                      <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} />
-                    ),
-                  )}
-                </ul>
-              </Card>
-            );
-          })}
+          {groups.map(({ part, label, items }) => (
+            <DayPart
+              key={part}
+              part={part}
+              label={label}
+              titles={items.map((i) => i.title)}
+              done={items.filter((i) => i.done).length}
+              isNow={part === now}
+              startOpen={part === now || part === "weekly" || part === "week" || (part === "afternoon" && now === "evening") || (part === "morning" && items.some((i) => !i.done))}
+              addFor={addFor}
+              pillars={on.mvscl}
+            >
+              {items.map((i) =>
+                i.id.startsWith("hw:") && hw ? (
+                  <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
+                ) : (
+                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} />
+                ),
+              )}
+            </DayPart>
+          ))}
+          {addFor && groups.length === 0 && <AddFirstJob addFor={addFor} pillars={on.mvscl} />}
           {athlete ? <TrainingCard a={athlete} slug={me.slug} fit={fit} /> : fit.length > 0 && <Card className="p-4"><span className="eyebrow">Training</span><FitnessLine fit={fit} slug={me.slug} /></Card>}
         </div>
 
