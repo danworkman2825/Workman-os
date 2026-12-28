@@ -19,7 +19,7 @@ export const upNextData = cache(async () => {
   return { now, events, people, sources };
 });
 
-/** Top of the kitchen board: today's plan, with tomorrow beside it (below it on phones), from every synced calendar. */
+/** Under the family progress card on the kitchen board: today's plan, with tomorrow beside it (below it on phones), from every synced calendar. */
 export async function TodayCalendar() {
   const { now, events, people, sources } = await upNextData();
   const today = denverDay(now);
@@ -44,16 +44,16 @@ export async function TodayCalendar() {
     <Card className="px-[18px] pb-2 pt-4 md:px-6 md:pb-3 md:pt-5">
       <CalendarPulse />
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="display text-[26px] md:text-[32px]">{weekday}, {date}</h1>
+        <h2 className="display text-[26px] md:text-[32px]">{weekday}, {date}</h2>
         <Link href="/calendar" className="flex-none text-[14px] font-bold text-muted">Full calendar →</Link>
       </div>
       <div className="mt-3 grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
         <section className="min-w-0">
-          <h2 className="eyebrow">Today</h2>
+          <h3 className="eyebrow">Today</h3>
           {list(todays, 6, "Nothing else on the calendar today.")}
         </section>
         <section className="min-w-0 md:border-l md:border-line md:pl-8">
-          <h2 className="eyebrow">Tomorrow</h2>
+          <h3 className="eyebrow">Tomorrow</h3>
           {list(next, 4, "Nothing planned yet.")}
         </section>
       </div>
