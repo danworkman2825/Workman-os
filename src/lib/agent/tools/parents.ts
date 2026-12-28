@@ -85,7 +85,7 @@ const listJobs = direct({
     if (!list.length) return { content: "No jobs set up." };
     return {
       content: list
-        .map((r) => `- ${nameOf(ctx, r.personId)}: ${r.title} (${whenLabel(r)}; ${PILLAR_LABEL[r.pillar]}) [id ${r.id}]`)
+        .map((r) => `- ${nameOf(ctx, r.personId)}: ${r.title} (${whenLabel(r)}; ${PILLAR_LABEL[r.pillar]}${r.house ? "; house job" : ""}) [id ${r.id}]`)
         .join("\n"),
     };
   },
@@ -94,9 +94,9 @@ const listJobs = direct({
 const editJob = direct({
   name: "edit_job",
   status: "Changing the job",
-  description: "Change a job that's already set up: its name, who it's for, time of day (part; weekly means any time of day), or days. Send only what changes. every_day: true clears set days.",
+  description: "Change a job that's already set up: its name, who it's for, time of day (part; weekly means any time of day), days, or whether it's a house job (shared, comes up on Draft day). Send only what changes. every_day: true clears set days.",
   input_schema: obj(
-    { job_id: idProp("list_jobs"), title: { type: "string" }, person: personProp, part: { type: "string", enum: PARTS }, days: daysProp, every_day: { type: "boolean" } },
+    { job_id: idProp("list_jobs"), title: { type: "string" }, person: personProp, part: { type: "string", enum: PARTS }, days: daysProp, every_day: { type: "boolean" }, house_job: { type: "boolean" } },
     ["job_id"],
   ),
   async run(ctx, input) {
@@ -108,6 +108,7 @@ const editJob = direct({
       personId: input.person === undefined ? r.personId : kid(ctx, input).id,
       part,
       days: read.bool(input, "every_day") ? [0, 1, 2, 3, 4, 5, 6] : readDays(input) ?? r.days,
+      house: read.bool(input, "house_job") ?? r.house,
     };
     await store.editResponsibility(r.id, job);
     return did(`${job.title} is now ${nameOf(ctx, job.personId)}'s job, ${whenLabel(job)}`);

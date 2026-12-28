@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Avatar, Card, InkCard, VoltBar } from "@/components/ui";
 import { family } from "@/lib/family";
 import { features } from "@/lib/features";
+import { prizes } from "@/lib/prizes";
 import { store } from "@/lib/store";
 import { dollars } from "@/lib/types";
 
 // Kitchen view of every gig. Kids claim from their own screen.
 export default async function Gigs() {
-  const [people, gigs, goals, on] = await Promise.all([store.people(), family.gigs(), family.goals(), features()]);
+  const [people, gigs, goals, on, pts] = await Promise.all([store.people(), family.gigs(), family.goals(), features(), prizes.gigPoints()]);
   const name = (id: string | null) => people.find((p) => p.id === id);
   const familyGoal = goals.find((g) => g.personId === null);
   const open = gigs.filter((g) => g.status === "open");
@@ -32,7 +33,7 @@ export default async function Gigs() {
       <div className="grid gap-2.5 md:grid-cols-2">
         {open.map((g) => (
           <Card key={g.id} className="flex items-center gap-4 p-4">
-            <span className="display w-20 flex-none text-[30px]">{dollars(g.payCents)}</span>
+            <span className="display w-20 flex-none text-[30px]">{g.payCents ? dollars(g.payCents) : `${pts.get(g.id) ?? 0} pts`}</span>
             <div className="min-w-0">
               <p className="font-extrabold">{g.title}</p>
               <p className="text-xs text-muted">
@@ -45,6 +46,8 @@ export default async function Gigs() {
         ))}
         {open.length === 0 && <p className="text-sm text-muted">No open gigs right now.</p>}
       </div>
+
+      <Link href="/gigs/ideas" className="grid min-h-[52px] place-items-center rounded-btn border border-ring bg-card text-[16px] font-bold">Gig ideas</Link>
 
       {taken.length > 0 && (
         <Card className="p-4">

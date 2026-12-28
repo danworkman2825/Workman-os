@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { TodayCalendar, upNextData } from "@/components/calendar/up-next";
-import { ChevronRight, CircleCheck, Clock3, TentTree, Timer, Zap } from "lucide-react";
+import { ChevronRight, CircleCheck, Clock3, Shuffle, TentTree, Timer, Zap } from "lucide-react";
 import { Avatar, Card, colorFor, SectionHead, Segments, Shortcut, TONE, Wordmark } from "@/components/ui";
 import { currentPart, getDays } from "@/lib/board";
 import { hourNow, TZ, weekStartISO } from "@/lib/dates";
@@ -13,6 +13,7 @@ import { KitchenTraining } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { KitchenReading, KitchenShelves } from "@/components/reading/cards";
 import { loadReading } from "@/lib/reading";
+import { draftDue, draftInfo } from "@/lib/draft";
 import { features } from "@/lib/features";
 
 function greeting() {
@@ -26,7 +27,7 @@ export default async function KitchenBoard() {
   const respP = store.responsibilities();
   // Switched-off features don't load at all.
   const onP = features();
-  const [days, goals, gigs, training, goalPts, on, week, note, read] = await Promise.all([
+  const [days, goals, gigs, training, goalPts, on, week, note, read, draft] = await Promise.all([
     getDays(),
     family.goals(),
     family.gigs(),
@@ -36,6 +37,7 @@ export default async function KitchenBoard() {
     onP.then((f) => (f.mvscl ? pillarWeek(respP) : null)),
     onP.then((f) => (f.faith ? family.weeklyNote(weekStartISO()) : null)),
     onP.then((f) => (f.reading ? loadReading() : null)),
+    draftInfo(),
   ]);
   const trainingRows = days
     .filter((d) => training.has(d.person.id))
@@ -132,6 +134,9 @@ export default async function KitchenBoard() {
         </aside>
 
         <section aria-label="Shortcuts" className="grid grid-cols-1 content-start gap-3 md:grid-cols-3 lg:grid-cols-1">
+          {draftDue(draft) && (
+            <Shortcut href="/draft" icon={Shuffle} tone={TONE.coral} title="Draft day" sub={draft.lastOn ? "Time to trade house jobs" : "Hand out the house jobs together"} className="md:col-span-3 lg:col-span-1" />
+          )}
           {familyGoal && (
             <Shortcut
               href="/gigs"
