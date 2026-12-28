@@ -57,6 +57,17 @@ export type Athlete = {
   daily: Daily | null;
 };
 
+/**
+ * The workout planned for today, or null on a rest day. It's done once it's logged (today, or earlier in the week
+ * by a kid who got ahead), and catching up on a missed one today counts as today's.
+ */
+export function workoutToday(a: Athlete | null | undefined): { session: SessionState; done: boolean } | null {
+  if (!a || !a.started || a.finished) return null;
+  const planned = a.sessions.filter((s) => s.dow === weekdayIndex());
+  if (!planned.length) return null;
+  return { session: planned.find((s) => !s.done) ?? planned[0], done: a.doneToday.length > 0 || planned.every((s) => s.done) };
+}
+
 export const dailyKey = (program: Program, date: string) => `${program.key}-daily-${date}`;
 
 function weekNoOn(program: Program, startedOn: string | undefined, date: string) {

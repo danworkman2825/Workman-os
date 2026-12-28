@@ -2,14 +2,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Avatar, Card, InkCard, VoltBar, colorFor } from "@/components/ui";
 import { Spark } from "@/components/training/bits";
+import { FitnessCard } from "@/components/training/fitness-card";
 import { PlanCards } from "@/components/training/plan-cards";
 import { DailyCard } from "@/components/training/training-card";
 import { Thumb } from "@/components/training/video";
 import { canActFor } from "@/lib/acting";
+import { getDay } from "@/lib/board";
 import { todayISO, weekdayIndex } from "@/lib/dates";
 import { store } from "@/lib/store";
 import { DOW } from "@/lib/training/customize";
-import { BODY_LABEL, fmt, fmtDelta, KID_EFFORT, sessionByKey, shortDate, type Athlete, type SessionState } from "@/lib/training/engine";
+import { BODY_LABEL, fmt, fmtDelta, KID_EFFORT, sessionByKey, shortDate, workoutToday, type Athlete, type SessionState } from "@/lib/training/engine";
 import { athletes } from "@/lib/training/load";
 import { flatItems, moveKey, type Videos } from "@/lib/training/moves";
 import { workouts } from "@/lib/training/workouts";
@@ -29,7 +31,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
   const people = await store.people();
   const person = people.find((p) => p.slug === slug);
   if (!person) notFound();
-  const [allowed, all, me, videos] = await Promise.all([canActFor(person.id), athletes(), store.me(), workouts.videos()]);
+  const [allowed, all, me, videos, day] = await Promise.all([canActFor(person.id), athletes(), store.me(), workouts.videos(), getDay(slug)]);
   if (!allowed) redirect(`/who/${slug}`);
   const a = all.get(person.id);
   const asParent = me?.role === "parent" && me.id !== person.id;
@@ -40,13 +42,16 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
       <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-10 pt-[max(22px,env(safe-area-inset-top))]">
         <Link href={back} className="eyebrow">← Back</Link>
         <h1 className="display text-[36px]">Training</h1>
+        <FitnessCard day={day} workoutHref={null} />
         <Card className="p-5 text-sm text-muted">No training plan yet. Mom or Dad can pick one on the Parents page.</Card>
       </main>
     );
   }
 
   const { program } = a;
-  if (program.gymStyle) return <AthleteGym a={a} person={person} people={people} all={all} videos={videos} back={back} asParent={asParent} tab={sp.tab} pick={sp.s} />;
+  const planned = workoutToday(a);
+  const fitness = <FitnessCard day={day} workoutHref={planned && (program.gymStyle ? `/train/${slug}?s=${encodeURIComponent(planned.session.key)}` : `/train/${slug}/${planned.session.key}`)} />;
+  if (program.gymStyle) return <AthleteGym a={a} person={person} people={people} all={all} videos={videos} back={back} asParent={asParent} tab={sp.tab} pick={sp.s} fitness={fitness} />;
   const tab: Tab = sp.tab === "log" || sp.tab === "records" ? sp.tab : "today";
   const justDid =
     typeof sp.done !== "string" ? undefined
@@ -88,6 +93,8 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
           {prs.length > 0 && <p className="mt-2 text-sm font-black ">New best: {prs.join(" · ")}</p>}
         </section>
       )}
+
+      {tab === "today" && fitness}
 
       {tab === "log" ? <Log a={a} slug={slug} /> : tab === "records" ? <Records a={a} /> : program.followAlong ? <PlayHome a={a} slug={slug} videos={videos} /> : <GymHome a={a} slug={slug} videos={videos} crew={crew} all={all} people={people} />}
     </main>

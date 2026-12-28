@@ -24,7 +24,7 @@ import { TaskRow } from "./task-row";
 import { HomeworkCard } from "./homework-card";
 import { homework } from "@/lib/homework";
 import { todayISO } from "@/lib/dates";
-import { TrainingCard } from "@/components/training/training-card";
+import { FitnessLine, TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { MyReadingCard } from "@/components/reading/cards";
 import { reading } from "@/lib/reading";
@@ -82,7 +82,13 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
       })()
     : null;
   const now = currentPart();
-  const groups = GROUPS.map((g) => ({ part: g.key, label: g.label, items: day.items.filter(g.has) })).filter((g) => g.items.length);
+  // Fitness lives on the training page. It isn't on this list, but the day isn't done without it.
+  const chores = day.items.filter((i) => !i.fitness);
+  const daily = chores.filter((i) => !isOnceAWeek(i));
+  const choresDone = daily.filter((i) => i.done).length;
+  const fit = day.items.filter((i) => i.fitness);
+  const fitLeft = fit.filter((i) => !i.done && !isOnceAWeek(i)).length;
+  const groups = GROUPS.map((g) => ({ part: g.key, label: g.label, items: chores.filter(g.has) })).filter((g) => g.items.length);
   const left = day.total - day.done;
   const clear = clearToEarn(day.items);
   const myGoals = goals.filter((g) => g.personId === me.id);
@@ -107,10 +113,13 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const nextItem =
     nextUp(day.items.filter((i) => !i.id.startsWith("hw:")), now);
   const goalLeft = goal?.targetPoints ? Math.max(0, goal.targetPoints - pts) : null;
-  const nextSub = nextItem
-    ? isOnceAWeek(nextItem) ? "Any day this week" : `${PART_LABEL[nextItem.part]} · job ${day.done + 1} of ${day.total}`
+  const train = nextItem?.fitness ? { href: `/train/${me.slug}` } : null;
+  const nextSub = train
+    ? `${fitLeft} ${fitLeft === 1 ? "thing" : "things"} left on your training page.`
+    : nextItem
+    ? isOnceAWeek(nextItem) ? "Any day this week" : `${PART_LABEL[nextItem.part]} · job ${choresDone + 1} of ${daily.length}`
     : clear
-      ? "Every job's done. Pick a gig or take a break."
+      ? `${fit.length ? "Jobs and training are" : "Every job's"} done. Pick a gig or take a break.`
       : "Homework's the last one. Open it below.";
 
   return (
@@ -128,14 +137,14 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         <p className="-mt-1 flex items-center gap-1.5 text-[14px] font-bold"><Flame size={16} className="text-[#e0664f]" aria-hidden /> {streak}-day streak</p>
       )}
 
-      <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} gamesHref={myHatches && left === 0 ? `/me/${me.slug}/games` : null} />
+      <NextJob id={train ? null : nextItem?.id ?? null} title={train ? "Time to train" : nextItem?.title ?? null} trainHref={train?.href ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} gamesHref={myHatches && left === 0 ? `/me/${me.slug}/games` : null} />
 
       {myHatches && <EggCard personId={me.id} today={hwToday} done={day.done} total={day.total} hatched={left === 0 ? hatchedToday : null} href={`/me/${me.slug}/games`} />}
 
       {/* iPhone: one column. iPad: jobs on the left, everything else beside them. */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
         <div className="flex min-w-0 flex-col gap-4">
-          <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{day.done} of {day.total} done</span>} />
+          <SectionHead title="Today's jobs" right={<span className="text-[15px] text-muted">{choresDone} of {daily.length} done</span>} />
           {groups.map(({ part, label, items }) => {
             const open = part === now || part === "weekly" || part === "week" || (part === "afternoon" && now === "evening") || (part === "morning" && items.some((i) => !i.done));
             const doneCount = items.filter((i) => i.done).length;
@@ -166,7 +175,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
               </Card>
             );
           })}
-
+          {athlete ? <TrainingCard a={athlete} slug={me.slug} fit={fit} /> : fit.length > 0 && <Card className="p-4"><span className="eyebrow">Training</span><FitnessLine fit={fit} slug={me.slug} /></Card>}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
@@ -215,8 +224,6 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           )}
 
           {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
-
-          {athlete && <TrainingCard a={athlete} slug={me.slug} />}
 
           <Card id="gigs" className="px-4 py-3.5">
             <div className="flex items-baseline justify-between">

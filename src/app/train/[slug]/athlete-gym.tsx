@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Chip } from "@/app/gym/gym-ui";
 import { Spark } from "@/components/training/bits";
@@ -23,10 +24,12 @@ type Props = {
   tab: string | string[] | undefined;
   /** A workout tapped in the week, to look at before starting it. */
   pick: string | string[] | undefined;
+  /** Today's fitness jobs and workout, above everything else on Today. */
+  fitness: ReactNode;
 };
 
 /** The parents' Gym, running on a kid's own training plan: Today, Log and Plan, with every set logged. */
-export async function AthleteGym({ a, person, people, all, videos, back, asParent, tab: rawTab, pick }: Props) {
+export async function AthleteGym({ a, person, people, all, videos, back, asParent, tab: rawTab, pick, fitness }: Props) {
   const tab: Tab = rawTab === "log" || rawTab === "records" ? "log" : rawTab === "plan" ? "plan" : "today";
   const [history, sessions] = await Promise.all([gym.history(person.id), gym.sessions([person.id], addDays(mondayOf(todayISO()), -7 * 11))]);
   const base = `/train/${person.slug}`;
@@ -52,6 +55,7 @@ export async function AthleteGym({ a, person, people, all, videos, back, asParen
           </nav>
         </div>
       </header>
+      {tab === "today" && fitness}
       {tab === "log" ? <Log a={a} person={person} history={history} sessions={sessions} />
         : tab === "plan" ? <Plan a={a} history={history} />
         : <Today a={a} person={person} people={people} all={all} videos={videos} history={history} sessions={sessions} pick={typeof pick === "string" ? pick : undefined} />}

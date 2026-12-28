@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { todayISO } from "@/lib/dates";
+import { finishDayIfDone } from "@/lib/day-done";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
 import { better, fmt, parseMark, sessionByKey } from "./engine";
@@ -81,6 +82,10 @@ export async function recordTraining(input: RecordInput, gym?: { onDate: string;
     });
   else if (kid && prs.length)
     await notify(parents, { title: `${kid.displayName} set a new best`, body: prs.join(" · "), url: "/parents/training" });
+
+  // A workout can be the last thing of the day. Saving the same one again doesn't count twice.
+  const again = athlete.recent.some((l) => l.sessionKey === input.sessionKey);
+  if (!again && (gym?.onDate ?? todayISO()) === todayISO()) await finishDayIfDone(input.personId);
 
   revalidatePath("/", "layout");
   return { ok: true, prs };

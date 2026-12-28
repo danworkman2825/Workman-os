@@ -6,10 +6,10 @@ import { cookies } from "next/headers";
 import { canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
-import { cleanDays, dueOn, isOnceAWeek, PARTS } from "@/lib/jobs";
+import { cleanDays, isOnceAWeek, PARTS } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { family } from "@/lib/family";
-import { hatchIfDayDone } from "@/lib/games/hatches";
+import { finishDayIfDone } from "@/lib/day-done";
 import { todayISO, weekStartISO } from "@/lib/dates";
 import { mvscl, type Checkin, type Rating } from "@/lib/mvscl";
 import { dollars, gigPay } from "@/lib/types";
@@ -37,21 +37,8 @@ export async function toggleDone(responsibilityId: string, done: boolean) {
   if (!r) throw new Error("Not found");
   const who = await requireActing(r.personId);
   await store.setDone(r, done, who);
-  if (done && !isOnceAWeek(r)) {
-    // A little one's last job of the day hatches today's egg. The games must never block a check-off.
-    await hatchIfDayDone(r.personId).catch(() => {});
-    await tellParentsIfRingClosed(r.personId);
-  }
+  if (done && !isOnceAWeek(r)) await finishDayIfDone(r.personId);
   revalidatePath("/", "layout");
-}
-
-async function tellParentsIfRingClosed(personId: string) {
-  const [people, resp, doneIds] = await Promise.all([store.people(), store.responsibilities(), store.doneIds()]);
-  const daily = resp.filter((x) => x.personId === personId && !isOnceAWeek(x) && dueOn(x, todayISO()));
-  if (!daily.length || !daily.every((x) => doneIds.has(x.id))) return;
-  const kid = people.find((p) => p.id === personId);
-  const parents = people.filter((p) => p.role === "parent").map((p) => p.id);
-  if (kid) await notify(parents, { title: `${kid.displayName} closed the ring`, body: "Every job done today. Tell them you noticed.", url: "/" });
 }
 
 export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }) {
@@ -91,7 +78,7 @@ async function requireParent() {
   if (!(await currentParent())) throw new Error("Parents only.");
 }
 
-export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar; house: boolean };
+export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar; house: boolean; fitness: boolean };
 type Saved = { ok: true } | { ok: false; reason: string };
 
 async function jobChange(work: () => Promise<void>): Promise<Saved> {
@@ -116,7 +103,7 @@ export async function saveJob(id: string | null, form: JobForm): Promise<Saved> 
   if (!PARTS.includes(form.part)) return { ok: false, reason: "Pick a time of day." };
   if (form.days && !cleanDays(form.part, form.days)) return { ok: false, reason: "Pick at least one day." };
   const pillar = form.pillar && PILLARS.includes(form.pillar) ? form.pillar : undefined;
-  const job = { personId: kid.id, title, part: form.part, days: form.days, house: form.house === true };
+  const job = { personId: kid.id, title, part: form.part, days: form.days, house: form.house === true, fitness: form.fitness === true };
   return jobChange(() =>
     id ? store.editResponsibility(id, pillar ? { ...job, pillar } : job) : store.addResponsibility({ ...job, pillar: pillar ?? "character" }),
   );
