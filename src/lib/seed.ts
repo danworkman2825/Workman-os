@@ -62,6 +62,7 @@ export const SEED_RESPONSIBILITIES: Responsibility[] = rows.map(([personId, titl
   days: weekday === undefined ? null : [weekday],
   since: null,
   sortOrder: i,
+  house: pillar === "legacy",
 }));
 
 /** Demo PIN for everyone who has one, until Supabase is connected. */

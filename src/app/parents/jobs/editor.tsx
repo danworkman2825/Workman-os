@@ -9,10 +9,10 @@ import { DAY_NAMES, EVERY_DAY, PARTS, partWord, sameDays, SCHOOL_DAYS, WEEKENDS,
 import { PILLAR_LABEL, PILLARS, type Part, type Pillar, type Responsibility } from "@/lib/types";
 
 type Kid = { id: string; name: string; initials: string; color: string };
-type Draft = { id: string | null; title: string; personId: string; part: Part; days: number[]; onceAWeek: boolean; pillar: Pillar };
+type Draft = { id: string | null; title: string; personId: string; part: Part; days: number[]; onceAWeek: boolean; pillar: Pillar; house: boolean };
 
 const toDraft = (j: Responsibility): Draft => ({
-  id: j.id, title: j.title, personId: j.personId, part: j.part, days: j.days ?? (j.part === "weekly" ? [] : EVERY_DAY), onceAWeek: j.part === "weekly" && !j.days, pillar: j.pillar,
+  id: j.id, title: j.title, personId: j.personId, part: j.part, days: j.days ?? (j.part === "weekly" ? [] : EVERY_DAY), onceAWeek: j.part === "weekly" && !j.days, pillar: j.pillar, house: j.house,
 });
 
 export function JobsEditor({ kids, jobs, removedCount, pillars }: { kids: Kid[]; jobs: Responsibility[]; removedCount: number; pillars: boolean }) {
@@ -26,7 +26,7 @@ export function JobsEditor({ kids, jobs, removedCount, pillars }: { kids: Kid[];
     return () => clearTimeout(t);
   }, [toast]);
 
-  const add = (personId = kids[0]?.id ?? "") => setDraft({ id: null, title: "", personId, part: "morning", days: EVERY_DAY, onceAWeek: false, pillar: "character" });
+  const add = (personId = kids[0]?.id ?? "") => setDraft({ id: null, title: "", personId, part: "morning", days: EVERY_DAY, onceAWeek: false, pillar: "character", house: false });
   const sorted = [...jobs].sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part) || a.sortOrder - b.sortOrder);
 
   return (
@@ -136,7 +136,7 @@ function JobSheet({ start, kids, pillars, onClose, onSaved, onRemoved }: {
     if (!d.title.trim()) return setError("Give the job a name.");
     if (!d.onceAWeek && !d.days.length) return setError("Pick at least one day.");
     run(async () => {
-      const r = await saveJob(d.id, { title: d.title, personId: d.personId, part: d.part, days: d.onceAWeek ? null : d.days, pillar: pillars ? d.pillar : undefined })
+      const r = await saveJob(d.id, { title: d.title, personId: d.personId, part: d.part, days: d.onceAWeek ? null : d.days, pillar: pillars ? d.pillar : undefined, house: d.house })
         .catch(() => ({ ok: false as const, reason: "That didn't save. Check your connection and try again." }));
       if (r.ok) onSaved(d.id ? "Saved" : "Added");
       else setError(r.reason);
@@ -238,6 +238,14 @@ function JobSheet({ start, kids, pillars, onClose, onSaved, onRemoved }: {
           </div>
           {d.onceAWeek && <p className="mt-2 text-[14px] text-muted">They can do it any day this week.</p>}
         </fieldset>
+
+        <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[14px] border border-line px-3.5 py-2.5">
+          <span>
+            <span className="block text-[15px] font-bold">House job</span>
+            <span className="block text-[14px] text-muted">Comes up on Draft day and can go to anyone.</span>
+          </span>
+          <input type="checkbox" checked={d.house} onChange={(e) => set({ house: e.target.checked })} className="h-6 w-6 flex-none accent-[var(--wos-inv)]" />
+        </label>
 
         {pillars && (
           <label className="mt-4 flex items-center justify-between gap-3 text-[14px] font-bold">

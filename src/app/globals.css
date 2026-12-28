@@ -144,3 +144,12 @@ h1, h2, h3 { font-family: var(--font-display); }
   .game-wobble, .game-fall, .game-dance, .game-glow, .game-hint { animation: none; }
   .game-fall { display: none; }
 }
+
+/* Draft day: each new card pops onto the table. */
+.wos-deal { animation: wos-deal 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+@keyframes wos-deal {
+  from { opacity: 0; transform: translateY(-26px) scale(0.86) rotate(-4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wos-deal { animation: none; }
+}

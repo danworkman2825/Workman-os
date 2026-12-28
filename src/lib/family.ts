@@ -113,6 +113,7 @@ const demoData: FamilyData = {
     if (gig.goalId) { const goal = demo.goals.find((x) => x.id === gig.goalId); if (goal) goal.savedCents += gig.payCents; }
     else demoJars(gig.claimedBy, gig.payCents, gig.title);
     gig.status = "paid";
+    if (gig.repeats) demo.gigs.push({ ...gig, id: `k${Date.now()}`, status: "open", claimedBy: null });
   },
   async addGig(x) { demo.gigs.push({ ...x, id: `k${Date.now()}`, status: "open", claimedBy: null }); },
   async removeGig(id) { demo.gigs = demo.gigs.filter((x) => x.id !== id); },
@@ -170,7 +171,7 @@ const supaData: FamilyData = {
     const rows = check(await sb.from("wos_gigs").select("*").neq("status", "paid").order("created_at")) ?? [];
     return rows.map((r) => ({
       id: r.id, title: r.title, payCents: r.pay_cents, pillar: r.pillar, forPerson: r.for_person, goalId: r.goal_id,
-      dueLabel: r.due_label, status: r.status, claimedBy: r.claimed_by,
+      dueLabel: r.due_label, status: r.status, claimedBy: r.claimed_by, repeats: r.repeats ?? false,
     }));
   },
   async balances() {

@@ -420,6 +420,7 @@ const addJob: AgentTool = {
       pillar: pillarProp,
       part: { type: "string", enum: PARTS },
       days: daysProp,
+      house_job: { type: "boolean", description: "true for shared work around the house that the family can hand to anyone on Draft day" },
     },
     required: ["person", "title", "pillar", "part"],
     additionalProperties: false,
@@ -433,7 +434,7 @@ const addJob: AgentTool = {
     if (!p || !title || !pillar || !PILLARS.includes(pillar) || !part || !PARTS.includes(part)) throw new ToolInputError("Need person, title, pillar and part.");
     // Agents that connected before set days existed may still send one weekday for a weekly job.
     const old = part === "weekly" ? read.num(input, "weekday") : null;
-    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]) };
+    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]), house: read.bool(input, "house_job") ?? false };
     await store.addResponsibility(job);
     return { content: `Added "${title}" to ${p.displayName}'s jobs: ${whenLabel(job)}.`, summary: `New job for ${p.displayName}: ${title} (${whenLabel(job)})` };
   },

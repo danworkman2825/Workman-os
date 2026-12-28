@@ -85,6 +85,7 @@ export default async function Manage() {
                   {g.status === "claimed" ? `${name(g.claimedBy)} is on it` : g.forPerson ? `For ${name(g.forPerson)}` : "Open to anyone"}
                   {g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}
                   {g.dueLabel ? ` · ${g.dueLabel}` : ""}
+                  {g.repeats ? " · posts again" : ""}
                   {g.payCents && gigPts.get(g.id) ? ` · +${gigPts.get(g.id)} pts` : ""}
                 </p>
               </div>
@@ -94,6 +95,7 @@ export default async function Manage() {
             </li>
           ))}
         </ul>
+        <Link href="/gigs/ideas" className="mt-3 flex min-h-11 items-center justify-center rounded-btn border border-ring text-[15px] font-bold">Pick from gig ideas</Link>
         <form action={addGig} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 md:grid-cols-6">
           <input name="title" required placeholder="New gig" className={`${field} col-span-2 md:col-span-2`} />
           <input name="pay" inputMode="decimal" placeholder="$ pay" className={field} />

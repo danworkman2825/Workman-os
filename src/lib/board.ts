@@ -27,7 +27,7 @@ export async function getDays(): Promise<PersonDay[]> {
     // Homework is an evening job on school days, done when the list is clear or there's none today.
     if (hw && hasHomework(person))
       items.push({
-        id: `hw:${person.id}`, personId: person.id, title: "Homework", pillar: "mind", part: "evening", days: null, since: null, sortOrder: -1,
+        id: `hw:${person.id}`, personId: person.id, title: "Homework", pillar: "mind", part: "evening", days: null, since: null, sortOrder: -1, house: false,
         done: homeworkDone(person.id, hw.items, hw.days, today),
       });
     const daily = items.filter((i) => !isOnceAWeek(i));

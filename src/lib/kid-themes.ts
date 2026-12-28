@@ -18,3 +18,11 @@ export const THEME_ART: Record<KidTheme, string> = {
   dino: "/art/dinos.svg",
   sports: "/art/stadium.svg",
 };
+
+/** A kid's own card on a dark screen (Draft day): background and accent. */
+export const THEME_CARD: Record<KidTheme | "plain", { bg: string; accent: string }> = {
+  plain: { bg: "#112524", accent: "#d4ff3a" },
+  princess: { bg: "#54174a", accent: "#ff9fcb" },
+  dino: { bg: "#1a4224", accent: "#ff9f45" },
+  sports: { bg: "#0f2650", accent: "#ffcb2e" },
+};

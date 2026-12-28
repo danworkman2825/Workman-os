@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ClipboardList, HeartHandshake, ListChecks, Moon, SlidersHorizontal, Sun, Timer } from "lucide-react";
+import { CalendarDays, ClipboardList, HeartHandshake, ListChecks, Moon, Shuffle, SlidersHorizontal, Sun, Timer } from "lucide-react";
 import { doneForNow, payGig, setTheme } from "@/app/actions";
 import { goalReached } from "@/app/core-actions";
 import { checkHomework } from "@/app/homework-actions";
@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Avatar, Card, colorFor, InkCard, Puck, Segments, Shortcut, TONE } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { getDays } from "@/lib/board";
+import { draftDue, draftInfo } from "@/lib/draft";
 import { hoursFromNow, longDate } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { hasHomework, homeworkDone, isSchoolDay } from "@/lib/homework";
@@ -35,6 +36,7 @@ export default async function Parents() {
     prizes.gigPoints(),
     family.goalPoints(),
     mvscl.moodHistory(42).catch(() => []),
+    draftInfo(),
   ]);
   const homeworkP = loadHomeworkParents();
   homeworkP.catch(() => {});
@@ -68,7 +70,7 @@ export default async function Parents() {
     );
   }
 
-  const [days, goals, gigs, events, gigPts, goalPts, moods] = await dataP;
+  const [days, goals, gigs, events, gigPts, goalPts, moods, draft] = await dataP;
   const hw = await homeworkP.catch(() => null);
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const color = (p: Person) => colorFor(p.id, people);
@@ -247,6 +249,7 @@ export default async function Parents() {
             title="Daily jobs"
             sub="Add, edit, set days, bring back"
           />
+          <Shortcut href="/draft" icon={Shuffle} tone={TONE.coral} title="Draft day" sub={draftDue(draft) ? (draft.lastOn ? "Time to trade house jobs" : "Hand out the house jobs together") : draft.nextOn ? `Next one ${longDate(new Date(`${draft.nextOn}T18:00:00Z`)).date}` : "Trade house jobs any time"} />
           <Shortcut href="/parents/manage" icon={SlidersHorizontal} tone={TONE.teal} title="Manage" sub="Goals, money jars, gigs, family goal" />
         </div>
       </div>
