@@ -65,7 +65,7 @@ export function workoutToday(a: Athlete | null | undefined): { session: SessionS
   if (!a || !a.started || a.finished) return null;
   const planned = a.sessions.filter((s) => s.dow === weekdayIndex());
   if (!planned.length) return null;
-  return { session: planned.find((s) => !s.done) ?? planned[0], done: a.doneToday.length > 0 || planned.every((s) => s.done) };
+  return { session: planned.find((s) => !s.done) ?? planned[0], done: a.doneToday.length >= planned.length || planned.every((s) => s.done) };
 }
 
 export const dailyKey = (program: Program, date: string) => `${program.key}-daily-${date}`;

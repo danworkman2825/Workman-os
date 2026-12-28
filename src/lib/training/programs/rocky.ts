@@ -58,7 +58,7 @@ function touches(n: number): Omit<Session, "key"> {
           ];
   return {
     day: "Daily",
-    title: "Daily touches",
+    title: "Soccer touches",
     focus: "Ball every day. 10 minutes is plenty.",
     minutes: 10,
     blocks: [{ title: "Touches", note: "Inside works fine: hallway, basement or garage with a size 4 ball or a smaller one.", items }],
@@ -292,4 +292,5 @@ export const rockyAllSport: Program = {
   ],
   weeks: Array.from({ length: 12 }, (_, i) => week(i + 1)),
   daily: touches,
+  covers: { daily: /\bsoccer\b/i },
 };
