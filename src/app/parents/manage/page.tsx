@@ -11,6 +11,9 @@ import { currentParent } from "@/lib/acting";
 import { weekStartISO } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { store } from "@/lib/store";
+import { familyGoalProgress, num } from "@/lib/goals";
+import { SubmitButton } from "@/components/submit-button";
+import { goalReached } from "@/app/core-actions";
 import { dollars } from "@/lib/types";
 import { features } from "@/lib/features";
 import { FeaturesCard, GoalsCard, MoneyCard } from "../core-cards";
@@ -54,7 +57,10 @@ export default async function Manage() {
   const [jobs, goals, gigs, balances, note, gigPts, goalPts, splits, lines, on] = await dataP;
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
-  const familyGoal = goals.find((g) => g.personId === null);
+  const goalRow = goals.find((g) => g.personId === null);
+  const familyGoal = familyGoalProgress(goals, goalPts);
+  const kidIds = new Set(kids.map((k) => k.id));
+  const weekPoints = jobs.filter((j) => kidIds.has(j.personId)).reduce((n, j) => n + (j.days?.length ?? (j.part === "weekly" ? 1 : 7)), 0);
   const active = gigs.filter((g) => g.status === "open" || g.status === "claimed");
 
   return (
@@ -74,7 +80,7 @@ export default async function Manage() {
       {/* Gigs */}
       <Card className="p-4">
         <p className="eyebrow">Gigs</p>
-        <p className="mt-1 text-xs text-muted">Extra work beyond daily jobs. Pays real money. Add points too if you want it to count toward their goal.</p>
+        <p className="mt-1 text-xs text-muted">Extra work beyond daily jobs. Pays money, points or both. Points count toward their goal and the family goal.</p>
         <ul className="mt-1">
           {active.map((g) => (
             <li key={g.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-0">
@@ -83,7 +89,6 @@ export default async function Manage() {
                 <p className="text-sm font-bold">{g.title}</p>
                 <p className="text-xs text-muted">
                   {g.status === "claimed" ? `${name(g.claimedBy)} is on it` : g.forPerson ? `For ${name(g.forPerson)}` : "Open to anyone"}
-                  {g.goalId && familyGoal?.id === g.goalId ? ` · pays into ${familyGoal.title}` : ""}
                   {g.dueLabel ? ` · ${g.dueLabel}` : ""}
                   {g.repeats ? " · posts again" : ""}
                   {g.payCents && gigPts.get(g.id) ? ` · +${gigPts.get(g.id)} pts` : ""}
@@ -106,11 +111,6 @@ export default async function Manage() {
           </select>
           <input type="hidden" name="pillar" value="legacy" />
           <input name="due" placeholder="When" className={field} />
-          {familyGoal && (
-            <label className="col-span-2 flex items-center gap-2 text-sm font-semibold md:col-span-4">
-              <input type="checkbox" name="goalId" value={familyGoal.id} className="h-4 w-4" /> Pays into {familyGoal.title} instead
-            </label>
-          )}
           <button className={`${volt} col-span-2`}>Add gig</button>
         </form>
       </Card>
@@ -120,29 +120,49 @@ export default async function Manage() {
 
       {/* Family goal */}
       <Card className="p-4">
-        <p className="eyebrow">Family goal</p>
-        {familyGoal && familyGoal.targetCents ? (
+        <div id="family-goal" className="flex items-baseline justify-between">
+          <p className="eyebrow">Family goal</p>
+          <span className="text-xs font-bold text-muted">Everyone&apos;s jobs fill it</span>
+        </div>
+        {familyGoal && (
           <div className="mt-2">
-            <div className="flex items-baseline justify-between">
-              <p className="display text-[24px]">{familyGoal.title}</p>
-              <p className="font-extrabold">{dollars(familyGoal.savedCents)} <span className="text-muted">of {dollars(familyGoal.targetCents)}</span></p>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="display min-w-0 text-[24px]">{familyGoal.title}</p>
+              <p className="flex-none font-extrabold">{num(familyGoal.points)} <span className="text-muted">of {num(familyGoal.target)} pts</span></p>
             </div>
-            <div className="mt-2"><VoltBar pct={(familyGoal.savedCents / familyGoal.targetCents) * 100} dark={false} /></div>
-            <form action={addToGoal} className="mt-3 flex gap-2">
-              <input type="hidden" name="id" value={familyGoal.id} />
-              <input name="amount" inputMode="decimal" placeholder="$ add" className={`${field} w-28`} />
-              <button className="rounded-btn border border-line px-4 text-sm font-bold ">Add money</button>
-            </form>
+            <div className="mt-2"><VoltBar pct={familyGoal.pct} dark={false} /></div>
+            {familyGoal.full ? (
+              <form action={goalReached.bind(null, familyGoal.id)} className="mt-3 flex items-center justify-between gap-3">
+                <p className="text-sm font-bold">All filled up. Finish it to set the next one.</p>
+                <SubmitButton pending="…" className={`${volt} flex-none`}>Finish goal</SubmitButton>
+              </form>
+            ) : (
+              <form action={addToGoal} className="mt-3 flex gap-2">
+                <input type="hidden" name="id" value={familyGoal.id} />
+                <input name="amount" required inputMode="numeric" placeholder="Points" aria-label="Points to add" className={`${field} w-28`} />
+                <SubmitButton pending="…" className="rounded-btn border border-line px-4 text-sm font-bold">Add points</SubmitButton>
+              </form>
+            )}
           </div>
-        ) : null}
+        )}
         <form action={saveGoal} className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
-          {familyGoal && <input type="hidden" name="id" value={familyGoal.id} />}
-          <input name="title" required defaultValue={familyGoal?.title} placeholder="Goal, like Spring break" className={`${field} col-span-2`} />
-          <input name="detail" defaultValue={familyGoal?.detail ?? ""} placeholder="One line about it" className={`${field} col-span-2`} />
-          <input name="target" inputMode="decimal" defaultValue={familyGoal?.targetCents ? familyGoal.targetCents / 100 : ""} placeholder="$ target" className={field} />
+          {goalRow && <input type="hidden" name="id" value={goalRow.id} />}
+          <input name="title" required maxLength={60} defaultValue={goalRow?.title} placeholder="Goal, like Spring break" aria-label="Goal" className={`${field} col-span-2`} />
+          <input name="detail" maxLength={120} defaultValue={goalRow?.detail ?? ""} placeholder="One line about it" aria-label="One line about it" className={`${field} col-span-2`} />
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-muted">
+            Points to fill it
+            <input name="target" required inputMode="numeric" defaultValue={goalRow?.targetPoints ?? ""} placeholder="1000" className={`${field} text-ink`} />
+          </label>
+          {!goalRow && (
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-muted">
+              Already in (optional)
+              <input name="start" inputMode="numeric" placeholder="0" className={`${field} text-ink`} />
+            </label>
+          )}
           <input type="hidden" name="pillar" value="legacy" />
-          <button className={volt}>{familyGoal ? "Save" : "Set goal"}</button>
+          <SubmitButton pending="Saving" className={`${volt} ${goalRow ? "self-end" : "col-span-2"}`}>{goalRow ? "Save" : "Set goal"}</SubmitButton>
         </form>
+        <p className="mt-2 text-xs text-muted">1 point for every job anyone checks off, plus any points from gigs. It counts for their own goal too. All the kids&apos; jobs together are about {num(weekPoints)} points a week.</p>
       </Card>
 
       {/* Come, Follow Me */}

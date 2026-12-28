@@ -15,6 +15,7 @@ import { KitchenReading, KitchenShelves } from "@/components/reading/cards";
 import { loadReading } from "@/lib/reading";
 import { draftDue, draftInfo } from "@/lib/draft";
 import { features } from "@/lib/features";
+import { familyGoalProgress, num } from "@/lib/goals";
 
 function greeting() {
   const h = hourNow();
@@ -44,7 +45,7 @@ export default async function KitchenBoard() {
     .map((d) => ({ slug: d.person.slug, name: d.person.displayName, initials: d.person.initials, a: training.get(d.person.id)! }));
   const crew = days.filter((d) => d.hasJobs || d.total > 0);
   const part = currentPart();
-  const familyGoal = goals.find((g) => g.personId === null);
+  const familyGoal = familyGoalProgress(goals, goalPts);
   const openGigs = gigs.filter((g) => g.status === "open");
   const nowTime = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date());
 
@@ -55,7 +56,6 @@ export default async function KitchenBoard() {
   const jobsTotal = crew.reduce((n, d) => n + d.total, 0);
   const allDone = jobsTotal > 0 && jobsDone === jobsTotal;
   const trainingToday = trainingRows.filter((r) => r.a.todayIsDay && r.a.next).length;
-  const goalPct = familyGoal?.targetCents ? Math.round((familyGoal.savedCents / familyGoal.targetCents) * 100) : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-5 px-4 pb-8 pt-[max(20px,env(safe-area-inset-top))] md:px-8">
@@ -143,7 +143,8 @@ export default async function KitchenBoard() {
               icon={TentTree}
               tone={TONE.green}
               title={familyGoal.title}
-              sub={goalPct !== null ? `${dollars(familyGoal.savedCents)} of ${dollars(familyGoal.targetCents!)} · ${goalPct}% there` : familyGoal.detail ?? "Family goal"}
+              sub={familyGoal.full ? "All filled up. You earned it!" : `${num(familyGoal.points)} of ${num(familyGoal.target)} points · ${num(familyGoal.left)} to go`}
+              pct={familyGoal.pct}
             />
           )}
           <Shortcut
