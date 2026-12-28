@@ -16,6 +16,8 @@ export type TrainingLog = {
   body: Body | null;
   minutes: number | null;
   note: string | null;
+  /** Saved only for workouts that aren't in the plan. */
+  title?: string | null;
 };
 export type TrainingMark = { id: string; personId: string; metricKey: string; value: number; onDate: string; sessionKey: string | null };
 
@@ -28,6 +30,9 @@ export type LogInput = {
   minutes: number | null;
   note: string | null;
   doneBy: string | null;
+  title?: string;
+  /** The day it was done, when that isn't today. */
+  onDate?: string;
   marks: { metricKey: string; value: number }[];
 };
 
@@ -66,8 +71,8 @@ const demoData: TrainingData = {
   async marks() { return demo.marks; },
   async logSession(x) {
     demo.logs = demo.logs.filter((l) => !(l.planId === x.planId && l.sessionKey === x.sessionKey));
-    const onDate = todayISO();
-    demo.logs.push({ id: id("tl"), planId: x.planId, personId: x.personId, sessionKey: x.sessionKey, onDate, effort: x.effort, body: x.body, minutes: x.minutes, note: x.note });
+    const onDate = x.onDate ?? todayISO();
+    demo.logs.push({ id: id("tl"), planId: x.planId, personId: x.personId, sessionKey: x.sessionKey, onDate, effort: x.effort, body: x.body, minutes: x.minutes, note: x.note, title: x.title ?? null });
     demo.marks = demo.marks.filter((m) => !(m.personId === x.personId && m.sessionKey === x.sessionKey));
     for (const m of x.marks) demo.marks.push({ id: id("tm"), personId: x.personId, metricKey: m.metricKey, value: m.value, onDate, sessionKey: x.sessionKey });
   },
@@ -107,7 +112,7 @@ const supaData: TrainingData = {
     const rows = check(await q) ?? [];
     return rows.map((r) => ({
       id: r.id, planId: r.plan_id, personId: r.person_id, sessionKey: r.session_key, onDate: r.on_date,
-      effort: r.effort, body: r.body, minutes: r.minutes, note: r.note,
+      effort: r.effort, body: r.body, minutes: r.minutes, note: r.note, title: r.title ?? null,
     }));
   },
   async marks() {
@@ -118,9 +123,9 @@ const supaData: TrainingData = {
   async logSession(x) {
     const sb = await supabaseServer();
     const { data: fam } = await sb.rpc("wos_my_family_id");
-    const onDate = todayISO();
+    const onDate = x.onDate ?? todayISO();
     check(await sb.from("wos_training_logs").upsert(
-      { family_id: fam, plan_id: x.planId, person_id: x.personId, session_key: x.sessionKey, on_date: onDate, effort: x.effort, body: x.body, minutes: x.minutes, note: x.note, done_by: x.doneBy },
+      { family_id: fam, plan_id: x.planId, person_id: x.personId, session_key: x.sessionKey, on_date: onDate, effort: x.effort, body: x.body, minutes: x.minutes, note: x.note, done_by: x.doneBy, ...(x.title ? { title: x.title } : {}) },
       { onConflict: "plan_id,session_key" },
     ));
     check(await sb.from("wos_training_marks").delete().eq("person_id", x.personId).eq("session_key", x.sessionKey));

@@ -69,7 +69,7 @@ export async function streaks(respIn: Responsibility[] | Promise<Responsibility[
     const due = (d: string) => list.filter((r) => dueOn(r, d));
     const full = (jobs: Responsibility[], d: string) => jobs.every((r) => done.has(`${r.id}|${d}`));
     const now = due(today);
-    let n = now.length && full(now, today) && (await homeworkOk(pid, today)) ? 1 : 0;
+    let n = now.length && full(now, today) && (await homeworkOk(pid, today)) && (await workoutOk(pid)) ? 1 : 0;
     for (let i = 1; i <= 60; i++) {
       const d = addDays(today, -i);
       const jobs = due(d);
@@ -90,6 +90,13 @@ async function homeworkOk(personId: string, today: string) {
   if (!p || !hasHomework(p) || !isSchoolDay() || !(await homeworkReady())) return true;
   const [items, days] = await Promise.all([homework.items(today), homework.days(today)]);
   return homeworkDone(personId, items, days, today);
+}
+
+/** Today's planned workout, on workout days. Earlier days count by their jobs alone. */
+async function workoutOk(personId: string) {
+  const { athleteFor } = await import("./training/load");
+  const { workoutToday } = await import("./training/engine");
+  return workoutToday(await athleteFor(personId))?.done ?? true;
 }
 
 /** Gigs open up once the jobs due so far today are done. */

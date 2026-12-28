@@ -82,6 +82,7 @@ export const romePlayLab: Program = {
     { key: "balance", label: "One-foot balance", unit: "s", how: "Eyes closed." },
   ],
   effortScale: "kid",
+  followAlong: true,
   levels: [
     { name: "Cub", fromWeek: 1 },
     { name: "Scout", fromWeek: 5 },

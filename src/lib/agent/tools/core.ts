@@ -65,7 +65,7 @@ const getDay: AgentTool = {
     const who = target(ctx, input);
     const day = (await getDays()).find((d) => d.person.id === who.id);
     if (!day) return { content: `${who.displayName} has no jobs set up.` };
-    const lines = day.items.map((i) => `- [${i.done ? "x" : " "}] ${i.title} (id ${i.id}; ${whenLabel(i)}; ${PILLAR_LABEL[i.pillar]})`);
+    const lines = day.items.map((i) => `- [${i.done ? "x" : " "}] ${i.title} (id ${i.id}; ${whenLabel(i)}; ${PILLAR_LABEL[i.pillar]}${i.id.startsWith("tr:") ? "; today's workout, done when it's logged in training" : i.fitness ? "; on the training page" : ""})`);
     return {
       content: `${who.displayName}: ${day.done} of ${day.total} daily jobs done. Clear to earn gigs: ${clearToEarn(day.items) ? "yes" : "not yet"}. Mood today: ${day.mood ?? "not tapped"}.\n${lines.join("\n") || "No jobs."}`,
     };
@@ -425,6 +425,7 @@ const addJob: AgentTool = {
       part: { type: "string", enum: PARTS },
       days: daysProp,
       house_job: { type: "boolean", description: "true for shared work around the house that the family can hand to anyone on Draft day" },
+      fitness_job: { type: "boolean", description: "true for exercise (pushups, a run, ball work). It shows on the kid's training page instead of the daily list and still counts toward finishing the day" },
     },
     required: ["person", "title", "pillar", "part"],
     additionalProperties: false,
@@ -438,7 +439,7 @@ const addJob: AgentTool = {
     if (!p || !title || !pillar || !PILLARS.includes(pillar) || !part || !PARTS.includes(part)) throw new ToolInputError("Need person, title, pillar and part.");
     // Agents that connected before set days existed may still send one weekday for a weekly job.
     const old = part === "weekly" ? read.num(input, "weekday") : null;
-    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]), house: read.bool(input, "house_job") ?? false };
+    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]), house: read.bool(input, "house_job") ?? false, fitness: read.bool(input, "fitness_job") ?? false };
     await store.addResponsibility(job);
     return { content: `Added "${title}" to ${p.displayName}'s jobs: ${whenLabel(job)}.`, summary: `New job for ${p.displayName}: ${title} (${whenLabel(job)})` };
   },

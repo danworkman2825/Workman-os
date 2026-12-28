@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTransition } from "react";
 import { Check, PartyPopper, Zap } from "lucide-react";
 import { toggleDone } from "@/app/actions";
@@ -9,9 +10,9 @@ import { THEME_ART, type KidTheme } from "@/lib/kid-themes";
  * The kid page's hero: one job at a time, with a big "I did it" button.
  * The rest of today's list sits underneath for anyone who wants to work out of order.
  */
-export function NextJob({ id, title, sub, name, goalLeft, theme = null, gamesHref = null }: { id: string | null; title: string | null; sub: string; name: string; goalLeft: number | null; theme?: KidTheme | null; gamesHref?: string | null }) {
+export function NextJob({ id, title, sub, name, goalLeft, theme = null, gamesHref = null, trainHref = null }: { id: string | null; title: string | null; sub: string; name: string; goalLeft: number | null; theme?: KidTheme | null; gamesHref?: string | null; trainHref?: string | null }) {
   const [pending, start] = useTransition();
-  const all = !id;
+  const all = !id && !trainHref;
   return (
     <section className="relative isolate overflow-hidden rounded-[22px] bg-pine p-5 text-[#f9faf6] md:flex md:min-h-[230px] md:flex-col md:justify-center md:p-8">
       {theme ? (
@@ -28,7 +29,7 @@ export function NextJob({ id, title, sub, name, goalLeft, theme = null, gamesHre
           </div>
         </>
       )}
-      <p className="eyebrow flex items-center gap-1.5 !text-volt">{all ? <><Check size={15} aria-hidden /> Clear to earn</> : <><Zap size={15} aria-hidden /> Your next job</>}</p>
+      <p className="eyebrow flex items-center gap-1.5 !text-volt">{all ? <><Check size={15} aria-hidden /> Clear to earn</> : <><Zap size={15} aria-hidden /> {trainHref ? "Training next" : "Your next job"}</>}</p>
       <h2 className={`display mt-2 ${theme ? "max-w-[66%] md:max-w-[52%]" : "max-w-[78%]"} text-[30px] md:text-[40px]`}>{all ? `Nice work, ${name}!` : title}</h2>
       <p className="mt-1.5 max-w-[66%] text-[15px] text-white/80">{sub}</p>
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
@@ -36,6 +37,8 @@ export function NextJob({ id, title, sub, name, goalLeft, theme = null, gamesHre
           <a href={gamesHref ?? "#gigs"} className="flex h-12 items-center gap-2 rounded-btn bg-volt px-5 text-[16px] font-extrabold text-onvolt">
             {gamesHref ? "Play games" : "Explore gigs"}
           </a>
+        ) : trainHref ? (
+          <Link href={trainHref} className="flex h-12 items-center rounded-btn bg-volt px-5 text-[16px] font-extrabold text-onvolt">Let&apos;s go</Link>
         ) : (
           <button
             disabled={pending}

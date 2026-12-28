@@ -47,13 +47,15 @@ export const partWord = (p: Part) => PART_WORD[p];
 /** "Evening · Mon, Wed, Fri" */
 export const whenLabel = (r: When) => (isOnceAWeek(r) ? "Once a week · Any day" : `${PART_WORD[r.part]} · ${daysLabel(r.days)}`);
 
-/** Which open job to show first: this part of the day (after school comes before evening), then the rest of today, then the week's. */
-export function nextUp<T extends When & { done: boolean }>(items: T[], now: Part): T | undefined {
-  const open = items.filter((i) => !i.done);
+/** Which open job to show first: this part of the day (after school comes before evening), then the rest of today, then training, then the week's. */
+export function nextUp<T extends When & { done: boolean; fitness: boolean }>(items: T[], now: Part): T | undefined {
+  const left = items.filter((i) => !i.done);
+  const open = left.filter((i) => !i.fitness);
   return (
     (now === "evening" ? open.find((i) => i.part === "afternoon") : undefined) ??
     open.find((i) => i.part === now) ??
     open.find((i) => !isOnceAWeek(i)) ??
-    open[0]
+    left.find((i) => i.fitness && !isOnceAWeek(i)) ??
+    left[0]
   );
 }

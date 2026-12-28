@@ -49,7 +49,7 @@ export default async function ParentsTraining() {
       {kids.map((k) => {
         const a = all.get(k.id);
         const sessionsLeft = a ? a.sessions.length - a.doneThisWeek : 0;
-        const efforts = a?.recent.filter((l) => l.effort).map((l) => l.effort!) ?? [];
+        const efforts = a?.recent.slice(0, 8).filter((l) => l.effort).map((l) => l.effort!) ?? [];
         const avgEffort = efforts.length ? Math.round((efforts.reduce((x, y) => x + y, 0) / efforts.length) * 10) / 10 : null;
         return (
           <Card key={k.id} className="p-4">
@@ -62,11 +62,16 @@ export default async function ParentsTraining() {
                 </p>
               </div>
               {a && (
-                <Link href={`/train/${k.slug}`} className="rounded-btn border border-line px-3 py-2 text-xs font-bold ">
+                <Link href={`/train/${k.slug}`} className="grid min-h-11 place-items-center rounded-btn border border-line px-4 text-[14px] font-bold">
                   Open
                 </Link>
               )}
             </div>
+            {a && (
+              <Link href={`/parents/training/${k.slug}`} className="mt-3 grid min-h-12 place-items-center rounded-btn bg-volt px-4 text-[15px] font-extrabold text-onvolt">
+                Workouts and videos
+              </Link>
+            )}
 
             {a && (
               <>

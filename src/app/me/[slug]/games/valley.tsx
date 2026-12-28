@@ -43,7 +43,7 @@ export function Valley({ personId, today, base, unlocked, left, buddy, slots }: 
         {!unlocked && (
           <Link href={base} className="flex items-center gap-3 rounded-card border border-line bg-card p-4">
             <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-soft"><Lock size={22} aria-hidden /></span>
-            <span className="text-[16px] font-bold">{left === 1 ? "1 more job" : `${left} more jobs`} and the games open. Tap to see your jobs.</span>
+            <span className="text-[16px] font-bold">{left} more to go and the games open. Tap to see your day.</span>
           </Link>
         )}
         <div className="grid grid-cols-2 gap-3">
