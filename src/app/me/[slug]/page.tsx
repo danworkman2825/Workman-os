@@ -26,8 +26,8 @@ import { homework } from "@/lib/homework";
 import { todayISO } from "@/lib/dates";
 import { FitnessLine, TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
-import { MyReadingCard } from "@/components/reading/cards";
-import { reading } from "@/lib/reading";
+import { MyBooksCard } from "@/components/reading/cards";
+import { loadReading } from "@/lib/reading";
 import { hasGames } from "@/lib/games/dinos";
 import { hatches } from "@/lib/games/hatches";
 import { EggCard } from "./egg-card";
@@ -52,7 +52,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const hwP = Promise.all([homework.items(hwToday), homework.days(hwToday)]);
   hwP.catch(() => {});
   const onP = features();
-  const [day, , streakMap, goals, gigs, balances, athletesAll, goalPts, on, viewerMe, lines, books, readLogs, gigPts] = await Promise.all([
+  const [day, , streakMap, goals, gigs, balances, athletesAll, goalPts, on, viewerMe, lines, read, gigPts] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
@@ -64,8 +64,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
     onP,
     store.me(),
     family.ledger(60).catch(() => []),
-    onP.then((f) => (f.reading ? reading.books() : [])),
-    onP.then((f) => (f.reading ? reading.logs("2000-01-01") : [])),
+    onP.then((f) => (f.reading ? loadReading() : null)),
     prizes.gigPoints(),
   ]);
   if (!day) notFound();
@@ -223,7 +222,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
             </Card>
           )}
 
-          {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
+          {read && <MyBooksCard person={me} books={read.books} tower={read.tower} people={people} />}
 
           <Card id="gigs" className="px-4 py-3.5">
             <div className="flex items-baseline justify-between">

@@ -1,78 +1,61 @@
 import Link from "next/link";
+import { Avatar, Card, colorFor, InkCard } from "@/components/ui";
+import { TowerWords } from "@/components/reading/cards";
+import { TowerWall } from "@/components/reading/tower";
 import { requireFeature } from "@/lib/features";
-import { Avatar, InkCard } from "@/components/ui";
-import { FamilyBookcase } from "@/components/reading/bookshelf";
-import { bookcaseRows } from "@/components/reading/cards";
-import { TrailCard } from "@/components/reading/trail";
-import { daysAgoISO, loadReading, READ_TO_GOAL, readToMe, yearStart } from "@/lib/reading";
+import { loadReading, readToMe } from "@/lib/reading";
 import { store } from "@/lib/store";
 
-/** Reading club: the family's shelves, the latest finish, and the family trail. Works on the kitchen iPad. */
-export default async function ReadingClub() {
+/** Family books: the tower against its rewards, and who's building it. */
+export default async function FamilyBooks() {
   await requireFeature("reading");
-  const [people, { books, logs, trail }] = await Promise.all([store.people(), loadReading()]);
-  const readers = people.filter((p) => p.role !== "kitchen" && p.role !== "guest");
-  const year = yearStart();
-  const done = books.filter((b) => b.status !== "reading");
-  const weekAgo = daysAgoISO(7);
-  const latest = [...done].filter((b) => (b.finishedOn ?? "") >= weekAgo).sort((a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? ""))[0] ?? null;
-  const latestWho = latest ? people.find((p) => p.id === latest.personId) : null;
-  const yearBooks = books.filter((b) => b.status === "shelved" && (b.finishedOn ?? "") >= year).length;
-  const yearMin = logs.filter((l) => l.onDate >= year).reduce((s, l) => s + l.minutes, 0);
+  const [people, { books, progress }] = await Promise.all([store.people(), loadReading()]);
+  const readers = people.filter((p) => p.role !== "kitchen" && p.role !== "guest" && (p.role !== "parent" || books.some((b) => b.personId === p.id)));
+  const n = progress.books.length;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-5 px-5 pb-12 pt-[max(22px,env(safe-area-inset-top))] md:px-8">
-      <Link href="/" className="eyebrow">← Board</Link>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Mind · the Workman shelf</p>
-          <h1 className="display mt-1 text-[44px] md:text-[56px]">Reading club</h1>
-        </div>
-        <div className="flex gap-5">
-          <div className="text-right"><p className="display text-[32px]">{yearBooks}</p><p className="eyebrow">books this year</p></div>
-          <div className="text-right"><p className="display text-[32px]">{yearMin.toLocaleString("en-US")}</p><p className="eyebrow">min at home</p></div>
+    <main className="mx-auto flex min-h-dvh max-w-[980px] flex-col gap-4 px-4 pb-12 pt-[max(20px,env(safe-area-inset-top))] md:px-8">
+      <header>
+        <Link href="/" className="text-[14px] font-bold text-muted">← Home</Link>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <h1 className="display text-[34px]">Family books</h1>
+          <span className="rounded-full border border-line bg-card px-3.5 py-2 text-[14px] font-bold">{n} {n === 1 ? "book" : "books"}</span>
         </div>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-5">
-          {latest && latestWho && (
-            <InkCard className="flex flex-col gap-4 p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Just finished</p>
-              <p className="display text-[44px] md:text-[60px]">{latestWho.displayName} finished {latest.title.replace(/ and the .*$/i, "")}</p>
-              <p className="text-[15px] font-semibold text-[#c5d3ce]">
-                {latest.title}{latest.totalPages ? ` · ${latest.totalPages} pages` : ""}
-                {latest.status === "finished" ? " · ready to shelve" : ""}
-              </p>
-              {latest.tellBest && <p className="border-l-4 border-volt pl-3 text-[16px] font-semibold">&ldquo;{latest.tellBest}&rdquo;</p>}
-              <Link href={`/read/${latestWho.slug}`} className="self-start rounded-btn bg-volt px-5 py-3.5 text-sm font-black text-onvolt">
-                See {latestWho.displayName}&apos;s shelf
-              </Link>
-            </InkCard>
-          )}
-          {trail && <TrailCard trail={trail} logs={logs} people={people} />}
-        </div>
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <Card className="order-2 p-[18px] md:order-1">
+          <p className="mb-2 text-[15px] text-muted"><b className="display text-[24px] text-ink">{progress.pages.toLocaleString("en-US")}</b> pages so far</p>
+          <TowerWall progress={progress} people={people} />
+        </Card>
 
-        <section className="flex flex-col gap-3" aria-label="Everyone's shelf">
-          <FamilyBookcase rows={bookcaseRows(books, logs, people).map((r) => ({ ...r }))} rowHeight={112} scale={0.9} />
-          <div className="grid grid-cols-2 gap-2.5">
-            {readers.filter((p) => p.role !== "parent" || books.some((b) => b.personId === p.id)).map((p) => {
-              const now = books.find((b) => b.personId === p.id && b.status === "reading");
-              const n = readToMe(p.role) ? logs.filter((l) => l.personId === p.id && l.readTo).length : null;
-              return (
-                <Link key={p.id} href={`/read/${p.slug}`} className="flex items-center gap-3 rounded-card border border-line bg-card p-3">
-                  <Avatar initials={p.initials} size={36} />
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-extrabold">{p.displayName}</p>
-                    <p className="truncate text-[12px] font-semibold text-muted">
-                      {n != null ? `${n} of ${READ_TO_GOAL.toLocaleString("en-US")} read to him` : now ? `Reading ${now.title}` : "Start a book"}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+        <div className="contents min-w-0 flex-col gap-4 md:order-2 md:flex">
+          <InkCard className="order-1 p-[18px]"><TowerWords progress={progress} /></InkCard>
+          <Card className="order-3 px-[18px] py-4">
+            <h2 className="display text-[21px]">Who&apos;s building it</h2>
+            <ul className="mt-1">
+              {readers.map((p) => {
+                const count = progress.books.filter((b) => b.personId === p.id).length;
+                const now = books.filter((b) => b.personId === p.id && b.status === "reading").at(-1);
+                const waiting = books.some((b) => b.personId === p.id && b.status === "finished");
+                return (
+                  <li key={p.id} className="border-t border-line first:border-0">
+                    <Link href={`/read/${p.slug}`} className="flex items-center gap-3 py-3">
+                      <Avatar initials={p.initials} size={42} color={colorFor(p.id, people)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[16px] font-bold">{p.displayName}</span>
+                        <span className="block truncate text-[14px] text-muted">
+                          {waiting ? "Just finished one!" : now ? `Reading ${now.title}` : readToMe(p.role) ? "Books we read together" : "Ready for a new book"}
+                        </span>
+                      </span>
+                      <b className="flex-none text-[15px]">{count} {count === 1 ? "book" : "books"}</b>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </div>
       </div>
     </main>
   );

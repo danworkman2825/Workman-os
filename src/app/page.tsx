@@ -11,7 +11,7 @@ import { isDemo, store } from "@/lib/store";
 import { dollars, PILLAR_LABEL, PILLAR_LETTER, PILLARS } from "@/lib/types";
 import { KitchenTraining } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
-import { KitchenReading, KitchenShelves } from "@/components/reading/cards";
+import { HomeTower } from "@/components/reading/cards";
 import { loadReading } from "@/lib/reading";
 import { draftDue, draftInfo } from "@/lib/draft";
 import { features } from "@/lib/features";
@@ -131,7 +131,7 @@ export default async function KitchenBoard() {
 
         <aside className="flex min-w-0 flex-col gap-4">
           <KitchenTraining rows={trainingRows} />
-          {read && <KitchenReading books={read.books} logs={read.logs} trail={read.trail} people={everyone} />}
+          {read && <HomeTower books={read.books} tower={read.tower} people={everyone} />}
           <section aria-label="Shortcuts" className="grid grid-cols-1 content-start gap-3 md:grid-cols-3 lg:grid-cols-1">
             {draftDue(draft) && (
               <Shortcut href="/draft" icon={Shuffle} tone={TONE.coral} title="Draft day" sub={draft.lastOn ? "Time to trade house jobs" : "Hand out the house jobs together"} className="md:col-span-3 lg:col-span-1" />
@@ -164,8 +164,6 @@ export default async function KitchenBoard() {
         </aside>
       </div>
 
-
-      {read && <KitchenShelves books={read.books} logs={read.logs} people={everyone} />}
 
       {(week || on.faith) && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
