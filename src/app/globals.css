@@ -120,3 +120,27 @@ h1, h2, h3 { font-family: var(--font-display); }
 @media (prefers-reduced-motion: reduce) {
   .wos-shimmer { animation: none; }
 }
+
+/* ---------- Dino Valley and the little kids' games ---------- */
+:root { --game-shadow: #c3cfae; }
+:root[data-theme="dark"] { --game-shadow: #4a5f42; }
+@keyframes game-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(calc(var(--wob, 4deg) * -1)); } 75% { transform: rotate(var(--wob, 4deg)); } }
+@keyframes game-pop { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes game-fall { 0% { transform: translateY(-10vh) rotate(0); } 100% { transform: translateY(110vh) rotate(720deg); } }
+@keyframes game-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@keyframes game-dance { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12%) rotate(4deg); } }
+@keyframes game-shell-off { to { transform: translate(-70%, -130%) rotate(-60deg); opacity: 0; } }
+@keyframes game-glow { 0%, 100% { opacity: 0.5; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes game-hint { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.game-wobble { animation: game-wobble var(--wob-time, 1.6s) ease-in-out infinite; transform-origin: 50% 90%; }
+.game-pop { animation: game-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.game-fall { animation: game-fall 3s linear infinite; }
+.game-shake { animation: game-shake 0.4s ease-in-out; }
+.game-dance { animation: game-dance 0.9s ease-in-out infinite; }
+.game-shell-off { animation: game-shell-off 0.8s ease-in forwards; }
+.game-glow { animation: game-glow 1.8s ease-in-out infinite; }
+.game-hint { animation: game-hint 0.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .game-wobble, .game-fall, .game-dance, .game-glow, .game-hint { animation: none; }
+  .game-fall { display: none; }
+}

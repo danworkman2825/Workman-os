@@ -8,6 +8,7 @@ import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
 import { store } from "@/lib/store";
 import { family } from "@/lib/family";
+import { hatchIfDayDone } from "@/lib/games/hatches";
 import { todayISO, weekStartISO } from "@/lib/dates";
 import { mvscl, type Checkin, type Rating } from "@/lib/mvscl";
 import { dollars } from "@/lib/types";
@@ -35,7 +36,11 @@ export async function toggleDone(responsibilityId: string, done: boolean) {
   if (!r) throw new Error("Not found");
   const who = await requireActing(r.personId);
   await store.setDone(r, done, who);
-  if (done && r.part !== "weekly") await tellParentsIfRingClosed(r.personId);
+  if (done && r.part !== "weekly") {
+    // A little one's last job of the day hatches today's egg. The games must never block a check-off.
+    await hatchIfDayDone(r.personId).catch(() => {});
+    await tellParentsIfRingClosed(r.personId);
+  }
   revalidatePath("/", "layout");
 }
 
