@@ -8,6 +8,7 @@ import { todayISO } from "@/lib/dates";
 import { better, fmt, parseMark, sessionByKey } from "@/lib/training/engine";
 import { athleteFor } from "@/lib/training/load";
 import { programByKey } from "@/lib/training/programs";
+import type { Block } from "@/lib/training/types";
 import { BODIES, training, type Body } from "@/lib/training/store";
 
 export type LogResult = { ok: true; prs: string[] } | { ok: false; error: string };
@@ -24,7 +25,12 @@ export async function logTraining(input: {
   if (!(await canActFor(input.personId))) return { ok: false, error: "Enter your PIN first." };
   const athlete = await athleteFor(input.personId);
   if (!athlete) return { ok: false, error: "No training plan yet. Ask Mom or Dad." };
-  const hit = sessionByKey(athlete.program, input.sessionKey, athlete.plan.startedOn);
+  // A kid's own workout isn't in the plan: its key carries the day, and it's saved by name.
+  const mine = input.sessionKey.match(/^mine-(\d{4}-\d{2}-\d{2})-[a-z0-9]{1,8}$/);
+  if (mine && mine[1] !== todayISO()) return { ok: false, error: "That workout was for another day. Start a new one." };
+  const hit = mine
+    ? { week: athlete.week, session: { key: input.sessionKey, title: "My own workout", blocks: [] as Block[] } }
+    : sessionByKey(athlete.program, input.sessionKey, athlete.plan.startedOn);
   if (!hit) return { ok: false, error: "That session isn't in your plan." };
   const daily = input.sessionKey.match(/-daily-(\d{4}-\d{2}-\d{2})$/)?.[1];
   if (daily && daily !== todayISO()) return { ok: false, error: "Daily touches log for today only." };
@@ -59,6 +65,7 @@ export async function logTraining(input: {
     note,
     doneBy: me?.id ?? input.personId,
     marks,
+    title: mine || input.sessionKey.startsWith("own-") ? hit.session.title.slice(0, 80) : undefined,
   });
 
   const people = await store.people();
