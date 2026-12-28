@@ -15,7 +15,8 @@ import type { Part } from "@/lib/types";
 import { startLineup, type Confirm, type SaveResult } from "./actions";
 
 type Kid = { id: string; name: string; initials: string; color: string; theme: KidTheme | null };
-type Job = { id: string; title: string; when: string; kid: string | null };
+/** `off` is a house job that isn't on anyone's list right now; `kid` is who had it last. */
+type Job = { id: string; title: string; when: string; kid: string | null; off: boolean };
 type NewJob = { id: string; title: string; part: Part; days: number[] | null };
 /** A draft in progress. Kept on this device only, so a closed tab or a sleepy iPad doesn't lose it. */
 type Deal = { deck: string[]; placed: Record<string, string>; order: string[]; added: NewJob[]; total: number; at: number };
@@ -101,7 +102,7 @@ export function DraftDay({ kids, parents, needsPin, jobs, afterNoon, season, gig
     );
   }
 
-  const cards = new Map<string, Job>([...jobs, ...deal.added.map((a) => ({ id: a.id, title: a.title, when: whenLabel(a), kid: null }))].map((j) => [j.id, j]));
+  const cards = new Map<string, Job>([...jobs, ...deal.added.map((a) => ({ id: a.id, title: a.title, when: whenLabel(a), kid: null, off: false }))].map((j) => [j.id, j]));
   if (deal.deck.length) return <Table kids={kids} cards={cards} deal={deal} update={update} />;
   return (
     <Lineup
@@ -121,7 +122,8 @@ export function DraftDay({ kids, parents, needsPin, jobs, afterNoon, season, gig
 function Setup({ kids, jobs, saved, onResume, onStart }: {
   kids: Kid[]; jobs: Job[]; saved: Deal | null; onResume: (d: Deal) => void; onStart: (ids: string[], added: NewJob[]) => void;
 }) {
-  const [out, setOut] = useState<string[]>([]);
+  // Jobs that are off the lists start unchecked, unless every house job is off (a fresh start).
+  const [out, setOut] = useState<string[]>(() => (jobs.some((j) => !j.off) ? jobs.filter((j) => j.off).map((j) => j.id) : []));
   const [added, setAdded] = useState<NewJob[]>([]);
   const [adding, setAdding] = useState(false);
   const picked = [...jobs.filter((j) => !out.includes(j.id)).map((j) => j.id), ...added.map((a) => a.id)];
@@ -158,7 +160,7 @@ function Setup({ kids, jobs, saved, onResume, onStart }: {
                   <span className="grid h-11 w-11 flex-none place-items-center rounded-[12px] bg-soft"><ChoreIcon title={j.title} size={22} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-bold leading-tight">{j.title}</span>
-                    <span className="mt-0.5 block text-[14px] text-muted">{on ? j.when : `Stays with ${name(j.kid)}`}</span>
+                    <span className="mt-0.5 block text-[14px] text-muted">{on ? j.when : j.off ? "Not on anyone's list" : `Stays with ${name(j.kid)}`}</span>
                   </span>
                   <input type="checkbox" checked={on} onChange={() => setOut(on ? [...out, j.id] : out.filter((x) => x !== j.id))} className="h-6 w-6 flex-none accent-[var(--wos-inv)]" />
                 </label>
@@ -450,7 +452,7 @@ function Lineup({ kids, parents, needsPin, cards, deal, update, afterNoon, onSta
   const [busy, run] = useTransition();
 
   // Jobs left out of the draft stay where they are, and still show so the whole load is in view.
-  const owner = (j: Job) => deal.placed[j.id] ?? j.kid;
+  const owner = (j: Job) => deal.placed[j.id] ?? (j.off ? null : j.kid);
   const all = [...cards.values()];
   const mover = moving ? cards.get(moving) : null;
 
@@ -459,7 +461,7 @@ function Lineup({ kids, parents, needsPin, cards, deal, update, afterNoon, onSta
       {
         startsTomorrow: tomorrow,
         againIn: again,
-        moves: all.filter((j) => j.kid && owner(j) !== j.kid).map((j) => ({ id: j.id, person: owner(j)! })),
+        moves: all.filter((j) => (j.off ? owner(j) : j.kid && owner(j) !== j.kid)).map((j) => ({ id: j.id, person: owner(j)! })),
         added: deal.added.filter((a) => deal.placed[a.id]).map((a) => ({ title: a.title, part: a.part, days: a.days, person: deal.placed[a.id] })),
       },
       by,
@@ -498,7 +500,7 @@ function Lineup({ kids, parents, needsPin, cards, deal, update, afterNoon, onSta
                         <span className="block text-[16px] font-bold leading-tight">{j.title}</span>
                         <span className="block text-[14px] text-muted">{j.when}</span>
                       </span>
-                      {j.kid !== k.id && <span className="flex-none rounded-full bg-volt px-2.5 py-0.5 text-[13px] font-extrabold text-onvolt">New</span>}
+                      {(j.off || j.kid !== k.id) && <span className="flex-none rounded-full bg-volt px-2.5 py-0.5 text-[13px] font-extrabold text-onvolt">New</span>}
                       <ChevronRight size={18} className="flex-none text-muted" aria-hidden />
                     </button>
                   </li>
