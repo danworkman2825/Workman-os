@@ -32,7 +32,7 @@ const demo = (g.__wosPrizes ??= {
     { personId: "leo", delta: 30, reason: "Gigs" },
   ],
   asks: [],
-  gig: new Map([["k2", 5], ["k3", 3]]),
+  gig: new Map([["k2", 5], ["k3", 3], ["k4", 20]]),
 });
 
 const demoData: PrizeData = {

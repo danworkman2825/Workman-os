@@ -75,7 +75,6 @@ export default async function Parents() {
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const color = (p: Person) => colorFor(p.id, people);
   const byId = (id: string | null) => people.find((p) => p.id === id);
-  const familyGoal = goals.find((g) => g.personId === null);
   const dark = (await cookies()).get("wos-theme")?.value === "dark";
   const { weekday, date } = longDate();
 
@@ -92,7 +91,7 @@ export default async function Parents() {
       anchor: items.some((i) => i.anchor === "payday") ? undefined : "payday",
       who: kid,
       title: g.title,
-      sub: `${kid?.displayName ?? "Someone"} · gig ready to pay${pts && g.payCents ? ` · +${pts} pts` : ""}${g.goalId && familyGoal?.id === g.goalId ? ` · into ${familyGoal.title}` : ""}`,
+      sub: `${kid?.displayName ?? "Someone"} · gig ready to pay${pts && g.payCents ? ` · +${pts} pts` : ""}`,
       action: (
         <form action={payGig.bind(null, g.id)}>
           <SubmitButton pending="…" className={`${btn} bg-inv text-oninv`}>{g.payCents ? `Paid ${dollars(g.payCents)}` : `Give ${pts ?? 0} pts`}</SubmitButton>

@@ -1,4 +1,5 @@
 import "server-only";
+import { todayISO } from "./dates";
 import { SEED_PEOPLE } from "./seed";
 import { hasSupabase, supabaseServer } from "./supabase";
 import { defaultSplit, type Bucket, type FamilyEvent, type Gig, type Goal, type Money, type Person, type Split, type WeeklyNote } from "./types";
@@ -17,7 +18,7 @@ export interface FamilyData {
   payGig(gigId: string): Promise<void>;
   addGig(g: { title: string; payCents: number; pillar: Gig["pillar"]; forPerson: string | null; goalId: string | null; dueLabel: string | null }): Promise<void>;
   removeGig(id: string): Promise<void>;
-  saveGoal(g: { id?: string; personId: string | null; title: string; detail: string | null; targetCents: number | null; pillar: Goal["pillar"]; targetCount?: number | null; bestCount?: number | null; targetPoints?: number | null; reward?: string | null }): Promise<void>;
+  saveGoal(g: { id?: string; personId: string | null; title: string; detail: string | null; targetCents: number | null; pillar: Goal["pillar"]; targetCount?: number | null; bestCount?: number | null; targetPoints?: number | null; bonusPoints?: number; reward?: string | null }): Promise<void>;
   /** Points toward each active points goal, by goal id. */
   goalPoints(): Promise<Map<string, number>>;
   /** Parent marks a goal as reached (reward given). It leaves the screens. */
@@ -30,7 +31,8 @@ export interface FamilyData {
   setSplit(personId: string, split: Split): Promise<void>;
   /** Latest money moves, newest first. */
   ledger(limit: number): Promise<LedgerLine[]>;
-  addToGoal(id: string, cents: number): Promise<void>;
+  /** Parent adds points to a goal by hand (negative takes some back). */
+  addToGoal(id: string, points: number): Promise<void>;
   addEvent(e: { title: string; detail: string | null; startsAt: string }): Promise<void>;
   removeEvent(id: string): Promise<void>;
   setWeeklyNote(weekOf: string, note: WeeklyNote): Promise<void>;
@@ -54,15 +56,15 @@ function seedDemo(): Demo {
   const at = (h: number) => new Date(Date.now() + h * 3600 * 1000).toISOString();
   return {
     goals: [
-      { id: "g1", personId: null, title: "Family trip", detail: "Our next big trip. Every family gig adds to it.", pillar: "legacy", targetCents: 60000, savedCents: 37200, targetCount: null, bestCount: null, dueOn: null, targetPoints: null, reward: null, startedOn: null, reachedAt: null },
-      { id: "g2", personId: "rocky", title: "Pick Friday's dinner and movie", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 50, reward: "Pick Friday's dinner and movie", startedOn: null, reachedAt: null },
-      { id: "g3", personId: "leo", title: "Day off from dishes", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 60, reward: "A Saturday with no dishes", startedOn: null, reachedAt: null },
+      { id: "g1", personId: null, title: "Family trip", detail: "Our next big trip. Every job adds a point.", pillar: "legacy", targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 500, bonusPoints: 375, reward: null, startedOn: null, reachedAt: null },
+      { id: "g2", personId: "rocky", title: "Pick Friday's dinner and movie", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 50, bonusPoints: 0, reward: "Pick Friday's dinner and movie", startedOn: null, reachedAt: null },
+      { id: "g3", personId: "leo", title: "Day off from dishes", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 60, bonusPoints: 0, reward: "A Saturday with no dishes", startedOn: null, reachedAt: null },
     ],
     gigs: [
       { id: "k1", title: "Clean out the garage", payCents: 3000, pillar: "legacy", forPerson: "leo", goalId: null, dueLabel: "Saturday", status: "open", claimedBy: null },
       { id: "k2", title: "Shovel the driveway", payCents: 1000, pillar: "vitality", forPerson: null, goalId: null, dueLabel: "Next snow", status: "open", claimedBy: null },
       { id: "k3", title: "Wipe down the car inside", payCents: 600, pillar: "character", forPerson: null, goalId: null, dueLabel: "This week", status: "done", claimedBy: "rocky" },
-      { id: "k4", title: "Deep clean the kitchen together", payCents: 2000, pillar: "legacy", forPerson: null, goalId: "g1", dueLabel: "Sunday", status: "open", claimedBy: null },
+      { id: "k4", title: "Deep clean the kitchen together", payCents: 0, pillar: "legacy", forPerson: null, goalId: null, dueLabel: "Sunday", status: "open", claimedBy: null },
     ],
     ledger: [
       { personId: "rocky", bucket: "tithing", cents: 400, note: "Rake the leaves", at: at(-50) },
@@ -110,8 +112,7 @@ const demoData: FamilyData = {
   async payGig(id) {
     const gig = demo.gigs.find((x) => x.id === id);
     if (!gig || gig.status !== "done" || !gig.claimedBy) return;
-    if (gig.goalId) { const goal = demo.goals.find((x) => x.id === gig.goalId); if (goal) goal.savedCents += gig.payCents; }
-    else demoJars(gig.claimedBy, gig.payCents, gig.title);
+    if (gig.payCents > 0) demoJars(gig.claimedBy, gig.payCents, gig.title);
     gig.status = "paid";
     if (gig.repeats) demo.gigs.push({ ...gig, id: `k${Date.now()}`, status: "open", claimedBy: null });
   },
@@ -120,15 +121,15 @@ const demoData: FamilyData = {
   async saveGoal(x) {
     const cur = x.id ? demo.goals.find((y) => y.id === x.id) : null;
     if (cur) Object.assign(cur, x);
-    else demo.goals.push({ id: `g${Date.now()}`, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, ...x, pillar: x.pillar ?? null } as Goal);
+    else demo.goals.push({ id: `g${Date.now()}`, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, bonusPoints: 0, ...x, pillar: x.pillar ?? null } as Goal);
   },
-  async addToGoal(id, cents) { const goal = demo.goals.find((x) => x.id === id); if (goal) goal.savedCents += cents; },
+  async addToGoal(id, points) { const goal = demo.goals.find((x) => x.id === id); if (goal) goal.bonusPoints += points; },
   async addEvent(e) { demo.events.push({ ...e, id: `e${Date.now()}` }); },
   async removeEvent(id) { demo.events = demo.events.filter((x) => x.id !== id); },
   async setWeeklyNote(w, n) { demo.notes.set(w, n); },
   async goalPoints() {
     // Demo has no completion history: a believable head start per goal.
-    return new Map(demo.goals.filter((x) => x.targetPoints).map((x, i) => [x.id, 18 + i * 21]));
+    return new Map(demo.goals.filter((x) => x.targetPoints).map((x, i) => [x.id, x.bonusPoints + (x.personId ? i * 21 - 3 : 38)]));
   },
   async closeGoal(id) { const goal = demo.goals.find((x) => x.id === id); if (goal) goal.reachedAt = new Date().toISOString(); },
   async logPaycheck(personId, cents, note) { demoJars(personId, cents, note || "Paycheck"); },
@@ -163,7 +164,7 @@ const supaData: FamilyData = {
     return rows.map((r) => ({
       id: r.id, personId: r.person_id, title: r.title, detail: r.detail, pillar: r.pillar,
       targetCents: r.target_cents, savedCents: r.saved_cents, targetCount: r.target_count, bestCount: r.best_count, dueOn: r.due_on,
-      targetPoints: r.target_points ?? null, reward: r.reward ?? null, startedOn: r.started_on ?? null, reachedAt: r.reached_at ?? null,
+      targetPoints: r.target_points ?? null, bonusPoints: r.bonus_points ?? 0, reward: r.reward ?? null, startedOn: r.started_on ?? null, reachedAt: r.reached_at ?? null,
     }));
   },
   async gigs() {
@@ -218,14 +219,15 @@ const supaData: FamilyData = {
     const sb = await supabaseServer();
     const row: Record<string, unknown> = { person_id: x.personId, title: x.title, detail: x.detail, target_cents: x.targetCents, pillar: x.pillar, target_count: x.targetCount ?? null, best_count: x.bestCount ?? null };
     if (x.targetPoints !== undefined) row.target_points = x.targetPoints;
+    if (x.bonusPoints !== undefined) row.bonus_points = x.bonusPoints;
     if (x.reward !== undefined) row.reward = x.reward;
     if (x.id) check(await sb.from("wos_goals").update(row).eq("id", x.id));
-    else check(await sb.from("wos_goals").insert({ ...row, family_id: await fam(sb) }));
+    else check(await sb.from("wos_goals").insert({ ...row, family_id: await fam(sb), started_on: todayISO() }));
   },
-  async addToGoal(id, cents) {
+  async addToGoal(id, points) {
     const sb = await supabaseServer();
-    const { data } = await sb.from("wos_goals").select("saved_cents").eq("id", id).single();
-    check(await sb.from("wos_goals").update({ saved_cents: Math.max(0, (data?.saved_cents ?? 0) + cents) }).eq("id", id));
+    const { data } = await sb.from("wos_goals").select("bonus_points").eq("id", id).single();
+    check(await sb.from("wos_goals").update({ bonus_points: (data?.bonus_points ?? 0) + points }).eq("id", id));
   },
   async addEvent(e) {
     const sb = await supabaseServer();

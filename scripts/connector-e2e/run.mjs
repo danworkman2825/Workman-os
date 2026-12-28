@@ -120,6 +120,17 @@ await refuse("move_gig", { gig_id: gid, person: KID, step: "done" }, /isn't work
 await step("move_gig", { gig_id: gid, person: KID, step: "claim" }, new RegExp(`${KID} claimed`));
 await step("move_gig", { gig_id: gid, person: KID, step: "done" }, new RegExp(`${KID} finished`));
 await step("pay_gig", { gig_id: gid }, new RegExp(`Paid ${KID} \\$10`));
+const trip = await step("get_goals", {}, /Family: .*\(\d+ of 500 points/);
+const tripId = trip.split("\n").find((l) => l.includes("Family:")).match(/\[id ([^\]]+)\]/)[1];
+const tripPts = async () => Number(txt(await call("get_goals")).match(/Family: .*?\((\d+) of/)[1]);
+const before = await tripPts();
+await step("add_to_goal", { goal_id: tripId, points: 25 }, /Added 25 points/);
+check("bonus points land on the family goal", (await tripPts()) === before + 25);
+await step("add_to_goal", { goal_id: tripId, points: -25 }, /Took back 25 points/);
+await step("set_goal", { goal_id: tripId, title: "Family trip", target_points: 600 }, /Updated goal/);
+check("a new target keeps the points already in", (await tripPts()) === before);
+await step("set_goal", { goal_id: tripId, title: "Family trip", target_points: 500 }, /Updated goal/);
+await refuse("set_goal", { person: "family", title: "Second trip", target_points: 100 }, /already a family goal/, "only one family goal at a time");
 await step("set_points_goal", { person: KID, points: 40, reward: "Test reward" }, /40 points for Test reward/);
 const goals = await step("get_goals", { person: KID }, /\d+ of 40 points for: Test reward/);
 await step("remove_goal", { goal_id: id(goals, "Test reward") }, new RegExp(`Closed ${KID}'s goal`));

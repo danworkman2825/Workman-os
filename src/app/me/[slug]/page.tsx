@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
-import { Flame, Trophy } from "lucide-react";
-import { Avatar, Card, colorFor, Puck, SectionHead } from "@/components/ui";
+import { Flame, TentTree, Trophy } from "lucide-react";
+import { Avatar, Card, colorFor, Puck, SectionHead, TONE } from "@/components/ui";
 import { NextJob } from "./next-job";
 import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
@@ -12,6 +12,8 @@ import { clearToEarn, streaks } from "@/lib/insights";
 import { store } from "@/lib/store";
 import { dollars, JAR_LABEL, JAR_NOTE, JARS, PART_LABEL, type DayItem, type Part } from "@/lib/types";
 import { themeFor } from "@/lib/kid-themes";
+import { familyGoalProgress, num } from "@/lib/goals";
+import { prizes } from "@/lib/prizes";
 import { features } from "@/lib/features";
 import { PaycheckCard } from "./paycheck-card";
 import { groupLines, lineLabel } from "@/lib/money";
@@ -50,7 +52,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const hwP = Promise.all([homework.items(hwToday), homework.days(hwToday)]);
   hwP.catch(() => {});
   const onP = features();
-  const [day, , streakMap, goals, gigs, balances, athletesAll, goalPts, on, viewerMe, lines, books, readLogs] = await Promise.all([
+  const [day, , streakMap, goals, gigs, balances, athletesAll, goalPts, on, viewerMe, lines, books, readLogs, gigPts] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
@@ -64,6 +66,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
     family.ledger(60).catch(() => []),
     onP.then((f) => (f.reading ? reading.books() : [])),
     onP.then((f) => (f.reading ? reading.logs("2000-01-01") : [])),
+    prizes.gigPoints(),
   ]);
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
@@ -91,7 +94,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const canLogPay = me.role === "teen" && viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent");
   // Anyone can open a kid's page on the kitchen iPad, so today's mood only shows to that kid's own phone and parents.
   const seesMood = Boolean(viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent"));
-  const familyGoal = goals.find((g) => g.personId === null);
+  const familyGoal = familyGoalProgress(goals, goalPts);
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
 
@@ -193,6 +196,24 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
             <Card className="px-4 py-3.5 text-[15px] text-muted">No goal yet. Every job still counts: ask Mom or Dad to set one with you.</Card>
           )}
 
+          {familyGoal && (
+            <Card className="p-[18px]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="eyebrow">Our family goal</p>
+                  <h3 className="display mt-1 text-[20px]">{familyGoal.title}</h3>
+                </div>
+                <Puck icon={TentTree} tone={TONE.green} />
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-soft" aria-hidden>
+                <div className="h-full rounded-full" style={{ width: `${familyGoal.pct}%`, background: TONE.green }} />
+              </div>
+              <p className="mt-2.5 text-[14px] text-muted">
+                {familyGoal.full ? "All filled up. You earned it!" : <><b className="text-ink">{num(familyGoal.left)} points to go.</b> Every job you do adds one.</>}
+              </p>
+            </Card>
+          )}
+
           {on.reading && <MyReadingCard person={me} books={books} logs={readLogs} />}
 
           {athlete && <TrainingCard a={athlete} slug={me.slug} />}
@@ -207,10 +228,10 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
             ) : (
               <ul>
                 {mine.map((g) => (
-                  <GigRow key={g.id} gig={g} personId={me.id} mode={g.status === "done" ? "waiting" : "mine"} toGoal={g.goalId && familyGoal?.id === g.goalId ? familyGoal.title : null} />
+                  <GigRow key={g.id} gig={g} personId={me.id} mode={g.status === "done" ? "waiting" : "mine"} points={gigPts.get(g.id) ?? 0} />
                 ))}
                 {open.map((g) => (
-                  <GigRow key={g.id} gig={g} personId={me.id} mode={clear ? "open" : "locked"} toGoal={g.goalId && familyGoal?.id === g.goalId ? familyGoal.title : null} />
+                  <GigRow key={g.id} gig={g} personId={me.id} mode={clear ? "open" : "locked"} points={gigPts.get(g.id) ?? 0} />
                 ))}
               </ul>
             )}

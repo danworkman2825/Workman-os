@@ -87,9 +87,11 @@ export type Goal = {
   targetCount: number | null;
   bestCount: number | null;
   dueOn: string | null;
-  /** Points goals: every job checked off counts 1 point from startedOn. */
+  /** Points goals: every job checked off counts 1 point from startedOn. The family goal counts everyone's. */
   targetPoints: number | null;
   reward: string | null;
+  /** Points a parent put in by hand: a head start or a bonus. */
+  bonusPoints: number;
   startedOn: string | null;
   reachedAt: string | null;
 };
@@ -116,6 +118,11 @@ export type WeeklyNote = { heading: string; body: string | null };
 export type PillarWeek = Record<Pillar, { done: number; due: number }>;
 
 export const PILLAR_LETTER: Record<Pillar, string> = { mind: "M", vitality: "V", soul: "S", character: "C", legacy: "L" };
+
+/** What a gig pays, in words: "$10", "15 pts" or "$10 + 5 pts". */
+export function gigPay(cents: number, points = 0) {
+  return [cents > 0 ? dollars(cents) : null, points > 0 ? `${points} pts` : null].filter(Boolean).join(" + ") || "$0";
+}
 
 export function dollars(cents: number) {
   const d = cents / 100;

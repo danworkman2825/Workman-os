@@ -12,7 +12,7 @@ import { family } from "@/lib/family";
 import { hatchIfDayDone } from "@/lib/games/hatches";
 import { todayISO, weekStartISO } from "@/lib/dates";
 import { mvscl, type Checkin, type Rating } from "@/lib/mvscl";
-import { dollars } from "@/lib/types";
+import { dollars, gigPay } from "@/lib/types";
 import { MOODS, PILLARS, type Mood, type Part, type Pillar } from "@/lib/types";
 
 async function requireActing(personId: string) {
@@ -135,13 +135,14 @@ export async function gigStep(gigId: string, personId: string, step: "claim" | "
   await requireActing(personId);
   await family.gigStep(gigId, personId, step);
   if (step === "done") {
-    const [people, gigs] = await Promise.all([store.people(), family.gigs()]);
+    const { prizes } = await import("@/lib/prizes");
+    const [people, gigs, pts] = await Promise.all([store.people(), family.gigs(), prizes.gigPoints()]);
     const gig = gigs.find((g) => g.id === gigId);
     const kid = people.find((p) => p.id === personId);
     if (gig && kid)
       await notify(people.filter((p) => p.role === "parent").map((p) => p.id), {
         title: `${kid.displayName} finished a gig`,
-        body: `${gig.title}, ${dollars(gig.payCents)}. Check it and pay it on the Parents page.`,
+        body: `${gig.title}, ${gigPay(gig.payCents, pts.get(gig.id))}. Check it and pay it on the Parents page.`,
         url: "/parents#payday",
       });
   }
@@ -166,6 +167,10 @@ function cents(v: FormDataEntryValue | null) {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
+function whole(v: FormDataEntryValue | null) {
+  const n = Math.round(Number(String(v ?? "").replace(/[^0-9.-]/g, "")));
+  return Number.isFinite(n) ? n : 0;
+}
 function text(v: FormDataEntryValue | null) {
   const t = String(v ?? "").trim();
   return t.length ? t : null;
@@ -183,7 +188,7 @@ export async function addGig(form: FormData) {
     payCents,
     pillar,
     forPerson: text(form.get("forPerson")),
-    goalId: text(form.get("goalId")),
+    goalId: null,
     dueLabel: text(form.get("due")),
   });
   if (points > 0) {
@@ -201,18 +206,24 @@ export async function removeGig(id: string) {
 }
 
 // ---------- Goals ----------
+/** The shared family goal: X points, filled by everyone's jobs. A new one can start partly full. */
 export async function saveGoal(form: FormData) {
   await requireParent();
   const title = text(form.get("title"));
   if (!title) return;
   const pillar = text(form.get("pillar")) as Pillar | null;
-  const target = cents(form.get("target"));
+  const target = whole(form.get("target"));
+  if (target < 1 || target > 100000) return;
+  const id = text(form.get("id")) ?? undefined;
+  const start = whole(form.get("start"));
   await family.saveGoal({
-    id: text(form.get("id")) ?? undefined,
-    personId: text(form.get("personId")),
+    id,
+    personId: null,
     title,
     detail: text(form.get("detail")),
-    targetCents: target > 0 ? target : null,
+    targetCents: null,
+    targetPoints: target,
+    ...(id ? {} : { bonusPoints: Math.max(0, Math.min(start, target)) }),
     pillar: pillar && PILLARS.includes(pillar) ? pillar : null,
   });
   revalidatePath("/", "layout");
@@ -221,8 +232,8 @@ export async function saveGoal(form: FormData) {
 export async function addToGoal(form: FormData) {
   await requireParent();
   const id = text(form.get("id"));
-  const amount = cents(form.get("amount"));
-  if (!id || !amount) return;
+  const amount = whole(form.get("amount"));
+  if (!id || !amount || Math.abs(amount) > 10000) return;
   await family.addToGoal(id, amount);
   revalidatePath("/", "layout");
 }
