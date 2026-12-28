@@ -16,6 +16,9 @@ import { moodTrend, mvscl } from "@/lib/mvscl";
 import { prizes } from "@/lib/prizes";
 import { store } from "@/lib/store";
 import { dollars, type Person } from "@/lib/types";
+import { features } from "@/lib/features";
+import { loadReading } from "@/lib/reading";
+import { BookYes, RewardGiven } from "./reading-parts";
 import { loadHomeworkParents } from "./homework-card";
 import { WellbeingCard } from "./core-cards";
 import { cookies } from "next/headers";
@@ -37,6 +40,7 @@ export default async function Parents() {
     family.goalPoints(),
     mvscl.moodHistory(42).catch(() => []),
     draftInfo(),
+    features().then((f) => (f.reading ? loadReading() : null)),
   ]);
   const homeworkP = loadHomeworkParents();
   homeworkP.catch(() => {});
@@ -70,7 +74,7 @@ export default async function Parents() {
     );
   }
 
-  const [days, goals, gigs, events, gigPts, goalPts, moods, draft] = await dataP;
+  const [days, goals, gigs, events, gigPts, goalPts, moods, draft, read] = await dataP;
   const hw = await homeworkP.catch(() => null);
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const color = (p: Person) => colorFor(p.id, people);
@@ -79,7 +83,7 @@ export default async function Parents() {
   const { weekday, date } = longDate();
 
   // Needs attention: everything waiting on a parent today, one action each.
-  type Item = { key: string; who: Person | null; title: string; sub: string; action?: React.ReactNode; anchor?: string };
+  type Item = { key: string; who: Person | null; title: string; sub: string; action?: React.ReactNode; below?: React.ReactNode; anchor?: string };
   const items: Item[] = [];
   const btn = "flex-none rounded-btn px-3.5 py-2.5 text-[14px] font-bold";
 
@@ -115,6 +119,19 @@ export default async function Parents() {
         ),
       });
   }
+
+  for (const b of read?.books.filter((x) => x.status === "finished") ?? []) {
+    const kid = byId(b.personId) ?? null;
+    items.push({
+      key: `book-${b.id}`,
+      who: kid,
+      title: `${kid?.displayName ?? "Someone"} finished a book`,
+      sub: b.title,
+      below: <BookYes bookId={b.id} title={b.title} pages={b.pages} />,
+    });
+  }
+  for (const m of read?.progress.owed ?? [])
+    items.push({ key: `tower-${m.at}`, who: null, title: m.reward, sub: `The family read ${m.at.toLocaleString("en-US")} pages`, action: <RewardGiven at={m.at} given={false} /> });
 
   if (hw?.ready && (isSchoolDay() || hw.items.some((i) => i.onDate === hw.today))) {
     for (const k of kids.filter(hasHomework)) {
@@ -183,13 +200,16 @@ export default async function Parents() {
             ) : (
               <ul className="mt-1">
                 {items.map((i) => (
-                  <li key={i.key} id={i.anchor} className="flex items-center gap-3 border-t border-line py-3.5 first:border-0">
+                  <li key={i.key} id={i.anchor} className="border-t border-line py-3.5 first:border-0">
+                    <div className="flex items-center gap-3">
                     {i.who ? <Avatar initials={i.who.initials} size={42} color={color(i.who)} /> : <Puck icon={HeartHandshake} tone={TONE.violet} size={42} />}
                     <div className="min-w-0 flex-1">
                       <p className="text-[16px] font-bold">{i.title}</p>
                       <p className="text-[14px] text-muted">{i.sub}</p>
                     </div>
                     {i.action}
+                    </div>
+                    {i.below}
                   </li>
                 ))}
               </ul>

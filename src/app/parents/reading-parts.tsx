@@ -1,104 +1,99 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { askMore, markReward, saveTrail, setFinishReward, shelveBook } from "@/app/read/actions";
+import { countBook, nextTower, notYet, rewardGiven, saveMarks } from "@/app/read/actions";
 
 function useRun() {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
-  const run = (fn: () => Promise<unknown>, ok?: string) =>
+  const run = (fn: () => Promise<unknown>, after?: () => void) =>
     start(async () => {
       setMsg(null);
       try {
         await fn();
-        if (ok) setMsg(ok);
+        after?.();
       } catch (e) {
-        setMsg(e instanceof Error ? e.message : "That didn't save.");
+        setMsg(e instanceof Error ? e.message : "That didn't save. Try again.");
       }
     });
-  return { pending, msg, run };
+  return { pending, msg, setMsg, run };
 }
+const field = "h-11 min-w-0 rounded-btn border border-ring bg-canvas px-3 text-[15px] font-semibold";
+const Msg = ({ m }: { m: string | null }) => (m ? <p role="status" className="mt-2 text-[14px] font-bold text-muted">{m}</p> : null);
 
-export function ShelveButtons({ bookId, points, kid }: { bookId: string; points: number; kid: string }) {
+/** A finished book: fix the pages if they're off, then yes or not yet. */
+export function BookYes({ bookId, title, pages }: { bookId: string; title: string; pages: number | null }) {
   const { pending, msg, run } = useRun();
+  const [n, setN] = useState(pages ? String(pages) : "");
   return (
-    <div className="mt-3">
-      <div className="flex gap-2">
-        <button disabled={pending} onClick={() => run(() => shelveBook(bookId))} className="flex-1 rounded-btn bg-volt px-4 py-3 text-sm font-black text-onvolt disabled:opacity-40">
-          Shelve it · +{points}
-        </button>
-        <button disabled={pending} onClick={() => run(() => askMore(bookId), `Sent. ${kid} will come tell you more.`)} className="rounded-btn border-[1.5px] border-ink px-4 py-3 text-sm font-black ">
-          Ask more
-        </button>
+    <div>
+      <div className="mt-3 flex items-center gap-2">
+        <label className="flex items-center gap-2 text-[14px] text-muted">
+          <input value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" aria-label={`Pages in ${title}`} className={`${field} w-[68px] text-ink`} />
+          pages
+        </label>
+        <button disabled={pending || !Number(n)} onClick={() => run(() => countBook(bookId, n))} className="h-11 flex-1 whitespace-nowrap rounded-btn bg-volt px-3 text-[14px] font-bold text-onvolt disabled:opacity-50">Yes, count it</button>
+        <button disabled={pending} onClick={() => run(() => notYet(bookId))} className="h-11 whitespace-nowrap rounded-btn border border-ring px-3 text-[14px] font-bold disabled:opacity-50">Not yet</button>
       </div>
-      {msg && <p className="mt-2 text-[12px] font-bold text-muted">{msg}</p>}
+      <Msg m={msg} />
     </div>
   );
 }
 
-export function RewardDone({ bookId, which, label }: { bookId: string; which: "reward" | "movie"; label: string }) {
+export function UndoBook({ bookId, title }: { bookId: string; title: string }) {
+  const { pending, run } = useRun();
+  return <button disabled={pending} onClick={() => run(() => notYet(bookId))} aria-label={`Take ${title} off the tower`} className="h-11 flex-none px-2 text-[14px] font-bold text-muted disabled:opacity-50">Undo</button>;
+}
+
+export function RewardGiven({ at, given }: { at: number; given: boolean }) {
   const { pending, run } = useRun();
   return (
-    <button disabled={pending} onClick={() => run(() => markReward(bookId, which, true))} className="rounded-btn border border-line px-3 py-2 text-[12px] font-extrabold ">
-      {label}
+    <button disabled={pending} onClick={() => run(() => rewardGiven(at, !given))} className={`h-11 flex-none rounded-btn px-3.5 text-[14px] font-bold disabled:opacity-50 ${given ? "text-muted" : "bg-volt text-onvolt"}`}>
+      {given ? "Undo" : "Reward given"}
     </button>
   );
 }
 
-export function TrailEditor({ title, target, checkpoints }: { title: string; target: number; checkpoints: string }) {
-  const { pending, msg, run } = useRun();
+export function MarksEditor({ marks, max }: { marks: { at: number; reward: string }[]; max: number }) {
+  const { pending, msg, setMsg, run } = useRun();
   const [open, setOpen] = useState(false);
-  const [t, setT] = useState(title);
-  const [n, setN] = useState(String(target));
-  const [c, setC] = useState(checkpoints);
-  const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font-semibold min-w-0";
+  const [rows, setRows] = useState<{ at: string; reward: string }[]>([]);
+  const set = (i: number, patch: Partial<{ at: string; reward: string }>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} className="text-[12px] font-bold uppercase tracking-wide text-muted underline-offset-4 hover:underline">
-        Edit the trail and rewards
-      </button>
+      <>
+        <button onClick={() => { setMsg(null); setRows(marks.map((m) => ({ at: String(m.at), reward: m.reward }))); setOpen(true); }} className="mt-2 h-11 w-full rounded-btn border border-ring text-[15px] font-bold">Change the rewards</button>
+        <Msg m={msg} />
+      </>
     );
   return (
-    <form
-      className="mt-2 flex flex-col gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(() => saveTrail({ title: t, target: n, checkpoints: c }), "Trail saved.");
-      }}
-    >
+    <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); run(() => saveMarks(rows), () => { setOpen(false); setMsg("Rewards saved."); }); }}>
+      <p className="text-[14px] text-muted">Pages, then what everyone gets. The top one finishes the tower.</p>
+      {rows.map((r, i) => (
+        <div key={i} className="flex gap-2">
+          <input value={r.at} onChange={(e) => set(i, { at: e.target.value.replace(/\D/g, "").slice(0, 6) })} inputMode="numeric" aria-label={`Reward ${i + 1} pages`} placeholder="Pages" className={`${field} w-[76px]`} />
+          <input value={r.reward} onChange={(e) => set(i, { reward: e.target.value })} maxLength={60} aria-label={`Reward ${i + 1}`} placeholder="Reward" className={`${field} flex-1`} />
+          <button type="button" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} aria-label={`Remove reward ${i + 1}`} className="h-11 w-9 text-[20px] font-bold text-muted">×</button>
+        </div>
+      ))}
+      {rows.length < max && <button type="button" onClick={() => setRows((x) => [...x, { at: "", reward: "" }])} className="h-11 text-left text-[15px] font-bold text-muted">+ Add a reward</button>}
       <div className="flex gap-2">
-        <input value={t} onChange={(e) => setT(e.target.value)} maxLength={60} aria-label="Trail name" placeholder="Trail name" className={`${field} flex-1`} />
-        <input value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, ""))} inputMode="numeric" aria-label="Total minutes" className={`${field} w-28`} />
+        <button disabled={pending} className="h-11 flex-1 rounded-btn bg-inv text-[15px] font-bold text-oninv disabled:opacity-50">Save rewards</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-11 px-3 text-[15px] font-bold text-muted">Cancel</button>
       </div>
-      <label className="text-[12px] font-bold text-muted">
-        Rewards along the way, one per line: minutes, then the reward
-        <textarea value={c} onChange={(e) => setC(e.target.value)} rows={5} className={`${field} mt-1 w-full font-mono text-[13px]`} />
-      </label>
-      <div className="flex items-center gap-2">
-        <button disabled={pending} className="rounded-btn bg-inv px-4 py-2.5 text-sm font-black text-oninv">Save trail</button>
-        <button type="button" onClick={() => setOpen(false)} className="px-2 text-[12px] font-bold text-muted">Close</button>
-        {msg && <span className="text-[12px] font-bold text-muted">{msg}</span>}
-      </div>
+      <Msg m={msg} />
     </form>
   );
 }
 
-export function FinishRewardPick({ value, options }: { value: string; options: { id: string; label: string }[] }) {
-  const { pending, run } = useRun();
+export function NextTower() {
+  const { pending, msg, run } = useRun();
+  const [sure, setSure] = useState(false);
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Reward for finishing a book">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          role="radio"
-          aria-checked={value === o.id}
-          disabled={pending}
-          onClick={() => run(() => setFinishReward(o.id as "book_date" | "points" | "activity"))}
-          className={`rounded-full border-[1.5px] px-3 py-1.5 text-[12px] font-extrabold ${value === o.id ? "border-volt bg-volt text-onvolt" : "border-line"}`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="mt-3">
+      <button disabled={pending} onClick={() => (sure ? run(nextTower) : setSure(true))} className="h-12 w-full rounded-btn bg-volt text-[15px] font-bold text-onvolt disabled:opacity-50">{sure ? "Tap again to start at zero" : "Start the next tower"}</button>
+      <p className="mt-1.5 text-[13px] text-muted">Everyone keeps their finished books. The new tower starts empty with the same rewards.</p>
+      <Msg m={msg} />
     </div>
   );
 }

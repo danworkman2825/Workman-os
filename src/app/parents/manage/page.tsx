@@ -5,7 +5,7 @@ import { prizes } from "@/lib/prizes";
 import { loadPrizesCard, PinsCard, PrizesCard } from "../prizes-card";
 import { HomeworkParents, loadHomeworkParents } from "../homework-card";
 import { ReadingParents } from "../reading-card";
-import { loadReading } from "@/lib/reading";
+import { loadReading, type Reading } from "@/lib/reading";
 import { Card, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
 import { weekStartISO } from "@/lib/dates";
@@ -14,7 +14,7 @@ import { store } from "@/lib/store";
 import { familyGoalProgress, num } from "@/lib/goals";
 import { SubmitButton } from "@/components/submit-button";
 import { goalReached } from "@/app/core-actions";
-import { dollars } from "@/lib/types";
+import { dollars, type Person } from "@/lib/types";
 import { features } from "@/lib/features";
 import { FeaturesCard, GoalsCard, MoneyCard } from "../core-cards";
 
@@ -115,7 +115,7 @@ export default async function Manage() {
         </form>
       </Card>
 
-      {on.reading && <ReadingParentsSlot people={people} parent={parent} data={readingP} />}
+      {on.reading && <ReadingParentsSlot people={people} data={readingP} />}
       {on.prizes && <PrizesSlot people={people} data={prizesP} />}
 
       {/* Family goal */}
@@ -188,9 +188,9 @@ export default async function Manage() {
   );
 }
 
-async function ReadingParentsSlot({ people, parent, data }: { people: Parameters<typeof ReadingParents>[0]["people"]; parent: Parameters<typeof ReadingParents>[0]["parent"]; data: Promise<Awaited<ReturnType<typeof loadReading>> | null> }) {
+async function ReadingParentsSlot({ people, data }: { people: Person[]; data: Promise<Reading | null> }) {
   const d = await data;
-  return d ? <ReadingParents people={people} parent={parent} data={Promise.resolve(d)} /> : null;
+  return d ? <ReadingParents people={people} data={d} /> : null;
 }
 
 async function PrizesSlot({ people, data }: { people: Parameters<typeof PrizesCard>[0]["people"]; data: Promise<Awaited<ReturnType<typeof loadPrizesCard>> | null> }) {

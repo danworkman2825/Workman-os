@@ -17,7 +17,7 @@ export async function NavForViewer() {
   const extras = (kid: boolean): NavItem[] =>
     [
       on.prizes ? { href: kid && me ? `/me/${me.slug}/prizes` : "/prizes", label: "Prize store", icon: "prizes" as const, note: "Spend your points" } : null,
-      on.reading ? { href: "/read", label: "Reading", icon: "read" as const, note: "The Shelf and reading club" } : null,
+      on.reading ? { href: "/read", label: "Reading", icon: "read" as const, note: "Finished books and the family tower" } : null,
       on.mvscl ? { href: "/mvscl", label: "MVSCL", icon: "mvscl" as const, note: "Pillars and the Sunday review" } : null,
       on.jarvis ? { href: "/jarvis", label: "Jarvis", icon: "jarvis" as const, note: "Ask anything" } : null,
     ].filter((x): x is NonNullable<typeof x> => x !== null);

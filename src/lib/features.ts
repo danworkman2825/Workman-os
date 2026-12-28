@@ -14,7 +14,7 @@ export type Features = Record<Extra, boolean>;
 
 export const EXTRA_INFO: Record<Extra, { label: string; note: string }> = {
   prizes: { label: "Prize store", note: "Kids spend points on prizes" },
-  reading: { label: "Reading", note: "The Shelf, reading club and Read to Me" },
+  reading: { label: "Reading", note: "Finished books build a family tower toward rewards" },
   mvscl: { label: "MVSCL", note: "Pillar dashboard, habits and the Sunday review" },
   faith: { label: "Come, Follow Me", note: "The weekly lesson on the kitchen board" },
   jarvis: { label: "Jarvis", note: "The in-app assistant" },

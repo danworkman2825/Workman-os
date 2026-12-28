@@ -1,14 +1,13 @@
 import "server-only";
-import { finishBook, logReading, readAloud, saveTrail, shelveBook, startBook } from "@/app/read/actions";
-import { todayISO } from "@/lib/dates";
-import { bookPoints, FINISH_REWARD_LABEL, levelFor, loadReading, READ_TO_GOAL, readToMe, trailProgress, type Book } from "@/lib/reading";
+import { addBook, countBook, finishBook, notYet, rewardGiven, saveMarks } from "@/app/read/actions";
+import { loadReading, readToMe, type Book } from "@/lib/reading";
 import type { Person } from "@/lib/types";
 import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } from "../registry";
 
-/** Reading: the Shelf, reading at home, read-alouds to Rome, and the family trail. */
+/** Reading: finished books, and the family tower they build. */
 
-function person(ctx: ToolContext, input: Record<string, unknown>, key = "person"): Person {
-  const ref = read.str(input, key, 40);
+function person(ctx: ToolContext, input: Record<string, unknown>): Person {
+  const ref = read.str(input, "person", 40);
   if (!ref) return ctx.speaker;
   const p = findPerson(ctx.people, ref);
   if (!p) throw new ToolInputError(`No one named "${ref}".`);
@@ -16,48 +15,37 @@ function person(ctx: ToolContext, input: Record<string, unknown>, key = "person"
   return p;
 }
 const personProp = { person: { type: "string", description: "First name. Leave out for yourself." } };
+const pagesProp = { type: "integer", minimum: 1, maximum: 5000, description: "How many pages the book has" };
 
 /** Match a book by title words among this person's books. */
-function findBook(books: Book[], personId: string, ref: string | null, statuses: Book["status"][]) {
-  const mine = books.filter((b) => b.personId === personId && statuses.includes(b.status));
+function findBook(books: Book[], personId: string, ref: string | null, status: Book["status"]) {
+  const mine = books.filter((b) => b.personId === personId && b.status === status);
   if (!ref) return mine.length === 1 ? mine[0] : null;
   const k = ref.toLowerCase();
-  return mine.find((b) => b.id === ref) ?? mine.find((b) => b.title.toLowerCase() === k) ?? mine.find((b) => b.title.toLowerCase().includes(k)) ?? null;
+  return mine.find((b) => b.title.toLowerCase() === k) ?? mine.find((b) => b.title.toLowerCase().includes(k)) ?? null;
 }
+const nf = (n: number) => n.toLocaleString("en-US");
+const added = (ctx: ToolContext) => (ctx.speaker.role === "parent" ? "It's on the tower." : "Mom and Dad got a note. It goes on the tower when one of them says yes.");
 
 const getReading: AgentTool = {
   name: "get_reading",
-  status: "Checking the bookshelves",
+  status: "Checking the book tower",
   pillar: "mind",
-  description:
-    "Everyone's reading: each person's shelf (finished books), the book they're reading now with page, books finished and waiting for a parent to shelve (with the kid's tell-back answers), read-alouds to the little ones (toward 1,000 books before kindergarten), minutes read at home, and the family trail with its rewards.",
+  description: "Everyone's books: finished ones with page counts, what they're reading now, books waiting for a parent's yes, and the family book tower with its rewards.",
   input_schema: { type: "object", properties: {}, additionalProperties: false },
   access: { parent: "direct", teen: "direct", kid: "direct", little: "direct" },
   async run(ctx) {
-    const { books, logs, trail, finishReward } = await loadReading();
+    const { books, progress } = await loadReading();
     const lines: string[] = [];
-    const year = `${todayISO().slice(0, 4)}-01-01`;
     for (const p of ctx.people.filter((x) => x.role !== "kitchen" && x.role !== "guest")) {
-      if (readToMe(p.role)) {
-        const n = logs.filter((l) => l.personId === p.id && l.readTo).length;
-        lines.push(`${p.displayName} (read to): ${n} of ${READ_TO_GOAL} books before kindergarten.`);
-        continue;
-      }
       const mine = books.filter((b) => b.personId === p.id);
       if (!mine.length && p.role === "parent") continue;
-      const shelved = mine.filter((b) => b.status === "shelved");
-      const min = logs.filter((l) => l.personId === p.id && !l.readTo && l.onDate >= year).reduce((s, l) => s + l.minutes, 0);
-      lines.push(`${p.displayName}: ${shelved.length} on the shelf (${levelFor(shelved.length).name}), ${min} min read at home this year.`);
-      if (shelved.length) lines.push(`  Shelf: ${shelved.map((b) => b.title).join("; ")}`);
-      for (const b of mine.filter((x) => x.status === "reading")) lines.push(`  Reading: ${b.title}${b.totalPages ? `, page ${b.currentPage} of ${b.totalPages}` : ""}`);
-      for (const b of mine.filter((x) => x.status === "finished"))
-        lines.push(`  Finished, waiting to be shelved: ${b.title}${b.tellBest ? `. Best part: "${b.tellBest}". On their team: ${b.tellTeam}. Rated ${b.rating}/5.` : ". Hasn't told it back yet."}`);
+      const list = (s: Book["status"]) => mine.filter((b) => b.status === s).map((b) => `${b.title}${b.pages ? ` (${b.pages} pages)` : ""}`).join("; ");
+      lines.push(`${p.displayName}${readToMe(p.role) ? " (read to)" : ""}: ${mine.filter((b) => b.status === "shelved").length} finished${list("shelved") ? `: ${list("shelved")}` : ""}.`);
+      if (list("reading")) lines.push(`  Reading: ${list("reading")}`);
+      if (list("finished")) lines.push(`  Finished, waiting for a parent's yes: ${list("finished")}`);
     }
-    lines.push(`Reward for finishing a book: ${FINISH_REWARD_LABEL[finishReward]}, plus points (10 + 1 per 10 pages, max 60). The movie unlocks only for books with a movie.`);
-    if (trail) {
-      const pr = trailProgress(trail, logs);
-      lines.push(`Family trail "${trail.title}": ${pr.minutes} of ${trail.targetMinutes} min. Rewards: ${trail.checkpoints.map((c) => `${c.at} min ${c.reward}${pr.minutes >= c.at ? " (reached)" : ""}`).join(", ")}.`);
-    } else lines.push("No family trail set.");
+    lines.push(`Family book tower: ${nf(progress.pages)} pages from ${progress.books.length} books. Rewards: ${progress.marks.map((m) => `${nf(m.at)} pages ${m.reward}${progress.pages >= m.at ? (m.given ? " (given)" : " (earned, not given yet)") : ""}`).join(", ")}.`);
     return { content: lines.join("\n") };
   },
 };
@@ -66,53 +54,15 @@ const startBookTool: AgentTool = {
   name: "start_book",
   status: "Adding a book",
   pillar: "mind",
-  description: "Start a new book on someone's list (title, optional author, pages, series and book number, whether it has a movie).",
-  input_schema: {
-    type: "object",
-    properties: {
-      ...personProp,
-      title: { type: "string" },
-      author: { type: "string" },
-      pages: { type: "integer", minimum: 1, maximum: 5000 },
-      series: { type: "string" },
-      series_no: { type: "integer", minimum: 1, maximum: 99 },
-      has_movie: { type: "boolean" },
-    },
-    required: ["title"],
-    additionalProperties: false,
-  },
+  description: "Add a book someone is reading now, with its page count.",
+  input_schema: { type: "object", properties: { ...personProp, title: { type: "string" }, pages: pagesProp }, required: ["title", "pages"], additionalProperties: false },
   access: { parent: "direct", teen: "direct", kid: "direct" },
   async run(ctx, input) {
     const p = person(ctx, input);
-    if (readToMe(p.role)) throw new ToolInputError(`${p.displayName} is read to. Use log_read_aloud.`);
     const title = read.str(input, "title", 120);
     if (!title) throw new ToolInputError("What's the book called?");
-    await startBook(p.id, { title, author: read.str(input, "author", 80) ?? "", pages: read.num(input, "pages"), series: read.str(input, "series", 60) ?? "", seriesNo: read.num(input, "series_no"), hasMovie: read.bool(input, "has_movie") ?? false });
-    return { content: `Started ${title} for ${p.displayName}.`, summary: `${p.displayName} started ${title}` };
-  },
-};
-
-const logReadingTool: AgentTool = {
-  name: "log_reading",
-  status: "Logging reading",
-  pillar: "mind",
-  description: "Log reading at home: minutes, and optionally the page they got to in a book they're reading. Minutes move the family trail.",
-  input_schema: {
-    type: "object",
-    properties: { ...personProp, minutes: { type: "integer", minimum: 1, maximum: 300 }, page: { type: "integer", minimum: 0 }, book: { type: "string", description: "Title words of the book, if any" } },
-    required: ["minutes"],
-    additionalProperties: false,
-  },
-  access: { parent: "direct", teen: "direct", kid: "direct" },
-  async run(ctx, input) {
-    const p = person(ctx, input);
-    const minutes = Math.round(read.num(input, "minutes") ?? 0);
-    const { books } = await loadReading();
-    const ref = read.str(input, "book", 120);
-    const b = findBook(books, p.id, ref, ["reading"]);
-    if (ref && !b) throw new ToolInputError(`${p.displayName} isn't reading a book called "${ref}". Call get_reading or start_book.`);
-    await logReading(p.id, b?.id ?? null, minutes, read.num(input, "page"));
-    return { content: `Logged ${minutes} min for ${p.displayName}${b ? ` (${b.title})` : ""}.`, summary: `${p.displayName} read ${minutes} min` };
+    await addBook(p.id, { title, pages: read.num(input, "pages"), finished: false });
+    return { content: `Added ${title} to what ${p.displayName} is reading.`, summary: `${p.displayName} started ${title}` };
   },
 };
 
@@ -120,86 +70,83 @@ const finishBookTool: AgentTool = {
   name: "finish_book",
   status: "Finishing a book",
   pillar: "mind",
-  description: "Mark a book finished with the tell-back: the best part, who they'd want on their team, and a 1-5 rating. Ask the kid these in their own words first. A parent then shelves it.",
-  input_schema: {
-    type: "object",
-    properties: { ...personProp, book: { type: "string" }, best_part: { type: "string" }, team_pick: { type: "string" }, rating: { type: "integer", minimum: 1, maximum: 5 }, has_movie: { type: "boolean" } },
-    required: ["best_part", "team_pick", "rating"],
-    additionalProperties: false,
-  },
+  description: "Someone finished a book. Works for a book on their list, or a new one if you give its pages. From a kid it waits for a parent's yes; from a parent it goes straight on the family tower. For a little one, this is a book someone read to them.",
+  input_schema: { type: "object", properties: { ...personProp, book: { type: "string", description: "The book's title" }, pages: { ...pagesProp, description: "Page count. Needed when the book isn't on their list." } }, required: ["book"], additionalProperties: false },
   access: { parent: "direct", teen: "direct", kid: "direct" },
   async run(ctx, input) {
     const p = person(ctx, input);
+    const title = read.str(input, "book", 120);
+    if (!title) throw new ToolInputError("Which book?");
+    const pages = read.num(input, "pages");
     const { books } = await loadReading();
-    const b = findBook(books, p.id, read.str(input, "book", 120), ["reading", "finished"]);
-    if (!b) throw new ToolInputError("Which book? Call get_reading for titles.");
-    await finishBook(b.id, { best: read.str(input, "best_part", 400) ?? "", team: read.str(input, "team_pick", 80) ?? "", rating: read.num(input, "rating") ?? 0, hasMovie: read.bool(input, "has_movie") ?? undefined });
-    return { content: `${b.title} is finished. Mom and Dad got the answers and will shelve it (+${bookPoints(b.totalPages)} points).`, summary: `${p.displayName} finished ${b.title}` };
+    const waiting = findBook(books, p.id, title, "finished");
+    if (waiting) throw new ToolInputError(`${waiting.title} is already finished and waiting for a parent's yes.`);
+    const b = findBook(books, p.id, title, "reading");
+    if (b) await finishBook(b.id, pages);
+    else if (pages) await addBook(p.id, { title, pages, finished: true });
+    else throw new ToolInputError(`"${title}" isn't on ${p.displayName}'s list. How many pages does it have?`);
+    return { content: `${p.displayName} finished ${b?.title ?? title}. ${added(ctx)}`, summary: `${p.displayName} finished ${b?.title ?? title}` };
   },
 };
 
-const shelveTool: AgentTool = {
-  name: "shelve_book",
-  status: "Shelving a book",
+const countTool: AgentTool = {
+  name: "count_book",
+  status: "Counting a book",
   pillar: "mind",
-  description: "Parents: put a kid's finished book on their shelf. Pays its points and earns the finish reward. Read their tell-back with get_reading first.",
-  input_schema: { type: "object", properties: { person: { type: "string" }, book: { type: "string" } }, required: ["person"], additionalProperties: false },
+  description: "Parents: say yes to a kid's finished book so it goes on the family tower, or not yet, which puts it back on their reading list. Can fix the page count.",
+  input_schema: { type: "object", properties: { person: { type: "string" }, book: { type: "string" }, yes: { type: "boolean", description: "Default true" }, pages: pagesProp }, required: ["person"], additionalProperties: false },
   access: { parent: "direct" },
   async run(ctx, input) {
     const p = person(ctx, input);
     const { books } = await loadReading();
-    const b = findBook(books, p.id, read.str(input, "book", 120), ["finished"]);
-    if (!b) throw new ToolInputError(`No finished book waiting for ${p.displayName}.`);
-    await shelveBook(b.id);
-    return { content: `Shelved ${b.title} for ${p.displayName}: +${bookPoints(b.totalPages)} points.`, summary: `Shelved ${b.title} for ${p.displayName}` };
+    const b = findBook(books, p.id, read.str(input, "book", 120), "finished");
+    if (!b) throw new ToolInputError(`No finished book like that is waiting for ${p.displayName}. Call get_reading.`);
+    if (read.bool(input, "yes") === false) {
+      await notYet(b.id);
+      return { content: `${b.title} is back on ${p.displayName}'s reading list.`, summary: `Not yet: ${b.title} for ${p.displayName}` };
+    }
+    await countBook(b.id, read.num(input, "pages"));
+    const { progress } = await loadReading();
+    return { content: `Counted ${b.title} for ${p.displayName}. The tower is at ${nf(progress.pages)} pages.`, summary: `Counted ${b.title} for ${p.displayName}` };
   },
 };
 
-const readAloudTool: AgentTool = {
-  name: "log_read_aloud",
-  status: "Logging a read-aloud",
+const rewardsTool: AgentTool = {
+  name: "set_tower_rewards",
+  status: "Setting the tower rewards",
   pillar: "mind",
-  description: "Someone read a book to one of the little ones (Rome). Counts toward 1,000 books before kindergarten and the family trail. A big kid who reads earns 2 points.",
+  description: "Parents: set the family rewards up the book tower. This replaces the whole list, so read the current one with get_reading first.",
   input_schema: {
     type: "object",
-    properties: { to: { type: "string", description: "Little one's name. Leave out for Rome." }, reader: { type: "string", description: "Who read. Leave out for yourself." }, title: { type: "string" }, minutes: { type: "integer", minimum: 1, maximum: 120 } },
-    additionalProperties: false,
-  },
-  access: { parent: "direct", teen: "direct", kid: "direct" },
-  async run(ctx, input) {
-    const toRef = read.str(input, "to", 40);
-    const to = toRef ? findPerson(ctx.people, toRef) : ctx.people.find((p) => readToMe(p.role));
-    if (!to || !readToMe(to.role)) throw new ToolInputError("Read-alouds are for the little ones.");
-    const reader = person(ctx, input, "reader");
-    const title = read.str(input, "title", 120);
-    await readAloud(to.id, reader.id, title ?? "", Math.round(read.num(input, "minutes") ?? 10));
-    return { content: `Logged: ${reader.displayName} read ${title ?? "a book"} to ${to.displayName}.`, summary: `${reader.displayName} read to ${to.displayName}` };
-  },
-};
-
-const trailTool: AgentTool = {
-  name: "set_reading_trail",
-  status: "Setting the family trail",
-  pillar: "mind",
-  description: "Parents: set the family reading trail: a name, total minutes, and rewards at minute marks. Minutes read at home by everyone move the family along it.",
-  input_schema: {
-    type: "object",
-    properties: {
-      title: { type: "string" },
-      total_minutes: { type: "integer", minimum: 60, maximum: 100000 },
-      rewards: { type: "array", items: { type: "object", properties: { at_minutes: { type: "integer" }, reward: { type: "string" } }, required: ["at_minutes", "reward"] } },
-    },
-    required: ["title", "total_minutes", "rewards"],
+    properties: { rewards: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", properties: { at_pages: { type: "integer", minimum: 1 }, reward: { type: "string" } }, required: ["at_pages", "reward"] } } },
+    required: ["rewards"],
     additionalProperties: false,
   },
   access: { parent: "direct" },
   async run(_ctx, input) {
-    const rewards = Array.isArray(input.rewards) ? (input.rewards as { at_minutes?: unknown; reward?: unknown }[]) : [];
-    const lines = rewards.map((r) => `${Number(r.at_minutes)} ${String(r.reward ?? "").slice(0, 60)}`).join("\n");
-    const title = read.str(input, "title", 60) ?? "Family trail";
-    await saveTrail({ title, target: read.num(input, "total_minutes") ?? 0, checkpoints: lines });
-    return { content: `Trail "${title}" saved.`, summary: `Reading trail: ${title}` };
+    const list = Array.isArray(input.rewards) ? (input.rewards as { at_pages?: unknown; reward?: unknown }[]) : [];
+    await saveMarks(list.map((r) => ({ at: Number(r.at_pages) || 0, reward: String(r.reward ?? "") })));
+    return { content: "Tower rewards saved.", summary: "Changed the book tower rewards" };
   },
 };
 
-export const readingTools: AgentTool[] = [getReading, startBookTool, logReadingTool, finishBookTool, shelveTool, readAloudTool, trailTool];
+const givenTool: AgentTool = {
+  name: "mark_tower_reward",
+  status: "Checking off the reward",
+  pillar: "mind",
+  description: "Parents: mark a book tower reward the family earned as given, or not given yet.",
+  input_schema: { type: "object", properties: { at_pages: { type: "integer" }, given: { type: "boolean", description: "Default true" } }, required: ["at_pages"], additionalProperties: false },
+  access: { parent: "direct" },
+  async run(_ctx, input) {
+    const at = read.num(input, "at_pages");
+    const { progress } = await loadReading();
+    const m = progress.marks.find((x) => x.at === at);
+    if (!m) throw new ToolInputError("No reward at that mark. Call get_reading.");
+    if (progress.pages < m.at) throw new ToolInputError(`The tower hasn't reached ${nf(m.at)} pages yet.`);
+    const given = read.bool(input, "given") ?? true;
+    await rewardGiven(m.at, given);
+    return { content: `${m.reward} marked ${given ? "given" : "not given"}.`, summary: `${m.reward} ${given ? "given" : "not given yet"}` };
+  },
+};
+
+export const readingTools: AgentTool[] = [getReading, startBookTool, finishBookTool, countTool, rewardsTool, givenTool];

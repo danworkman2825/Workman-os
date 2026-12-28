@@ -1,132 +1,63 @@
 import Link from "next/link";
-import { Avatar, Card } from "@/components/ui";
-import { ReadAloudForm } from "@/app/read/parts";
-import { bookPoints, FINISH_REWARD_LABEL, loadReading, readToMe, trailProgress, type FinishReward } from "@/lib/reading";
+import { Avatar, Card, colorFor } from "@/components/ui";
+import { MAX_MARKS, type Reading } from "@/lib/reading";
 import type { Person } from "@/lib/types";
-import { FinishRewardPick, RewardDone, ShelveButtons, TrailEditor } from "./reading-parts";
+import { BookYes, MarksEditor, NextTower, RewardGiven, UndoBook } from "./reading-parts";
 
-/** Parents: books to shelve (with the kid's tell-back), rewards owed, Read to Me for Rome, and the trail. */
-export async function ReadingParents({ people, parent, data }: { people: Person[]; parent: Person; data?: ReturnType<typeof loadReading> }) {
-  const { books, logs, trail, finishReward } = await (data ?? loadReading());
-  const name = (id: string) => people.find((p) => p.id === id)?.displayName ?? "Someone";
-  const toShelve = books.filter((b) => b.status === "finished");
-  const owed = books.filter((b) => b.status === "shelved" && ((finishReward !== "points" && !b.rewardDoneAt) || (b.hasMovie && !b.movieDoneAt)));
-  const littles = people.filter((p) => readToMe(p.role));
-  const reading = books.filter((b) => b.status === "reading");
-  const pr = trail ? trailProgress(trail, logs) : null;
+/** Manage: books waiting for a yes, the tower's rewards, and an undo for the last few books. */
+export function ReadingParents({ people, data }: { people: Person[]; data: Reading }) {
+  const { books, progress } = data;
+  const who = (id: string) => people.find((p) => p.id === id);
+  const waiting = books.filter((b) => b.status === "finished");
+  const recent = [...progress.books].reverse().slice(0, 4);
+  const nf = (n: number) => n.toLocaleString("en-US");
 
   return (
-    <Card className="px-4 py-4">
+    <Card className="p-4">
       <div id="books" className="flex items-baseline justify-between">
-        <h2 className="display text-[24px]">Reading</h2>
-        <Link href="/read" className="eyebrow">Reading club →</Link>
+        <p className="eyebrow">Family books</p>
+        <Link href="/read" className="text-[14px] font-bold text-muted">See the tower →</Link>
       </div>
+      <p className="mt-1.5 text-[15px]">
+        <b>{nf(progress.pages)} pages, {progress.books.length} {progress.books.length === 1 ? "book" : "books"}.</b>{" "}
+        <span className="text-muted">{progress.next ? `${nf(progress.left)} to go to ${progress.next.reward}.` : "The tower is at the top."}</span>
+      </p>
 
-      {toShelve.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">No books to shelve. When a kid finishes one, their answers show up here.</p>
-      ) : (
-        <ul className="mt-2">
-          {toShelve.map((b) => (
-            <li key={b.id} className="border-t border-line py-3 first:border-0">
-              <div className="flex items-center gap-3">
-                <Avatar initials={people.find((p) => p.id === b.personId)?.initials ?? "?"} size={36} done />
-                <div className="min-w-0">
-                  <p className="font-extrabold leading-tight">{name(b.personId)} finished {b.title}</p>
-                  <p className="text-[12px] font-semibold text-muted">
-                    {b.totalPages ? `${b.totalPages} pages` : "Pages not set"}
-                    {b.rating ? ` · rated it ${b.rating} of 5` : ""}
-                  </p>
-                </div>
-              </div>
-              {b.tellBest ? (
-                <div className="mt-2 text-[14px] leading-snug">
-                  <p><span className="font-bold text-muted">Best part: </span>&ldquo;{b.tellBest}&rdquo;</p>
-                  <p className="mt-1"><span className="font-bold text-muted">On their team: </span>{b.tellTeam}</p>
-                </div>
-              ) : (
-                <p className="mt-2 text-[13px] font-semibold text-muted">{name(b.personId)} hasn&apos;t told it back yet. It&apos;s waiting on their shelf screen, or ask them in person and shelve it.</p>
-              )}
-              <ShelveButtons bookId={b.id} points={bookPoints(b.totalPages)} kid={name(b.personId)} />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {owed.length > 0 && (
-        <div className="mt-4 border-t border-line pt-3">
-          <p className="eyebrow">Rewards earned</p>
-          <ul>
-            {owed.flatMap((b) => [
-              finishReward !== "points" && !b.rewardDoneAt ? (
-                <li key={`${b.id}r`} className="flex items-center justify-between gap-3 py-2">
-                  <span className="text-[14px] font-bold">{name(b.personId)}: {FINISH_REWARD_LABEL[finishReward]} <span className="font-semibold text-muted">· {b.title}</span></span>
-                  <RewardDone bookId={b.id} which="reward" label="Done" />
-                </li>
-              ) : null,
-              b.hasMovie && !b.movieDoneAt ? (
-                <li key={`${b.id}m`} className="flex items-center justify-between gap-3 py-2">
-                  <span className="text-[14px] font-bold">{name(b.personId)}: watch the movie <span className="font-semibold text-muted">· {b.title}</span></span>
-                  <RewardDone bookId={b.id} which="movie" label="Watched" />
-                </li>
-              ) : null,
-            ])}
-          </ul>
-        </div>
-      )}
-
-      {littles.map((l) => (
-        <div key={l.id} className="mt-4 border-t border-line pt-3">
-          <p className="eyebrow mb-2">Read to {l.displayName} · {logs.filter((x) => x.personId === l.id && x.readTo).length} books so far</p>
-          <ReadAloudForm
-            listenerId={l.id}
-            listenerName={l.displayName}
-            readers={[parent, ...people.filter((p) => p.id !== parent.id && p.id !== l.id && p.role !== "kitchen" && p.role !== "guest" && p.role !== "little")].map((p) => ({ id: p.id, name: p.displayName }))}
-          />
+      {waiting.map((b) => (
+        <div key={b.id} className="mt-3 border-t border-line pt-3">
+          <div className="flex items-center gap-3">
+            <Avatar initials={who(b.personId)?.initials ?? "?"} size={38} color={colorFor(b.personId, people)} />
+            <p className="min-w-0 text-[15px] font-bold">{who(b.personId)?.displayName ?? "Someone"} finished {b.title}</p>
+          </div>
+          <BookYes bookId={b.id} title={b.title} pages={b.pages} />
         </div>
       ))}
 
-      {reading.length > 0 && (
-        <div className="mt-4 border-t border-line pt-3">
-          <p className="eyebrow">Reading now</p>
+      <ul className="mt-3 border-t border-line">
+        {progress.marks.map((m) => (
+          <li key={m.at} className="flex min-h-[52px] items-center gap-3 border-b border-line py-1">
+            <span className="w-14 flex-none text-[15px] font-extrabold">{nf(m.at)}</span>
+            <span className="min-w-0 flex-1 text-[15px] font-bold">{m.reward}</span>
+            {progress.pages >= m.at && (m.given ? <span className="flex items-center text-[14px] text-muted">Given<RewardGiven at={m.at} given /></span> : <RewardGiven at={m.at} given={false} />)}
+          </li>
+        ))}
+      </ul>
+      {progress.full && progress.owed.length === 0 && <NextTower />}
+      <MarksEditor marks={progress.marks} max={MAX_MARKS} />
+
+      {recent.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer py-2 text-[14px] font-bold text-muted">Counted one by mistake?</summary>
           <ul>
-            {reading.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 py-2">
-                <Avatar initials={people.find((p) => p.id === b.personId)?.initials ?? "?"} size={30} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-bold">{b.title}</p>
-                  {b.totalPages ? (
-                    <div className="mt-1 h-[5px] overflow-hidden rounded bg-soft"><div className="h-full bg-ink" style={{ width: `${Math.min(100, (b.currentPage / b.totalPages) * 100)}%` }} /></div>
-                  ) : null}
-                </div>
-                <span className="text-[12px] font-semibold text-muted">{b.totalPages ? `p. ${b.currentPage} of ${b.totalPages}` : `p. ${b.currentPage}`}</span>
+            {recent.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 border-t border-line">
+                <span className="min-w-0 flex-1 truncate text-[15px]"><b>{b.title}</b> <span className="text-muted">· {who(b.personId)?.displayName}, {b.pages} pages</span></span>
+                <UndoBook bookId={b.id} title={b.title} />
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
-
-      <div className="mt-4 border-t border-line pt-3">
-        <p className="eyebrow mb-2">Reward for finishing a book</p>
-        <FinishRewardPick value={finishReward} options={(Object.keys(FINISH_REWARD_LABEL) as FinishReward[]).map((id) => ({ id, label: FINISH_REWARD_LABEL[id] }))} />
-        <p className="mt-2 text-[12px] font-semibold text-muted">Points come with every finished book either way. The movie unlocks only when the book has one.</p>
-      </div>
-
-      <div className="mt-4 border-t border-line pt-3">
-        <p className="eyebrow">Family trail</p>
-        {trail && pr ? (
-          <p className="mt-1 text-[14px] font-bold">
-            {trail.title}: {pr.minutes.toLocaleString("en-US")} of {trail.targetMinutes.toLocaleString("en-US")} min
-            {pr.next ? <span className="font-semibold text-muted"> · next: {pr.next.reward}</span> : null}
-          </p>
-        ) : (
-          <p className="mt-1 text-sm text-muted">No trail yet. Set one and every minute the kids read at home moves the family toward it.</p>
-        )}
-        <TrailEditor
-          title={trail?.title ?? "Winter trail"}
-          target={trail?.targetMinutes ?? 3000}
-          checkpoints={(trail?.checkpoints ?? [{ at: 750, reward: "Pizza and game night" }, { at: 1500, reward: "Sledding and hot cocoa" }, { at: 3000, reward: "Family day out, kids plan it" }]).map((c) => `${c.at} ${c.reward}`).join("\n")}
-        />
-      </div>
     </Card>
   );
 }

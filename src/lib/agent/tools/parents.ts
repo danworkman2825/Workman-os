@@ -9,7 +9,7 @@ import { sexHint } from "@/lib/gym/who";
 import { groupLines, lineLabel } from "@/lib/money";
 import { mvscl } from "@/lib/mvscl";
 import { notify } from "@/lib/push";
-import { FINISH_REWARD_LABEL, reading, type Book, type FinishReward } from "@/lib/reading";
+import { reading, type Book } from "@/lib/reading";
 import { PARTS, whenLabel } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { PROGRAMS, programByKey } from "@/lib/training/programs";
@@ -536,7 +536,7 @@ const bookProps = { person: personProp, title: { type: "string", description: "T
 const removeBook = confirmed({
   name: "remove_book",
   status: "Taking a book off the list",
-  description: "Take a book off someone's reading list or shelf.",
+  description: "Take a book off someone's reading list or the family tower.",
   input_schema: obj(bookProps, ["person", "title"]),
   async preview(ctx, input) {
     const b = await book(ctx, input);
@@ -549,39 +549,10 @@ const removeBook = confirmed({
   },
 });
 
-const bookReward = direct({
-  name: "mark_book_reward",
-  status: "Checking off the book reward",
-  description: "Mark a finished book's reward (or its movie night) as given, or not given yet.",
-  input_schema: obj({ ...bookProps, which: { type: "string", enum: ["reward", "movie"] }, given: { type: "boolean", description: "Default true" } }, ["person", "title", "which"]),
-  async run(ctx, input) {
-    const b = await book(ctx, input);
-    if (b.status !== "shelved") throw new ToolInputError(`"${b.title}" isn't on the shelf yet. Use shelve_book first.`);
-    const which = read.str(input, "which");
-    if (which !== "reward" && which !== "movie") throw new ToolInputError("which must be reward or movie.");
-    const given = read.bool(input, "given") ?? true;
-    await reading.markReward(b.id, which, given);
-    return did(`${which === "movie" ? "Movie" : "Reward"} for "${b.title}" marked ${given ? "given" : "not given"}`);
-  },
-});
-
-const finishReward = direct({
-  name: "set_finish_reward",
-  status: "Setting the reading reward",
-  description: `What a kid earns for finishing a book: ${Object.entries(FINISH_REWARD_LABEL).map(([k, v]) => `${k} (${v})`).join(", ")}.`,
-  input_schema: obj({ reward: { type: "string", enum: Object.keys(FINISH_REWARD_LABEL) } }, ["reward"]),
-  async run(_ctx, input) {
-    const r = read.str(input, "reward") as FinishReward | null;
-    if (!r || !(r in FINISH_REWARD_LABEL)) throw new ToolInputError(`reward must be one of ${Object.keys(FINISH_REWARD_LABEL).join(", ")}.`);
-    await reading.setFinishReward(r);
-    return did(`Finishing a book now earns: ${FINISH_REWARD_LABEL[r]}`);
-  },
-});
-
 const askAboutBook = direct({
   name: "ask_about_book",
   status: "Asking about the book",
-  description: "Nudge a kid's phone that you'd like to hear about a book, instead of shelving it yet.",
+  description: "Nudge a kid's phone that you'd like to hear about a book, before you count it.",
   input_schema: obj(bookProps, ["person", "title"]),
   async run(ctx, input) {
     const b = await book(ctx, input);
@@ -640,6 +611,6 @@ export const parentTools: AgentTool[] = [
   trainingPlans, saveTrainingPlan, stopTrainingPlan, undoTraining,
   addHabit, removeHabit,
   gymSettings, setGymSettings, removeGymSession,
-  removeBook, bookReward, finishReward, askAboutBook,
+  removeBook, askAboutBook,
   listRequests, answerRequest, changeLog,
 ];
