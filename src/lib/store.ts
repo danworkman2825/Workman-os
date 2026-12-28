@@ -26,7 +26,7 @@ export interface Store {
   restoreResponsibility(id: string): Promise<void>;
 }
 
-export type JobInput = { personId: string; title: string; pillar: Pillar; part: Part; days: number[] | null; house: boolean };
+export type JobInput = { personId: string; title: string; pillar: Pillar; part: Part; days: number[] | null; house: boolean; fitness: boolean };
 
 /** The job after an edit. A new kid or new days start counting today, so past days (and streaks) don't change. */
 function edited(r: Responsibility, patch: Partial<JobInput>): Responsibility {
@@ -146,10 +146,10 @@ const supaMe = cache(async (): Promise<Person | null> => {
   return people.find((p) => p.id === id) ?? null;
 });
 
-const JOB_COLS = "id, person_id, title, pillar, part, days, since, sort_order, house";
-type JobRow = { id: string; person_id: string; title: string; pillar: Pillar; part: Part; days: number[] | null; since: string | null; sort_order: number; house: boolean };
+const JOB_COLS = "id, person_id, title, pillar, part, days, since, sort_order, house, fitness";
+type JobRow = { id: string; person_id: string; title: string; pillar: Pillar; part: Part; days: number[] | null; since: string | null; sort_order: number; house: boolean; fitness: boolean };
 const toJob = (r: JobRow): Responsibility => ({
-  id: r.id, personId: r.person_id, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, sortOrder: r.sort_order, house: r.house,
+  id: r.id, personId: r.person_id, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, sortOrder: r.sort_order, house: r.house, fitness: r.fitness,
 });
 /** Row security hides a refused write as "no rows", so check that one really changed. */
 function changed(res: { data: unknown[] | null; error: unknown }) {
@@ -224,6 +224,7 @@ const supaStore: Store = {
       since: todayISO(),
       sort_order: 100,
       house: input.house,
+      fitness: input.fitness,
     });
     if (error) throw error;
   },
@@ -240,7 +241,7 @@ const supaStore: Store = {
     changed(
       await sb
         .from("wos_responsibilities")
-        .update({ person_id: r.personId, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, house: r.house })
+        .update({ person_id: r.personId, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, house: r.house, fitness: r.fitness })
         .eq("id", id)
         .select("id"),
     );

@@ -33,6 +33,9 @@ export type SessionItem = {
   perSide?: boolean;
   note?: string;
   why?: string; // where the target weight came from
+  name?: string; // what the plan calls it, when that differs from the exercise library
+  dose?: string; // the plan's own words for the target ("6 x 10m"), when it isn't sets x reps
+  move?: string; // the plan's move this came from, to find its video
   hidden?: boolean; // skipped mid-session (kept so set numbering stays stable)
 };
 
@@ -195,12 +198,15 @@ export function paceOf(meters: number | null, seconds: number | null) {
   return fmtPace((seconds / meters) * 1000);
 }
 
+export const itemName = (it: Pick<SessionItem, "key" | "name">) => it.name ?? exercise(it.key).name;
+
 /** Readable target, e.g. "4 x 5 @ 225", "6 x 400 m @ 4:40/km", "4 x 25 m @ 335 lb". */
 export function targetText(it: SessionItem) {
   const ex = exercise(it.key);
   const n = it.sets > 1 ? `${it.sets} x ` : "";
   const reps = it.repsTop && it.repsTop !== it.reps ? `${it.reps}-${it.repsTop}` : it.reps ? `${it.reps}` : "";
   const side = it.perSide ? "/side" : "";
+  if (it.dose) return `${it.dose}${it.weight ? ` @ ${it.weight} lb` : ""}`;
   switch (ex.measure) {
     case "load":
     case "body":
@@ -213,6 +219,8 @@ export function targetText(it: SessionItem) {
       return `${n}${it.meters ?? ""} m${it.weight ? ` @ ${it.weight} lb` : ""}`;
     case "time":
       return `${n}${fmtTime(it.seconds ?? 0)}`;
+    case "check":
+      return it.sets > 1 ? `${it.sets} sets` : "";
   }
 }
 

@@ -5,7 +5,8 @@
 //   distance  meters + time (runs, erg work)  -> pace
 //   carry     weight (lb) + meters (sleds, carries, lunges)
 //   time      seconds (holds)
-export type Measure = "load" | "body" | "distance" | "carry" | "time";
+//   check     just a tap (warm-ups, sprints, jumps)
+export type Measure = "load" | "body" | "distance" | "carry" | "time" | "check";
 export type Category = "squat" | "hinge" | "push" | "pull" | "single-leg" | "core" | "arms" | "engine" | "hyrox" | "run";
 
 export type Exercise = {
@@ -86,10 +87,15 @@ export const EXERCISES: Exercise[] = [
 
 const BY_KEY = new Map(EXERCISES.map((e) => [e.key, e]));
 
-/** Unknown keys (custom exercises) look like "custom:Cable fly". */
+/**
+ * Unknown keys (custom exercises) look like "custom:Cable fly". Moves from a kid's training plan
+ * carry how they're logged: "body:Nordic hamstring lower", "check:Pogo hops".
+ */
 export function exercise(key: string): Exercise {
   const hit = BY_KEY.get(key);
   if (hit) return hit;
+  const typed = key.match(/^(load|body|distance|carry|time|check):(.+)$/);
+  if (typed) return { key, name: typed[2], measure: typed[1] as Measure, category: "arms", upper: true, rest: 60 };
   const name = key.startsWith("custom:") ? key.slice(7) : key;
   return { key, name, measure: "load", category: "arms", rest: 90 };
 }

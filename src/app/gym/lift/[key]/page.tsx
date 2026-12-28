@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { Card, InkCard } from "@/components/ui";
+import { canActFor } from "@/lib/acting";
 import { gym } from "@/lib/gym/data";
 import { exercise } from "@/lib/gym/library";
 import { bySession, e1rm, fmtTime, paceOf } from "@/lib/gym/progress";
 import { gymPeople } from "@/lib/gym/who";
 
 /** One exercise over time: best estimated max (lifts) or best time (runs, ergs). */
-export default async function LiftHistory({ params }: PageProps<"/gym/lift/[key]">) {
+export default async function LiftHistory({ params, searchParams }: PageProps<"/gym/lift/[key]">) {
   const { key } = await params;
   const ex = exercise(decodeURIComponent(key));
-  const { me } = await gymPeople();
+  const [{ me: self, people }, { p }] = await Promise.all([gymPeople(), searchParams]);
+  // Kids' lifts open from their own training page; a parent can look too.
+  const kid = typeof p === "string" ? people.find((x) => x.slug === p && x.role !== "parent") : undefined;
+  const me = kid && (await canActFor(kid.id)) ? kid : self;
   if (!me) return null;
+  const log = me.role === "parent" ? "/gym/history" : `/train/${me.slug}?tab=log`;
   const rows = await gym.history(me.id, ex.key);
   const sessions = bySession(rows); // newest first
   const timed = ex.measure === "distance";
@@ -32,7 +37,7 @@ export default async function LiftHistory({ params }: PageProps<"/gym/lift/[key]
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-14 pt-[max(22px,env(safe-area-inset-top))]">
-      <Link href="/gym/history" className="eyebrow">← Log</Link>
+      <Link href={log} className="eyebrow">← Log</Link>
       <h1 className="display text-[36px]">{ex.name}</h1>
       <InkCard className="p-5">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">{label}</p>

@@ -8,7 +8,7 @@ import { DinoArt, EggArt, ShellHalf } from "@/components/games/dino-art";
 import { Confetti, markSeen, NUMBER_WORDS, say, sound, useSeen } from "@/components/games/kit";
 
 /**
- * Today's egg. It wobbles harder and cracks as the jobs get done, and hatches a new dinosaur with the last one.
+ * Today's egg. It wobbles harder and cracks as the day's jobs and training get done, and hatches a new dinosaur with the last one.
  * The hatch plays once per device per day; after that the card is the way into the games.
  */
 export function EggCard({ personId, today, done, total, hatched, href }: { personId: string; today: string; done: number; total: number; hatched: Dino | null; href: string }) {
@@ -28,7 +28,7 @@ export function EggCard({ personId, today, done, total, hatched, href }: { perso
           <div className="min-w-0 flex-1">
             <p className="eyebrow">Hatched today</p>
             <h3 className="display mt-1 text-[22px] md:text-[28px]">{dinoName(hatched)}</h3>
-            <p className="mt-1 text-[15px] text-muted">All your jobs are done. Game time!</p>
+            <p className="mt-1 text-[15px] text-muted">Everything is done. Game time!</p>
           </div>
           <Link href={href} className="display flex h-16 flex-none items-center gap-2 rounded-[20px] bg-volt px-5 text-[20px] text-onvolt active:scale-[0.97] md:h-[76px] md:px-8 md:text-[24px]">
             <Play size={24} fill="currentColor" aria-hidden /> Play
@@ -45,7 +45,7 @@ export function EggCard({ personId, today, done, total, hatched, href }: { perso
         onClick={() => {
           setPoke(poke + 1);
           sound.tap();
-          say(left === 1 ? "One more job and your egg will hatch!" : `${NUMBER_WORDS[left] ?? left} more jobs and your egg will hatch!`);
+          say(`${left === 1 ? "One" : NUMBER_WORDS[left] ?? left} more to go and your egg will hatch!`);
         }}
         className={`w-[74px] flex-none md:w-[104px] ${poke ? "game-shake" : ""}`}
       >
@@ -55,7 +55,7 @@ export function EggCard({ personId, today, done, total, hatched, href }: { perso
       </button>
       <div className="min-w-0 flex-1">
         <p className="eyebrow">Today&apos;s egg</p>
-        <h3 className="display mt-1 text-[22px] md:text-[28px]">{left === 1 ? "1 more job and it hatches!" : `${left} more jobs and it hatches!`}</h3>
+        <h3 className="display mt-1 text-[22px] md:text-[28px]">{left} more to go and it hatches!</h3>
         <div className="mt-3 flex gap-1.5" aria-hidden>
           {Array.from({ length: total }, (_, i) => (
             <span key={i} className={`h-2.5 flex-1 rounded-full ${i < done ? "bg-volt" : "bg-soft"}`} />
@@ -89,7 +89,7 @@ function Hatch({ dino, href, onClose }: { dino: Dino; href: string; onClose: () 
   return (
     <div className="fixed inset-0 z-[90] flex touch-none select-none flex-col items-center justify-center gap-3 overflow-hidden bg-[radial-gradient(circle_at_50%_42%,#2f6b2f,#1a4224_62%)] px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-center text-white" role="dialog" aria-label="Your egg is hatching">
       {out && <Confetti count={80} />}
-      <p className="display text-[18px] uppercase tracking-[0.14em] text-[#ff9f45] md:text-[22px]">All jobs done!</p>
+      <p className="display text-[18px] uppercase tracking-[0.14em] text-[#ff9f45] md:text-[22px]">All done!</p>
       <button onClick={tap} aria-label="Tap the egg" className="relative aspect-[4/5] h-[40dvh] max-h-[520px] flex-none md:h-[46dvh]">
         <span aria-hidden className="game-glow absolute inset-[4%] rounded-full bg-[radial-gradient(#fff6b0aa,transparent_68%)]" />
         {out ? (

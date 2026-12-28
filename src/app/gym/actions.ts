@@ -10,14 +10,24 @@ import { exercise } from "@/lib/gym/library";
 import { dayPlan, mondayOf, type MainLift, type Profile } from "@/lib/gym/program";
 import { itemsFor, type SessionItem } from "@/lib/gym/progress";
 import { GYM_AS, gymPeople, sexHint } from "@/lib/gym/who";
-import { isDemo } from "@/lib/store";
+import { isDemo, store } from "@/lib/store";
 import { notify } from "@/lib/push";
+import { planKeyOf } from "@/lib/training/gym";
+import { athleteFor } from "@/lib/training/load";
+import { recordTraining } from "@/lib/training/record";
+import { training } from "@/lib/training/store";
 
 async function mine(sessionId: string) {
   const found = await gym.session(sessionId);
   if (!found) throw new Error("Session not found");
   if (!(await canActFor(found.session.personId)) && !isDemo) throw new Error("Not your session");
   return found.session;
+}
+
+/** A kid's session belongs to their training plan; a parent's stands on its own. */
+async function kidOf(personId: string) {
+  const p = (await store.people()).find((x) => x.id === personId);
+  return p && p.role !== "parent" ? p : null;
 }
 
 async function whoAmI() {
@@ -76,8 +86,24 @@ export async function restartClock(sessionId: string) {
   await gym.restart(sessionId);
 }
 
-export async function finishSession(sessionId: string, feel: number | null, notes: string | null) {
+export type FinishExtras = { effort: number | null; body: string | null; marks: Record<string, string> };
+
+export async function finishSession(sessionId: string, feel: number | null, notes: string | null, extras?: FinishExtras) {
   const s = await mine(sessionId);
+  if (await kidOf(s.personId)) {
+    // Counts toward their week, streaks and records, and shows on the parents' training page.
+    // Fixing a set the next day doesn't make it a 20-hour workout.
+    const earlier = (await athleteFor(s.personId))?.recent.find((l) => l.sessionKey === planKeyOf(s))?.minutes;
+    const minutes = earlier ?? Math.round((Date.now() - new Date(s.startedAt).getTime()) / 60000);
+    const saved = await recordTraining(
+      { personId: s.personId, sessionKey: planKeyOf(s), effort: extras?.effort ?? null, body: extras?.body ?? null, minutes: Math.max(1, minutes), note: notes, marks: extras?.marks ?? {} },
+      { onDate: s.onDate, title: s.title },
+    );
+    if (!saved.ok) throw new Error(saved.error);
+    await gym.finish(sessionId, feel, notes?.trim() || null);
+    revalidatePath("/", "layout");
+    return;
+  }
   await gym.finish(sessionId, feel, notes?.trim() || null);
   const { me, partner } = await gymPeople();
   if (partner && me && !isDemo) {
@@ -95,7 +121,15 @@ export async function reopenSession(sessionId: string) {
 }
 
 export async function discardSession(sessionId: string) {
-  await mine(sessionId);
+  const s = await mine(sessionId);
+  const kid = await kidOf(s.personId);
+  if (kid) {
+    const a = await athleteFor(kid.id);
+    if (a) await training.undoSession(a.plan.id, planKeyOf(s));
+    await gym.remove(sessionId);
+    revalidatePath("/", "layout");
+    redirect(`/train/${kid.slug}`);
+  }
   await gym.remove(sessionId);
   revalidatePath("/gym", "layout");
   redirect("/gym");

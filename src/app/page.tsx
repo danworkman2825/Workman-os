@@ -118,7 +118,7 @@ export default async function KitchenBoard() {
                     ) : (
                       <span className="flex min-w-0 items-baseline gap-2 text-[15px]">
                         <span className="text-muted">Next</span>
-                        <span className="min-w-0 truncate font-bold">{next?.title}</span>
+                        <span className="min-w-0 truncate font-bold">{next?.fitness ? `Training: ${next.title}` : next?.title}</span>
                       </span>
                     )}
                   </span>

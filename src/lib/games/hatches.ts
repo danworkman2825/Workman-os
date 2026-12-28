@@ -1,8 +1,7 @@
 import "server-only";
-import { dueOn, isOnceAWeek } from "@/lib/jobs";
 import { todayISO } from "../dates";
-import { store } from "../store";
 import { hasSupabase, supabaseServer } from "../supabase";
+import type { Person } from "../types";
 import { dinoFromId, hasGames, hatchOrder, nextDino, type Dino } from "./dinos";
 
 export type Hatch = { dino: Dino; onDate: string };
@@ -32,15 +31,11 @@ export async function hatches(personId: string): Promise<Hatch[] | null> {
   });
 }
 
-/** Called when a job is checked off: if that was the last one for today, today's egg hatches. Never undone. */
-export async function hatchIfDayDone(personId: string) {
-  const [people, resp, doneIds] = await Promise.all([store.people(), store.responsibilities(), store.doneIds()]);
-  const person = people.find((p) => p.id === personId);
-  if (!person || !hasGames(person)) return;
+/** Today's egg hatches once the day is done (see lib/day-done.ts, which checks that first). Never undone. */
+export async function hatchToday(person: Person) {
+  if (!hasGames(person)) return;
+  const personId = person.id;
   const today = todayISO();
-  // Today's jobs only: set-day jobs count on their own days, once-a-week chores don't count.
-  const daily = resp.filter((r) => r.personId === personId && !isOnceAWeek(r) && dueOn(r, today));
-  if (!daily.length || !daily.every((r) => doneIds.has(r.id))) return;
   const have = await hatches(personId);
   if (!have || have.some((h) => h.onDate === today)) return;
   const dino = nextDino(personId, have.map((h) => h.dino.id));

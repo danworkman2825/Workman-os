@@ -9,10 +9,10 @@ import { DAY_NAMES, EVERY_DAY, PARTS, partWord, sameDays, SCHOOL_DAYS, WEEKENDS,
 import { PILLAR_LABEL, PILLARS, type Part, type Pillar, type Responsibility } from "@/lib/types";
 
 type Kid = { id: string; name: string; initials: string; color: string };
-type Draft = { id: string | null; title: string; personId: string; part: Part; days: number[]; onceAWeek: boolean; pillar: Pillar; house: boolean };
+type Draft = { id: string | null; title: string; personId: string; part: Part; days: number[]; onceAWeek: boolean; pillar: Pillar; house: boolean; fitness: boolean };
 
 const toDraft = (j: Responsibility): Draft => ({
-  id: j.id, title: j.title, personId: j.personId, part: j.part, days: j.days ?? (j.part === "weekly" ? [] : EVERY_DAY), onceAWeek: j.part === "weekly" && !j.days, pillar: j.pillar, house: j.house,
+  id: j.id, title: j.title, personId: j.personId, part: j.part, days: j.days ?? (j.part === "weekly" ? [] : EVERY_DAY), onceAWeek: j.part === "weekly" && !j.days, pillar: j.pillar, house: j.house, fitness: j.fitness,
 });
 
 export function JobsEditor({ kids, jobs, removedCount, pillars }: { kids: Kid[]; jobs: Responsibility[]; removedCount: number; pillars: boolean }) {
@@ -26,7 +26,7 @@ export function JobsEditor({ kids, jobs, removedCount, pillars }: { kids: Kid[];
     return () => clearTimeout(t);
   }, [toast]);
 
-  const add = (personId = kids[0]?.id ?? "") => setDraft({ id: null, title: "", personId, part: "morning", days: EVERY_DAY, onceAWeek: false, pillar: "character", house: false });
+  const add = (personId = kids[0]?.id ?? "") => setDraft({ id: null, title: "", personId, part: "morning", days: EVERY_DAY, onceAWeek: false, pillar: "character", house: false, fitness: false });
   const sorted = [...jobs].sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part) || a.sortOrder - b.sortOrder);
 
   return (
@@ -57,7 +57,7 @@ export function JobsEditor({ kids, jobs, removedCount, pillars }: { kids: Kid[];
                   <li key={j.id} className="flex items-center gap-3 border-t border-line py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[16px] font-bold">{j.title}</p>
-                      <p className="text-[14px] text-muted">{whenLabel(j)}</p>
+                      <p className="text-[14px] text-muted">{whenLabel(j)}{j.fitness ? " · Training page" : ""}</p>
                     </div>
                     <button onClick={() => setDraft(toDraft(j))} aria-label={`Edit ${j.title}`} className="min-h-11 flex-none rounded-full border border-ring px-4 text-[14px] font-bold">Edit</button>
                   </li>
@@ -136,7 +136,7 @@ function JobSheet({ start, kids, pillars, onClose, onSaved, onRemoved }: {
     if (!d.title.trim()) return setError("Give the job a name.");
     if (!d.onceAWeek && !d.days.length) return setError("Pick at least one day.");
     run(async () => {
-      const r = await saveJob(d.id, { title: d.title, personId: d.personId, part: d.part, days: d.onceAWeek ? null : d.days, pillar: pillars ? d.pillar : undefined, house: d.house })
+      const r = await saveJob(d.id, { title: d.title, personId: d.personId, part: d.part, days: d.onceAWeek ? null : d.days, pillar: pillars ? d.pillar : undefined, house: d.house, fitness: d.fitness })
         .catch(() => ({ ok: false as const, reason: "That didn't save. Check your connection and try again." }));
       if (r.ok) onSaved(d.id ? "Saved" : "Added");
       else setError(r.reason);
@@ -245,6 +245,14 @@ function JobSheet({ start, kids, pillars, onClose, onSaved, onRemoved }: {
             <span className="block text-[14px] text-muted">Comes up on Draft day and can go to anyone.</span>
           </span>
           <input type="checkbox" checked={d.house} onChange={(e) => set({ house: e.target.checked })} className="h-6 w-6 flex-none accent-[var(--wos-inv)]" />
+        </label>
+
+        <label className="mt-2.5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[14px] border border-line px-3.5 py-2.5">
+          <span>
+            <span className="block text-[15px] font-bold">Fitness job</span>
+            <span className="block text-[14px] text-muted">Shows on their training page. Still counts toward finishing the day.</span>
+          </span>
+          <input type="checkbox" checked={d.fitness} onChange={(e) => set({ fitness: e.target.checked })} className="h-6 w-6 flex-none accent-[var(--wos-inv)]" />
         </label>
 
         {pillars && (

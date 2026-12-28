@@ -64,7 +64,7 @@ export async function saveDraft(d: DraftSave, signedInParent: boolean): Promise<
     if (r) Object.assign(r, { personId: m.person, since: d.starts });
   }
   for (const a of added) {
-    await store.addResponsibility({ personId: a.person, title: a.title, pillar: "legacy", part: a.part, days: a.days, house: true });
+    await store.addResponsibility({ personId: a.person, title: a.title, pillar: "legacy", part: a.part, days: a.days, house: true, fitness: false });
     const made = (await store.responsibilities()).at(-1);
     if (made) made.since = d.starts;
   }

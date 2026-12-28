@@ -169,6 +169,7 @@ export const goldieTumble: Program = {
     { key: "bridge", label: "Bridge hold", unit: "s", how: "Straight arms." },
   ],
   effortScale: "kid",
+  followAlong: true,
   levels: [
     { name: "Bronze", fromWeek: 1 },
     { name: "Silver", fromWeek: 5 },
