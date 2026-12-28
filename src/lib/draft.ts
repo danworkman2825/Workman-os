@@ -60,6 +60,7 @@ export async function saveDraft(d: DraftSave, signedInParent: boolean): Promise<
   const { prizes } = await import("./prizes");
   if (!signedInParent && !((await store.people()).some((p) => p.id === d.parentId && p.role === "parent") && d.pin === DEMO_PIN)) return false;
   for (const m of d.moves) {
+    if ((await store.removedResponsibilities()).some((x) => x.id === m.id && x.house)) await store.restoreResponsibility(m.id);
     const r = (await store.responsibilities()).find((x) => x.id === m.id && x.house);
     if (r) Object.assign(r, { personId: m.person, since: d.starts });
   }
