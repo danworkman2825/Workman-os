@@ -1,136 +1,300 @@
 "use client";
 
-import { useState } from "react";
-import { COLORS, SPECIES, SPECIES_INFO, shuffled, type ColorName, type Species } from "@/lib/games/dinos";
-import { BoneArt, DinoArt, EggArt, FlowerArt, LeafArt, PalmArt, RockArt, VolcanoArt } from "./dino-art";
-import { CHEERS, GameFrame, NUMBER_WORDS, pick, Prompt, say, sound, useLandscape, type BoardProps, type GameProps } from "./kit";
+import Link from "next/link";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, Lightbulb, Lock, Star, Volume2, X } from "lucide-react";
+import { shuffled } from "@/lib/games/dinos";
+import { SPY_H, SPY_SCENES, SPY_W, type SpyItem, type SpyScene } from "@/lib/games/spy-scenes";
+import { CHEERS, GameFrame, NUMBER_WORDS, pick, readNumber, say, sound, useLandscape, writeNumber, type BoardProps, type GameProps } from "./kit";
 
-type Thing = { id: number; kind: "dino" | "egg" | "volcano" | "palm" | "flower" | "bone" | "rock" | "leaf"; label: string; color?: ColorName; letter: string; species?: Species; n?: number; size: number; dx: number; dy: number };
-type Clue = { text: string; match: (t: Thing) => boolean; need: number };
+const playsKey = (personId: string, scene: string) => `wos-spy:${personId}:${scene}`;
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-const a = (word: string) => (/^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`);
-
-function scene(level: number) {
-  let id = 0;
-  const make = (t: Omit<Thing, "id" | "dx" | "dy">): Thing => ({ ...t, id: id++, dx: Math.random() * 0.36 - 0.18, dy: Math.random() * 0.3 - 0.15 });
-  const used: ColorName[] = [];
-  const dinos = shuffled(SPECIES).slice(0, level < 1 ? 3 : 4).map((species) => {
-    const color = shuffled(SPECIES_INFO[species].colors).find((c) => !used.includes(c)) ?? SPECIES_INFO[species].colors[0];
-    used.push(color);
-    return make({ kind: "dino", species, color, label: `${a(color)} ${SPECIES_INFO[species].say}`, letter: SPECIES_INFO[species].name[0], size: 1 });
-  });
-  const eggs = Array.from({ length: level < 2 ? 1 : 2 + Math.floor(Math.random() * 3) }, () => make({ kind: "egg", label: "an egg", letter: "E", size: 0.55 }));
-  const flowers = shuffled<ColorName>(["red", "yellow", "purple", "blue"]).slice(0, 2).map((color) => make({ kind: "flower", color, label: `a ${color} flower`, letter: "F", size: 0.6 }));
-  const rocks = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, level < 2 ? 0 : 2).map((n) => make({ kind: "rock", n, label: `a rock with the number ${n}`, letter: "R", size: 0.72 }));
-  const rest = [
-    make({ kind: "volcano", label: "a volcano", letter: "V", size: 1 }),
-    make({ kind: "palm", label: "a palm tree", letter: "P", size: 0.8 }),
-    make({ kind: "bone", label: "a bone", letter: "B", size: 0.7 }),
-    make({ kind: "leaf", color: "green", label: "a leaf", letter: "L", size: 0.55 }),
-  ];
-  const things = shuffled([...dinos, ...eggs, ...flowers, ...rocks, ...rest]).slice(0, 15);
-
-  // The clue. Harder levels add colors, then numbers and counting, then first letters.
-  const kinds: ("kind" | "color" | "both" | "number" | "count" | "letter")[] = ["kind"];
-  if (level >= 1) kinds.push("color", "kind");
-  if (level >= 2) kinds.push("both", "number", "count");
-  if (level >= 4) kinds.push("letter", "letter");
-  const type = pick(kinds);
-  const target = pick(things);
-  let clue: Clue;
-  const colored = things.filter((t) => t.color);
-  const eggCount = things.filter((t) => t.kind === "egg").length;
-  const rock = things.find((t) => t.kind === "rock");
-  if (type === "color" && colored.length) {
-    const color = pick(colored).color!;
-    clue = { text: `I spy something ${color}`, match: (t) => t.color === color, need: 1 };
-  } else if (type === "both" && things.some((t) => t.kind === "flower")) {
-    const f = pick(things.filter((t) => t.kind === "flower"));
-    clue = { text: `I spy ${f.label}`, match: (t) => t.id === f.id, need: 1 };
-  } else if (type === "number" && rock) {
-    clue = { text: `I spy the number ${rock.n}`, match: (t) => t.id === rock.id, need: 1 };
-  } else if (type === "count" && eggCount > 1) {
-    clue = { text: `I spy ${NUMBER_WORDS[eggCount]} eggs. Tap them all!`, match: (t) => t.kind === "egg", need: eggCount };
-  } else if (type === "letter") {
-    clue = { text: `I spy something that starts with ${target.letter}`, match: (t) => t.letter === target.letter, need: 1 };
-  } else if (target.kind === "rock") {
-    clue = { text: `I spy the number ${target.n}`, match: (t) => t.id === target.id, need: 1 };
-  } else if (target.kind === "dino") {
-    clue = { text: `I spy ${SPECIES_INFO[target.species!].clue}`, match: (t) => t.id === target.id, need: 1 };
-  } else {
-    clue = { text: `I spy ${target.label.replace(/^(an?) (red|yellow|purple|blue) /, "a ")}`, match: (t) => t.kind === target.kind, need: 1 };
-  }
-  return { things, clue };
-}
-
-function Art({ t }: { t: Thing }) {
-  switch (t.kind) {
-    case "dino": return <DinoArt species={t.species!} color={t.color!} flip={t.id % 2 === 0} className="w-full" />;
-    case "egg": return <EggArt spot={COLORS[(["orange", "purple", "blue", "red"] as const)[t.id % 4]]} className="w-full" />;
-    case "volcano": return <VolcanoArt className="w-full" />;
-    case "palm": return <PalmArt className="w-full" />;
-    case "flower": return <FlowerArt color={COLORS[t.color!]} className="w-full" />;
-    case "bone": return <BoneArt className="w-full" />;
-    case "rock": return <RockArt n={t.n!} className="w-full" />;
-    case "leaf": return <LeafArt className="w-full" />;
-  }
-}
-
-function Board({ level, done }: BoardProps) {
-  const [{ things, clue }] = useState(() => scene(level));
-  const [found, setFound] = useState<number[]>([]);
-  const [wrong, setWrong] = useState<number | null>(null);
-  const [misses, setMisses] = useState(0);
-  const landscape = useLandscape();
-  const cols = landscape ? 5 : 3;
-  const rows = Math.ceil(things.length / cols);
-
-  function tap(t: Thing) {
-    if (found.length >= clue.need || found.includes(t.id)) return;
-    if (!clue.match(t)) {
-      sound.oops();
-      setWrong(t.id);
-      setMisses(misses + 1);
-      say(`That's ${t.label}. Keep looking!`);
-      setTimeout(() => setWrong(null), 450);
-      return;
-    }
-    sound.good();
-    const all = [...found, t.id];
-    setFound(all);
-    if (all.length >= clue.need) {
-      say(`${pick(CHEERS)} You found ${clue.need > 1 ? `all ${NUMBER_WORDS[clue.need]} eggs` : t.label}!`);
-      setTimeout(done, 2000);
-    } else say(NUMBER_WORDS[all.length]);
-  }
-
+/** A square cut-out of the painting around one thing. Sized in em, so the tile's font-size sets how big it is. */
+function Crop({ scene, item, className = "" }: { scene: SpyScene; item: SpyItem; className?: string }) {
+  const [x, y, r] = item.spots[0];
+  const side = Math.max(r * 2.3, 90);
   return (
-    <>
-      <Prompt text={clue.text} />
-      <div className="relative m-3 min-h-0 flex-1 overflow-hidden rounded-[26px] border border-line bg-[linear-gradient(#bfe3f5_0%,#e6f4d8_46%,#b9dd8a_46%,#8fc65f_100%)] md:m-5">
-        <div aria-hidden className="absolute right-[6%] top-[5%] aspect-square w-[11vmin] rounded-full bg-[#ffe27a] shadow-[0_0_40px_#ffe27a]" />
-        {things.map((t, i) => {
-          const col = i % cols, row = Math.floor(i / cols);
-          const isFound = found.includes(t.id);
-          const hint = misses >= 2 && !isFound && clue.match(t);
+    <span
+      aria-hidden
+      className={`block h-[1em] w-[1em] bg-no-repeat ${className}`}
+      style={{ backgroundImage: `url(${scene.src})`, backgroundSize: `${SPY_W / side}em auto`, backgroundPosition: `${-(x - side / 2) / side}em ${-(y - side / 2) / side}em` }}
+    />
+  );
+}
+
+// ---------- Choosing where to explore. More places open as more dinosaurs hatch. ----------
+function Shelf({ personId, dinos, choose }: { personId: string; dinos: number; choose: (s: SpyScene) => void }) {
+  const landscape = useLandscape();
+  useEffect(() => {
+    const t = setTimeout(() => say("Pick a place to explore!"), 250);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 pb-6 pt-3 md:px-6">
+      <h2 className="display mb-3 text-[24px] md:text-[32px]">Pick a place to explore</h2>
+      <div className={`grid gap-4 ${landscape ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
+        {SPY_SCENES.map((s) => {
+          const left = s.need - dinos;
+          const plays = readNumber(playsKey(personId, s.id));
+          const open = left <= 0;
           return (
             <button
-              key={t.id}
-              onClick={() => tap(t)}
-              aria-label={t.label}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 ${wrong === t.id ? "game-shake" : ""}`}
-              style={{ left: `${((col + 0.5 + t.dx) / cols) * 100}%`, top: `${((row + 0.56 + t.dy) / rows) * 100}%`, width: `min(${(84 / cols) * t.size}%, ${(58 / rows) * t.size * (t.kind === "palm" || t.kind === "flower" ? 0.8 : 1.15)}dvh)`, minWidth: 52 }}
+              key={s.id}
+              onClick={() => {
+                if (open) return choose(s);
+                sound.oops();
+                say(`Hatch ${NUMBER_WORDS[left] ?? left} more ${left === 1 ? "dinosaur" : "dinosaurs"} to open ${s.name}.`);
+              }}
+              aria-label={open ? s.name : `${s.name}, locked`}
+              className="relative overflow-hidden rounded-[24px] border border-line bg-card text-left active:scale-[0.98]"
             >
-              <span className={`block ${hint ? "game-hint" : ""} ${isFound ? "game-pop" : ""}`}><Art t={t} /></span>
-              {isFound && <span aria-hidden className="absolute -inset-[8%] rounded-full border-[5px] border-volt" />}
+              <span className={`block aspect-[3/2] w-full bg-cover bg-center ${open ? "" : "brightness-[0.45] grayscale-[0.6]"}`} style={{ backgroundImage: `url(${s.thumb})` }} />
+              {!open && (
+                <span className="absolute inset-x-0 top-[22%] grid place-items-center text-white">
+                  <span className="grid h-20 w-20 place-items-center rounded-full bg-black/45"><Lock size={40} aria-hidden /></span>
+                </span>
+              )}
+              <span className="flex items-center justify-between gap-2 px-4 py-3">
+                <span className="display text-[20px] md:text-[24px]">{s.name}</span>
+                {open ? (
+                  plays > 0 ? (
+                    <span className="flex flex-none text-[#f2b705]" aria-label={`Played ${plays} times`}>
+                      {Array.from({ length: Math.min(3, plays) }, (_, i) => <Star key={i} size={22} fill="currentColor" aria-hidden />)}
+                    </span>
+                  ) : (
+                    <span className="display flex-none rounded-[8px] bg-volt px-2 py-0.5 text-[13px] text-onvolt">New!</span>
+                  )
+                ) : (
+                  <span className="flex-none text-[14px] font-bold text-muted">Hatch {left} more</span>
+                )}
+              </span>
             </button>
           );
         })}
       </div>
-    </>
+    </div>
   );
 }
 
+// ---------- The hunt: one big painting to slide around, and a tray of things to find in it. ----------
+const BUBBLE = 92; // room kept clear above the painting for the clue
+function Hunt({ scene, level, personId, done, backHref }: { scene: SpyScene; level: number; personId: string; done: () => void; backHref: string }) {
+  const [items] = useState(() => shuffled(scene.items).slice(0, level < 1 ? 6 : level < 2 ? 8 : 9));
+  const [found, setFound] = useState<string[]>([]);
+  const [target, setTarget] = useState(items[0].id);
+  const [cheer, setCheer] = useState<string | null>(null);
+  const [hint, setHint] = useState(false);
+  const [ripple, setRipple] = useState<{ x: number; y: number; n: number } | null>(null);
+  const [view, setView] = useState({ w: 0, h: 0 });
+  const [pos, setPos] = useState({ x: 0, y: 0, glide: false });
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const misses = useRef(0);
+  const landscape = useLandscape();
+
+  const current = items.find((i) => i.id === target)!;
+  const clueFor = useCallback((i: SpyItem) => `I spy ${level < 2 ? i.name : i.clue}`, [level]);
+
+  // How big the painting is drawn: always bigger than the window, so there is somewhere to explore.
+  const cover = view.w ? Math.max(view.w / SPY_W, view.h / SPY_H) : 0;
+  const scale = cover * (landscape ? (level < 1 ? 1.3 : 1.55) : 1.05);
+  const dw = SPY_W * scale, dh = SPY_H * scale;
+  const fit = useCallback((x: number, y: number) => ({ x: clamp(x, view.w - dw, 0), y: clamp(y, view.h - dh, BUBBLE) }), [view.w, view.h, dw, dh]);
+  const centerOn = useCallback((sx: number, sy: number) => fit(view.w / 2 - sx * scale, (view.h + BUBBLE) / 2 - sy * scale), [fit, view.w, view.h, scale]);
+
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const measure = () => setView({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Start in the middle, and stay inside the painting when the iPad is turned.
+  const sized = useRef(false);
+  useEffect(() => {
+    if (!view.w) return;
+    setPos((p) => ({ ...(sized.current ? fit(p.x, p.y) : centerOn(SPY_W / 2, SPY_H / 2)), glide: false }));
+    sized.current = true;
+  }, [view.w, view.h, fit, centerOn]);
+
+  // Say each new clue. The very first one also explains how to look around.
+  const first = useRef(true);
+  useEffect(() => {
+    const line = `${first.current ? "Slide the picture to look around. " : ""}${clueFor(current)}`;
+    first.current = false;
+    const t = setTimeout(() => say(line), 300);
+    return () => clearTimeout(t);
+  }, [current, clueFor]);
+
+  const showHint = useCallback(() => {
+    const [sx, sy] = current.spots[0];
+    setPos({ ...centerOn(sx, sy), glide: true });
+    setHint(true);
+    say(`Look here! ${clueFor(current)}`);
+  }, [current, centerOn, clueFor]);
+  // Stuck for a while? The painting slides over and the spot glows. Nobody is left hunting forever.
+  useEffect(() => {
+    if (hint || cheer) return;
+    const t = setTimeout(showHint, 30000);
+    return () => clearTimeout(t);
+  }, [hint, cheer, showHint, found.length, pos.x, pos.y]);
+
+  function win(item: SpyItem) {
+    const all = [...found, item.id];
+    setFound(all);
+    setHint(false);
+    misses.current = 0;
+    sound.good();
+    const line = `You found ${item.name}!`;
+    setCheer(line);
+    say(`${pick(CHEERS)} ${line}`);
+    const next = items.find((i) => !all.includes(i.id));
+    setTimeout(() => {
+      setCheer(null);
+      if (next) setTarget(next.id);
+      else {
+        writeNumber(playsKey(personId, scene.id), readNumber(playsKey(personId, scene.id)) + 1);
+        done();
+      }
+    }, 2000);
+  }
+
+  function tap(clientX: number, clientY: number) {
+    if (cheer) return;
+    const r = box.current!.getBoundingClientRect();
+    const px = clientX - r.left, py = clientY - r.top;
+    const ix = (px - pos.x) / scale, iy = (py - pos.y) / scale;
+    const pad = 20 / scale; // little fingers get some slack
+    const hits = (i: SpyItem) => i.spots.some(([x, y, rad]) => Math.hypot(ix - x, iy - y) <= rad + pad);
+    const open = items.filter((i) => !found.includes(i.id));
+    const hit = hits(current) ? current : open.filter(hits).sort((a, b) => a.spots[0][2] - b.spots[0][2])[0];
+    if (hit) return win(hit);
+    setRipple({ x: px, y: py, n: Date.now() });
+    sound.tap();
+    // Something else in the painting? Name it, so every tap teaches a word.
+    const other = scene.items.filter((i) => !found.includes(i.id) && hits(i)).sort((a, b) => a.spots[0][2] - b.spots[0][2])[0];
+    if (other) say(`That's ${other.name}. Keep looking!`);
+    if (++misses.current >= 3) {
+      misses.current = 0;
+      setTimeout(showHint, other ? 1800 : 200);
+    }
+  }
+
+  const [hx, hy, hr] = current.spots[0];
+  const mapW = landscape ? 150 : 96;
+  return (
+    <div className="fixed inset-0 z-[5] flex flex-col bg-pine pb-[env(safe-area-inset-bottom)] text-ink">
+      <div
+        ref={box}
+        className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden"
+        style={{ background: scene.sky }}
+        onPointerDown={(e) => {
+          if (drag.current) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          const mx = e.clientX - d.sx, my = e.clientY - d.sy;
+          if (!d.moved && Math.hypot(mx, my) < 10) return;
+          d.moved = true;
+          setPos({ ...fit(d.ox + mx, d.oy + my), glide: false });
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          drag.current = null;
+          if (!d.moved) tap(e.clientX, e.clientY);
+        }}
+        onPointerCancel={() => (drag.current = null)}
+      >
+        <div
+          className={`absolute left-0 top-0 origin-top-left bg-cover ${pos.glide ? "transition-transform duration-700 ease-out" : ""}`}
+          style={{ width: dw, height: dh, transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`, backgroundImage: `url(${scene.src}), url(${scene.thumb})` }}
+          role="img"
+          aria-label={`${scene.name}, a busy picture to search`}
+        >
+          {items.filter((i) => found.includes(i.id)).map((i) => {
+            const [x, y, r] = i.spots[0];
+            const fresh = cheer && found.at(-1) === i.id;
+            return (
+              <span key={i.id} aria-hidden className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 ${fresh ? "" : "opacity-80"}`} style={{ left: x * scale, top: y * scale, width: Math.max(r * 2.2 * scale, 64), height: Math.max(r * 2.2 * scale, 64) }}>
+                <span className={`absolute inset-0 rounded-full border-[6px] border-white shadow-[0_0_0_5px_var(--wos-done),0_0_30px_8px_rgba(255,255,255,.7)] ${fresh ? "game-pop" : "border-[4px] shadow-[0_0_0_3px_var(--wos-done)]"}`} />
+                {fresh && [0, 1, 2, 3, 4].map((n) => (
+                  <Star key={n} size={n % 2 ? 26 : 38} fill="#ffd23f" color="#f2a900" className="spy-star absolute left-1/2 top-1/2" style={{ "--a": `${n * 72 - 90}deg`, animationDelay: `${n * 0.05}s` } as React.CSSProperties} />
+                ))}
+                {!fresh && <span className="absolute -right-1 -top-1 grid h-7 w-7 place-items-center rounded-full bg-[var(--wos-done)] text-white"><Check size={18} strokeWidth={3.5} /></span>}
+              </span>
+            );
+          })}
+          {hint && !cheer && (
+            <span aria-hidden className="game-glow pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[6px] border-[#ffd23f] shadow-[0_0_40px_14px_rgba(255,210,63,.75)]" style={{ left: hx * scale, top: hy * scale, width: Math.max(hr * 2.4 * scale, 80), height: Math.max(hr * 2.4 * scale, 80) }} />
+          )}
+        </div>
+        {ripple && <span key={ripple.n} aria-hidden className="spy-ripple pointer-events-none absolute h-16 w-16 rounded-full border-4 border-white/90" style={{ left: ripple.x - 32, top: ripple.y - 32 }} />}
+
+        {/* What floats over the painting: way out, the clue, a hint, and a little map. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))] md:gap-3 md:px-4">
+          <Link href={backHref} aria-label="Back to Dino Valley" onPointerDown={(e) => e.stopPropagation()} className="pointer-events-auto grid h-14 w-14 flex-none place-items-center rounded-full bg-white text-[#112524] shadow-[0_4px_14px_rgba(0,0,0,.3)] md:h-16 md:w-16">
+            <X size={28} strokeWidth={2.6} aria-hidden />
+          </Link>
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => say(cheer ?? clueFor(current))}
+            className="pointer-events-auto mx-auto flex min-w-0 items-center gap-3 rounded-[26px] bg-white py-2 pl-2 pr-5 text-left text-[#112524] shadow-[0_6px_20px_rgba(0,0,0,.35)]"
+          >
+            <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[#ff8a3d] text-white md:h-14 md:w-14"><Volume2 size={26} aria-hidden /></span>
+            <span className="display min-w-0 text-[17px] leading-tight md:text-[26px]" aria-live="polite">{cheer ?? clueFor(current)}</span>
+          </button>
+          <div className="flex flex-none flex-col items-end gap-2">
+            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => !cheer && showHint()} aria-label="Show me where" className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-white text-[#b07a06] shadow-[0_4px_14px_rgba(0,0,0,.3)] md:h-16 md:w-16">
+              <Lightbulb size={30} fill="#ffd23f" aria-hidden />
+            </button>
+            {view.w > 0 && (
+              <span aria-hidden className="relative block overflow-hidden rounded-[10px] border-[3px] border-white bg-cover shadow-[0_4px_12px_rgba(0,0,0,.35)]" style={{ width: mapW, height: (mapW * SPY_H) / SPY_W, backgroundImage: `url(${scene.thumb})` }}>
+                <i className="absolute rounded-[4px] border-2 border-[#ff8a3d] bg-[#ff8a3d]/25" style={{ left: `${(-pos.x / dw) * 100}%`, top: `${(Math.max(0, -pos.y) / dh) * 100}%`, width: `${(view.w / dw) * 100}%`, height: `${(Math.min(view.h, dh + pos.y) / dh) * 100}%` }} />
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-none flex-wrap items-center justify-center gap-2 px-2 py-2.5 text-[52px] md:gap-3 md:py-3 md:text-[84px]" aria-label={`${found.length} of ${items.length} found`}>
+        {items.map((i) => {
+          const got = found.includes(i.id);
+          const now = i.id === target && !got;
+          return (
+            <button
+              key={i.id}
+              disabled={got || !!cheer}
+              onClick={() => {
+                sound.tap();
+                setHint(false);
+                if (i.id === target) say(clueFor(i));
+                else setTarget(i.id);
+              }}
+              aria-label={got ? `${i.name}, found` : i.name}
+              className={`relative flex-none overflow-visible rounded-[0.24em] border-[0.055em] bg-white transition-transform ${got ? "border-[var(--wos-done)]" : now ? "-translate-y-[0.08em] scale-110 border-[#ff8a3d]" : "border-white"}`}
+            >
+              <Crop scene={scene} item={i} className={`rounded-[0.18em] ${got ? "opacity-60" : ""}`} />
+              {got && <span className="absolute -right-[0.1em] -top-[0.12em] grid h-[0.36em] w-[0.36em] place-items-center rounded-full bg-[var(--wos-done)] text-white"><Check className="h-[0.24em] w-[0.24em]" strokeWidth={4} aria-hidden /></span>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Board({ level, done, personId, dinos, backHref }: BoardProps & { personId: string; dinos: number; backHref: string }) {
+  const [scene, setScene] = useState<SpyScene | null>(null);
+  if (!scene) return <Shelf personId={personId} dinos={dinos} choose={(s) => { sound.tap(); setScene(s); }} />;
+  return <Hunt scene={scene} level={level} personId={personId} done={done} backHref={backHref} />;
+}
+
 export default function Spy(props: GameProps) {
-  return <GameFrame {...props} id="spy" title="I Spy" rounds={5}>{(p) => <Board {...p} />}</GameFrame>;
+  return <GameFrame {...props} id="spy" title="I Spy" rounds={1}>{(p) => <Board {...p} personId={props.personId} dinos={props.dinos} backHref={props.backHref} />}</GameFrame>;
 }

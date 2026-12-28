@@ -71,14 +71,14 @@ export const CHEERS = ["Yes!", "You got it!", "Great job!", "Roar! That's right!
 // ---------- What's kept on this iPad or phone: how far each game has got, and today's leaves. ----------
 const levelKey = (personId: string, game: string) => `wos-game:${personId}:${game}`;
 const leafKey = (personId: string, day: string) => `wos-leaves:${personId}:${day}`;
-function readNumber(key: string) {
+export function readNumber(key: string) {
   try {
     return Number(window.localStorage.getItem(key)) || 0;
   } catch {
     return 0;
   }
 }
-function writeNumber(key: string, n: number) {
+export function writeNumber(key: string, n: number) {
   try {
     window.localStorage.setItem(key, String(n));
   } catch {
@@ -91,7 +91,8 @@ export const MAX_LEVEL = 5;
 
 // ---------- The frame every game sits in. ----------
 export type BoardProps = { level: number; buddy: Dino | null; done: () => void };
-export type GameProps = { personId: string; today: string; backHref: string; buddy: Dino | null };
+/** `dinos` is how many dinosaurs are home so far; some games open more to explore as it grows. */
+export type GameProps = { personId: string; today: string; backHref: string; buddy: Dino | null; dinos: number };
 
 export function GameFrame({ id, title, rounds, personId, today, backHref, buddy, children }: GameProps & { id: GameId; title: string; rounds: number; children: (p: BoardProps) => React.ReactNode }) {
   const [state, setState] = useState(() => ({ level: Math.min(MAX_LEVEL, levelOf(personId, id)), round: 0, run: 0, won: false, leaves: leavesToday(personId, today) }));
