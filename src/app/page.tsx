@@ -68,11 +68,30 @@ export default async function KitchenBoard() {
         </span>
       </header>
 
-      {/* Today's calendar leads the board, full width. */}
+      {/* A hello and the whole family's progress lead the board, with the valley art on the right. */}
+      <section className="relative isolate overflow-hidden rounded-[22px] bg-pine text-[#f9faf6]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/art/valley.svg" alt="" aria-hidden className="absolute bottom-0 right-0 -z-20 h-[68%] w-full max-w-none object-cover object-right-bottom md:h-full md:w-[62%]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#112524_0%,#112524_46%,#11252499_60%,#11252400_78%)] md:bg-[linear-gradient(90deg,#112524_0%,#112524_40%,#11252499_58%,#11252400_80%)]" />
+        <div className="p-5 pb-24 md:max-w-[56%] md:px-7 md:py-8">
+          <h1 className="display text-[28px] md:text-[36px]">{allDone ? "You did it, team!" : `${greeting()}, team!`}</h1>
+          {jobsTotal > 0 && (
+            <div className="mt-4">
+              <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
+                <span className="font-medium">Family progress</span>
+                <b className="text-volt">{jobsDone} of {jobsTotal} jobs done</b>
+              </div>
+              <Segments done={jobsDone} total={jobsTotal} color="#D4FF3A" track="rgba(255,255,255,0.16)" height={10} />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Today's calendar sits right under it, full width. */}
       <TodayCalendar />
 
-      {/* Phones read top to bottom: crew, family progress, shortcuts. Wide screens put the middle one on the right. */}
-      <div className="grid grid-cols-1 gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.78fr)] lg:grid-rows-[auto_1fr]">
+      {/* Phones read top to bottom: crew, training, shortcuts. Wide screens put the last two on the right. */}
+      <div className="grid grid-cols-1 gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.78fr)]">
         <section aria-label="Our crew" className="flex min-w-0 flex-col gap-3">
           <SectionHead title="Our crew" right={<span className="hidden text-[14px] text-muted sm:inline">Tap your card to check off jobs</span>} />
           <div className="flex flex-col gap-3">
@@ -110,58 +129,39 @@ export default async function KitchenBoard() {
           </div>
         </section>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {/* A hello and the whole family's progress, with the valley art below the words. */}
-          <section className="relative isolate min-h-[250px] overflow-hidden rounded-[22px] bg-pine text-[#f9faf6]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/valley.svg" alt="" aria-hidden className="absolute bottom-0 right-0 -z-20 h-[78%] w-full max-w-none object-fill" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#112524_0%,#112524_40%,#11252499_52%,#11252400_68%)]" />
-            <div className="p-5 md:p-6">
-              <h2 className="display text-[28px] md:text-[32px]">{allDone ? "You did it, team!" : `${greeting()}, team!`}</h2>
-              {jobsTotal > 0 && (
-                <div className="mt-4">
-                  <div className="mb-2 flex items-baseline justify-between gap-3 text-[15px]">
-                    <span className="font-medium">Family progress</span>
-                    <b className="text-volt">{jobsDone} of {jobsTotal} jobs done</b>
-                  </div>
-                  <Segments done={jobsDone} total={jobsTotal} color="#D4FF3A" track="rgba(255,255,255,0.16)" height={10} />
-                </div>
-              )}
-            </div>
-          </section>
+        <aside className="flex min-w-0 flex-col gap-4">
           <KitchenTraining rows={trainingRows} />
           {read && <KitchenReading books={read.books} logs={read.logs} trail={read.trail} people={everyone} />}
-        </aside>
-
-        <section aria-label="Shortcuts" className="grid grid-cols-1 content-start gap-3 md:grid-cols-3 lg:grid-cols-1">
-          {draftDue(draft) && (
-            <Shortcut href="/draft" icon={Shuffle} tone={TONE.coral} title="Draft day" sub={draft.lastOn ? "Time to trade house jobs" : "Hand out the house jobs together"} className="md:col-span-3 lg:col-span-1" />
-          )}
-          {familyGoal && (
+          <section aria-label="Shortcuts" className="grid grid-cols-1 content-start gap-3 md:grid-cols-3 lg:grid-cols-1">
+            {draftDue(draft) && (
+              <Shortcut href="/draft" icon={Shuffle} tone={TONE.coral} title="Draft day" sub={draft.lastOn ? "Time to trade house jobs" : "Hand out the house jobs together"} className="md:col-span-3 lg:col-span-1" />
+            )}
+            {familyGoal && (
+              <Shortcut
+                href="/gigs"
+                icon={TentTree}
+                tone={TONE.green}
+                title={familyGoal.title}
+                sub={familyGoal.full ? "All filled up. You earned it!" : `${num(familyGoal.points)} of ${num(familyGoal.target)} points · ${num(familyGoal.left)} to go`}
+                pct={familyGoal.pct}
+              />
+            )}
             <Shortcut
               href="/gigs"
-              icon={TentTree}
-              tone={TONE.green}
-              title={familyGoal.title}
-              sub={familyGoal.full ? "All filled up. You earned it!" : `${num(familyGoal.points)} of ${num(familyGoal.target)} points · ${num(familyGoal.left)} to go`}
-              pct={familyGoal.pct}
+              icon={Zap}
+              tone={TONE.amber}
+              title="Open gigs"
+              sub={openGigs.length === 0 ? "None right now" : `${openGigs.length} way${openGigs.length === 1 ? "" : "s"} to earn${openGigs.some((g) => g.payCents) ? ` · up to ${dollars(Math.max(...openGigs.map((g) => g.payCents ?? 0)))}` : ""}`}
             />
-          )}
-          <Shortcut
-            href="/gigs"
-            icon={Zap}
-            tone={TONE.amber}
-            title="Open gigs"
-            sub={openGigs.length === 0 ? "None right now" : `${openGigs.length} way${openGigs.length === 1 ? "" : "s"} to earn${openGigs.some((g) => g.payCents) ? ` · up to ${dollars(Math.max(...openGigs.map((g) => g.payCents ?? 0)))}` : ""}`}
-          />
-          <Shortcut
-            href="/training"
-            icon={Timer}
-            tone={TONE.violet}
-            title="Training"
-            sub={trainingRows.length ? (trainingToday ? `${trainingToday} session${trainingToday === 1 ? "" : "s"} today` : "Rest day for everyone") : "Plans for the kids"}
-          />
-        </section>
+            <Shortcut
+              href="/training"
+              icon={Timer}
+              tone={TONE.violet}
+              title="Training"
+              sub={trainingRows.length ? (trainingToday ? `${trainingToday} session${trainingToday === 1 ? "" : "s"} today` : "Rest day for everyone") : "Plans for the kids"}
+            />
+          </section>
+        </aside>
       </div>
 
 
