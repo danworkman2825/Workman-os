@@ -59,7 +59,8 @@ export const SEED_RESPONSIBILITIES: Responsibility[] = rows.map(([personId, titl
   title,
   pillar,
   part,
-  weekday: weekday ?? null,
+  days: weekday === undefined ? null : [weekday],
+  since: null,
   sortOrder: i,
 }));
 

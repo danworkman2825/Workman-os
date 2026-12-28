@@ -2,6 +2,7 @@ import "server-only";
 import { currentPart } from "./board";
 import { todayISO, weekStartISO } from "./dates";
 import { family } from "./family";
+import { dueOn, isOnceAWeek } from "./jobs";
 import { store } from "./store";
 import { PILLARS, type DayItem, type PillarWeek, type Responsibility } from "./types";
 
@@ -34,11 +35,12 @@ export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibili
   for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
   const out = Object.fromEntries(PILLARS.map((p) => [p, { done: 0, due: 0 }])) as PillarWeek;
   for (const r of resp) {
-    if (r.part === "weekly") {
+    if (isOnceAWeek(r)) {
       out[r.pillar].due += 1;
       if (done.has(`${r.id}|${start}`)) out[r.pillar].done += 1;
     } else {
       for (const d of days) {
+        if (!dueOn(r, d)) continue;
         out[r.pillar].due += 1;
         if (done.has(`${r.id}|${d}`)) out[r.pillar].done += 1;
       }
@@ -56,17 +58,25 @@ export async function pillarWeek(respIn: Responsibility[] | Promise<Responsibili
   return out;
 }
 
-/** Days in a row with every daily job done. Today counts once it's finished. */
+/** Days in a row with every job due that day done. Days with nothing due are skipped. Today counts once it's finished. */
 export async function streaks(respIn: Responsibility[] | Promise<Responsibility[]>): Promise<Map<string, number>> {
   const today = todayISO();
   const [resp, done] = await Promise.all([respIn, history(addDays(today, -60))]);
   const byPerson = new Map<string, Responsibility[]>();
-  for (const r of resp) if (r.part !== "weekly") byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), r]);
+  for (const r of resp) if (!isOnceAWeek(r)) byPerson.set(r.personId, [...(byPerson.get(r.personId) ?? []), r]);
   const out = new Map<string, number>();
   for (const [pid, list] of byPerson) {
-    const full = (d: string) => list.every((r) => done.has(`${r.id}|${d}`));
-    let n = full(today) && (await homeworkOk(pid, today)) ? 1 : 0;
-    for (let d = addDays(today, -1); full(d); d = addDays(d, -1)) n++;
+    const due = (d: string) => list.filter((r) => dueOn(r, d));
+    const full = (jobs: Responsibility[], d: string) => jobs.every((r) => done.has(`${r.id}|${d}`));
+    const now = due(today);
+    let n = now.length && full(now, today) && (await homeworkOk(pid, today)) ? 1 : 0;
+    for (let i = 1; i <= 60; i++) {
+      const d = addDays(today, -i);
+      const jobs = due(d);
+      if (!jobs.length) continue;
+      if (!full(jobs, d)) break;
+      n++;
+    }
     out.set(pid, n);
   }
   return out;
@@ -85,6 +95,6 @@ async function homeworkOk(personId: string, today: string) {
 /** Gigs open up once the jobs due so far today are done. */
 export function clearToEarn(items: DayItem[]) {
   const part = currentPart();
-  const due = items.filter((i) => i.part === "morning" || (part === "evening" && i.part !== "weekly"));
+  const due = items.filter((i) => i.part === "morning" || (part === "evening" && !isOnceAWeek(i)));
   return due.every((i) => i.done);
 }

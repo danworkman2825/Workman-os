@@ -8,7 +8,6 @@ import { ReadingParents } from "../reading-card";
 import { loadReading } from "@/lib/reading";
 import { Card, VoltBar } from "@/components/ui";
 import { currentParent } from "@/lib/acting";
-import { getDays } from "@/lib/board";
 import { weekStartISO } from "@/lib/dates";
 import { family } from "@/lib/family";
 import { store } from "@/lib/store";
@@ -29,7 +28,7 @@ export default async function Manage() {
   const onP = features();
   const peopleP = store.people();
   const dataP = Promise.all([
-    getDays(),
+    store.responsibilities(),
     family.goals(),
     family.gigs(),
     family.balances(),
@@ -52,7 +51,7 @@ export default async function Manage() {
 
   if (!parent) redirect("/parents");
 
-  const [days, goals, gigs, balances, note, gigPts, goalPts, splits, lines, on] = await dataP;
+  const [jobs, goals, gigs, balances, note, gigPts, goalPts, splits, lines, on] = await dataP;
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
   const familyGoal = goals.find((g) => g.personId === null);
@@ -157,7 +156,7 @@ export default async function Manage() {
       )}
 
       <Link href="/parents/jobs" className="rounded-card border border-line bg-card p-4 text-sm font-extrabold">
-        Daily jobs → <span className="font-medium text-muted">{days.reduce((n, d) => n + d.items.length, 0)} jobs across {days.filter((d) => d.items.length).length} kids</span>
+        Daily jobs → <span className="font-medium text-muted">{jobs.length} jobs across {new Set(jobs.map((j) => j.personId)).size} kids</span>
       </Link>
 
       {(on.jarvis || on.mvscl) && <PinsCard people={people} />}

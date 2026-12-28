@@ -33,7 +33,7 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
   const kids = info.people.filter((p) => p.role !== "parent" && p.role !== "guest");
   const wd = weekdayIndex();
   const evening = hourNow() >= 12;
-  const parts: Part[] = evening ? ["evening", "morning"] : ["morning", "afternoon", "evening"];
+  const parts: Part[] = evening ? ["afternoon", "evening", "morning"] : ["morning", "afternoon", "evening"];
   const names = (ids: string[]) => ids.map((x) => (x === GRANDPARENTS || x === "grandparents" ? "Grandparents" : info.people.find((p) => p.id === x)?.name ?? x)).join(", ");
 
   return (
@@ -74,7 +74,7 @@ export default async function Sitter({ params }: PageProps<"/sitter/[token]">) {
       <h2 className="display mt-2 text-[24px]">Routines</h2>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {kids.map((k) => {
-          const mine = info.routines.filter((r) => r.person_id === k.id && (r.weekday === null || r.weekday === wd));
+          const mine = info.routines.filter((r) => r.person_id === k.id && (!r.days || r.days.includes(evening && r.part === "morning" ? (wd + 1) % 7 : wd)));
           const groups = parts.map((part) => ({ part, items: mine.filter((r) => r.part === part) })).filter((g) => g.items.length);
           if (!groups.length) return null;
           return (

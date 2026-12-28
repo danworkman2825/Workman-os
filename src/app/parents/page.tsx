@@ -139,7 +139,7 @@ export default async function Parents() {
       items.push({ key: `mood-${k.id}`, who: k, title: "Time with " + k.displayName, sub: "Lower than usual for two weeks. Some one-on-one time could help." });
   }
 
-  const crew = days.filter((d) => d.person.role !== "parent" && d.total > 0);
+  const crew = days.filter((d) => d.person.role !== "parent" && (d.hasJobs || d.total > 0));
   const jobsDone = crew.reduce((n, d) => n + d.done, 0);
   const jobsTotal = crew.reduce((n, d) => n + d.total, 0);
 
@@ -245,7 +245,7 @@ export default async function Parents() {
             icon={ClipboardList}
             tone={TONE.amber}
             title="Daily jobs"
-            sub={`${days.reduce((n, d) => n + d.items.length, 0)} jobs across ${days.filter((d) => d.items.length).length} people`}
+            sub="Add, edit, set days, bring back"
           />
           <Shortcut href="/parents/manage" icon={SlidersHorizontal} tone={TONE.teal} title="Manage" sub="Goals, money jars, gigs, family goal" />
         </div>

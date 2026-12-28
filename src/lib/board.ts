@@ -1,6 +1,7 @@
 import "server-only";
 import { hourNow, todayISO } from "./dates";
 import { hasHomework, homework, homeworkDone, homeworkReady, isSchoolDay } from "./homework";
+import { dueOn, isOnceAWeek } from "./jobs";
 import { store } from "./store";
 import type { Part, PersonDay } from "./types";
 
@@ -18,22 +19,24 @@ export async function getDays(): Promise<PersonDay[]> {
     homeworkToday(today),
   ]);
   return people.map((person) => {
-    const items = resp
-      .filter((r) => r.personId === person.id)
+    const mine = resp.filter((r) => r.personId === person.id);
+    const items = mine
+      .filter((r) => dueOn(r, today))
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map((r) => ({ ...r, done: done.has(r.id) }));
     // Homework is an evening job on school days, done when the list is clear or there's none today.
     if (hw && hasHomework(person))
       items.push({
-        id: `hw:${person.id}`, personId: person.id, title: "Homework", pillar: "mind", part: "evening", weekday: null, sortOrder: -1,
+        id: `hw:${person.id}`, personId: person.id, title: "Homework", pillar: "mind", part: "evening", days: null, since: null, sortOrder: -1,
         done: homeworkDone(person.id, hw.items, hw.days, today),
       });
-    const daily = items.filter((i) => i.part !== "weekly");
+    const daily = items.filter((i) => !isOnceAWeek(i));
     return {
       person,
       items,
       done: daily.filter((i) => i.done).length,
       total: daily.length,
+      hasJobs: mine.length > 0,
       mood: moods.get(person.id) ?? null,
     };
   });

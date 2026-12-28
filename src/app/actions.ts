@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
+import { cleanDays, dueOn, isOnceAWeek, PARTS } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { family } from "@/lib/family";
 import { todayISO, weekStartISO } from "@/lib/dates";
@@ -35,13 +36,13 @@ export async function toggleDone(responsibilityId: string, done: boolean) {
   if (!r) throw new Error("Not found");
   const who = await requireActing(r.personId);
   await store.setDone(r, done, who);
-  if (done && r.part !== "weekly") await tellParentsIfRingClosed(r.personId);
+  if (done && !isOnceAWeek(r)) await tellParentsIfRingClosed(r.personId);
   revalidatePath("/", "layout");
 }
 
 async function tellParentsIfRingClosed(personId: string) {
   const [people, resp, doneIds] = await Promise.all([store.people(), store.responsibilities(), store.doneIds()]);
-  const daily = resp.filter((x) => x.personId === personId && x.part !== "weekly");
+  const daily = resp.filter((x) => x.personId === personId && !isOnceAWeek(x) && dueOn(x, todayISO()));
   if (!daily.length || !daily.every((x) => doneIds.has(x.id))) return;
   const kid = people.find((p) => p.id === personId);
   const parents = people.filter((p) => p.role === "parent").map((p) => p.id);
@@ -85,25 +86,44 @@ async function requireParent() {
   if (!(await currentParent())) throw new Error("Parents only.");
 }
 
-export async function addResponsibility(form: FormData) {
+export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar };
+type Saved = { ok: true } | { ok: false; reason: string };
+
+async function jobChange(work: () => Promise<void>): Promise<Saved> {
   await requireParent();
-  const title = String(form.get("title") ?? "").trim();
-  const personId = String(form.get("personId") ?? "");
-  const pillar = String(form.get("pillar")) as Pillar;
-  const part = String(form.get("part")) as Part;
-  if (!title || !personId || !PILLARS.includes(pillar)) return;
-  if (!["morning", "afternoon", "evening", "weekly"].includes(part)) return;
-  const wd = form.get("weekday");
-  await store.addResponsibility({ personId, title, pillar, part, weekday: part === "weekly" && wd ? Number(wd) : null });
+  try {
+    await work();
+  } catch (e) {
+    console.error("job change failed", e);
+    return { ok: false, reason: "That didn't save. Check your connection and try again." };
+  }
   revalidatePath("/", "layout");
+  return { ok: true };
 }
 
-export async function removeResponsibility(id: string) {
+/** Add a job, or save changes to one (when `id` is given). */
+export async function saveJob(id: string | null, form: JobForm): Promise<Saved> {
   await requireParent();
-  await store.removeResponsibility(id);
-  revalidatePath("/", "layout");
+  const title = String(form.title ?? "").trim().slice(0, 80);
+  const kid = (await store.people()).find((p) => p.id === form.personId && p.role !== "parent");
+  if (!title) return { ok: false, reason: "Give the job a name." };
+  if (!kid) return { ok: false, reason: "Pick who it's for." };
+  if (!PARTS.includes(form.part)) return { ok: false, reason: "Pick a time of day." };
+  if (form.days && !cleanDays(form.part, form.days)) return { ok: false, reason: "Pick at least one day." };
+  const pillar = form.pillar && PILLARS.includes(form.pillar) ? form.pillar : undefined;
+  const job = { personId: kid.id, title, part: form.part, days: form.days };
+  return jobChange(() =>
+    id ? store.editResponsibility(id, pillar ? { ...job, pillar } : job) : store.addResponsibility({ ...job, pillar: pillar ?? "character" }),
+  );
 }
 
+export async function removeJob(id: string) {
+  return jobChange(() => store.removeResponsibility(id));
+}
+
+export async function restoreJob(id: string) {
+  return jobChange(() => store.restoreResponsibility(id));
+}
 
 // ---------- Gigs ----------
 export async function gigStep(gigId: string, personId: string, step: "claim" | "done" | "release") {
