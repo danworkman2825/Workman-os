@@ -9,7 +9,7 @@ import { THEME_ART, type KidTheme } from "@/lib/kid-themes";
  * The kid page's hero: one job at a time, with a big "I did it" button.
  * The rest of today's list sits underneath for anyone who wants to work out of order.
  */
-export function NextJob({ id, title, sub, name, goalLeft, theme = null }: { id: string | null; title: string | null; sub: string; name: string; goalLeft: number | null; theme?: KidTheme | null }) {
+export function NextJob({ id, title, sub, name, goalLeft, theme = null, gamesHref = null }: { id: string | null; title: string | null; sub: string; name: string; goalLeft: number | null; theme?: KidTheme | null; gamesHref?: string | null }) {
   const [pending, start] = useTransition();
   const all = !id;
   return (
@@ -33,8 +33,8 @@ export function NextJob({ id, title, sub, name, goalLeft, theme = null }: { id: 
       <p className="mt-1.5 max-w-[66%] text-[15px] text-white/80">{sub}</p>
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
         {all ? (
-          <a href="#gigs" className="flex h-12 items-center gap-2 rounded-btn bg-volt px-5 text-[16px] font-extrabold text-onvolt">
-            Explore gigs
+          <a href={gamesHref ?? "#gigs"} className="flex h-12 items-center gap-2 rounded-btn bg-volt px-5 text-[16px] font-extrabold text-onvolt">
+            {gamesHref ? "Play games" : "Explore gigs"}
           </a>
         ) : (
           <button

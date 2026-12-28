@@ -26,6 +26,9 @@ import { TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { MyReadingCard } from "@/components/reading/cards";
 import { reading } from "@/lib/reading";
+import { hasGames } from "@/lib/games/dinos";
+import { hatches } from "@/lib/games/hatches";
+import { EggCard } from "./egg-card";
 
 /** Today's list in order. "Any time" jobs with set days are due today; once-a-week ones can wait. */
 const GROUPS: { key: Part | "week"; label: string; has: (i: DayItem) => boolean }[] = [
@@ -92,6 +95,9 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
 
+  // The little ones hatch a dinosaur when the day's jobs are done. Null until that table exists.
+  const myHatches = hasGames(me) && day.total > 0 ? await hatches(me.id) : null;
+  const hatchedToday = myHatches?.find((h) => h.onDate === hwToday)?.dino ?? null;
   const people = await store.people();
   const color = colorFor(me.id, people);
   const theme = themeFor(me.slug);
@@ -119,7 +125,9 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
         <p className="-mt-1 flex items-center gap-1.5 text-[14px] font-bold"><Flame size={16} className="text-[#e0664f]" aria-hidden /> {streak}-day streak</p>
       )}
 
-      <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} />
+      <NextJob id={nextItem?.id ?? null} title={nextItem?.title ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} gamesHref={myHatches && left === 0 ? `/me/${me.slug}/games` : null} />
+
+      {myHatches && <EggCard personId={me.id} today={hwToday} done={day.done} total={day.total} hatched={left === 0 ? hatchedToday : null} href={`/me/${me.slug}/games`} />}
 
       {/* iPhone: one column. iPad: jobs on the left, everything else beside them. */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
