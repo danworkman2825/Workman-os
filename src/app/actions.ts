@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
-import { cleanDays, isOnceAWeek, PARTS } from "@/lib/jobs";
+import { EVERY_DAY, isOnceAWeek, PARTS } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { family } from "@/lib/family";
 import { finishDayIfDone } from "@/lib/day-done";
@@ -101,7 +101,8 @@ export async function saveJob(id: string | null, form: JobForm): Promise<Saved> 
   if (!title) return { ok: false, reason: "Give the job a name." };
   if (!kid) return { ok: false, reason: "Pick who it's for." };
   if (!PARTS.includes(form.part)) return { ok: false, reason: "Pick a time of day." };
-  if (form.days && !cleanDays(form.part, form.days)) return { ok: false, reason: "Pick at least one day." };
+  // Not cleanDays: it turns all seven days into null ("every day"), which isn't the same as none picked.
+  if (form.days && !form.days.some((d) => EVERY_DAY.includes(d))) return { ok: false, reason: "Pick at least one day." };
   const pillar = form.pillar && PILLARS.includes(form.pillar) ? form.pillar : undefined;
   const job = { personId: kid.id, title, part: form.part, days: form.days, house: form.house === true, fitness: form.fitness === true };
   return jobChange(() =>
