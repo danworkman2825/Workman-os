@@ -7,7 +7,8 @@ import { logTraining, undoTraining } from "@/app/train/actions";
 import { Thumb, VideoPlayer } from "@/components/training/video";
 import { useTimer } from "@/components/training/use-timer";
 import { fmt } from "@/lib/training/engine";
-import { moveKey, secondsOf } from "@/lib/training/moves";
+import { moveKey, secondsOf, type Videos } from "@/lib/training/moves";
+import type { Item } from "@/lib/training/types";
 import type { PlayerProps } from "./player";
 
 const FEEL = [{ v: 2, label: "Easy" }, { v: 4, label: "Just right" }, { v: 6, label: "Hard" }];
@@ -95,6 +96,23 @@ export function FollowAlong(props: PlayerProps) {
       </main>
     );
 
+  return <FollowMove moves={moves} at={at} videos={videos} did={new Set([...did].map((i) => moves[i].k))} onGo={go} onDid={didIt} timer={timer} back={session.title} backHref={`/train/${props.slug}`} editHref={props.editBase} />;
+}
+
+/** One move filling the screen: its video, its clock, and "I did it!" */
+export function FollowMove(props: {
+  moves: { k: string; item: Item }[];
+  at: number;
+  videos: Videos;
+  did: Set<string>;
+  onGo: (i: number) => void;
+  onDid: () => void;
+  timer: ReturnType<typeof useTimer>;
+  back: string;
+  backHref: string;
+  editHref?: string;
+}) {
+  const { moves, at, videos, did, timer, onGo: go, onDid: didIt } = props;
   const { item } = moves[at];
   const video = videos[moveKey(item.name)];
   const secs = secondsOf(item.dose);
@@ -104,7 +122,7 @@ export function FollowAlong(props: PlayerProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-28 pt-[max(18px,env(safe-area-inset-top))] md:max-w-[1240px] md:px-8">
       <header className="flex items-center justify-between gap-3">
-        <Link href={`/train/${props.slug}`} className="eyebrow flex min-h-[44px] items-center">← {session.title}</Link>
+        <Link href={props.backHref} className="eyebrow flex min-h-[44px] items-center">← {props.back}</Link>
         <span className="eyebrow">{at + 1} of {moves.length}</span>
       </header>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.9fr_1fr] md:gap-7">
@@ -116,7 +134,7 @@ export function FollowAlong(props: PlayerProps) {
               <div>
                 <p className="display text-[34px] md:text-[58px]">{item.name}</p>
                 {item.cue && <p className="mt-3 text-lg font-semibold opacity-85 md:text-2xl">{item.cue}</p>}
-                {props.editBase && <a href={props.editBase} className="mt-4 inline-block rounded-btn bg-volt px-4 py-3 text-sm font-black text-onvolt">Add a video</a>}
+                {props.editHref && <a href={props.editHref} className="mt-4 inline-block rounded-btn bg-volt px-4 py-3 text-sm font-black text-onvolt">Add a video</a>}
               </div>
             </div>
           )}
@@ -155,8 +173,8 @@ export function FollowAlong(props: PlayerProps) {
         {moves.map((m, i) => (
           <li key={m.k} className="w-[104px] flex-none md:w-0 md:min-w-[120px] md:flex-1 md:max-w-[200px]">
             <button onClick={() => go(i)} aria-label={m.item.name} aria-current={i === at ? "step" : undefined} className={`relative block w-full rounded-[14px] border-4 ${i === at ? "border-volt" : "border-transparent"}`}>
-              <Thumb video={videos[moveKey(m.item.name)]} n={i + 1} className={`w-full ${did.has(i) ? "opacity-45" : ""}`} play={false} />
-              {did.has(i) && <span className="absolute inset-0 grid place-items-center text-3xl font-black" aria-hidden>✓</span>}
+              <Thumb video={videos[moveKey(m.item.name)]} n={i + 1} className={`w-full ${did.has(m.k) ? "opacity-45" : ""}`} play={false} />
+              {did.has(m.k) && <span className="absolute inset-0 grid place-items-center text-3xl font-black" aria-hidden>✓</span>}
             </button>
             <p className={`mt-1 line-clamp-2 text-center text-xs font-extrabold leading-tight ${i === at ? "" : "text-muted"}`}>{m.item.name}</p>
           </li>

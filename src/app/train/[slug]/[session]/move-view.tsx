@@ -20,6 +20,8 @@ export function MoveView(props: {
   onFinish: () => void;
   title: string;
   editHref?: string;
+  /** What the way back says, when it isn't the workout's name. */
+  back?: string;
 }) {
   const { moves, at, videos, sets } = props;
   const { k, item, block } = moves[at];
@@ -28,20 +30,23 @@ export function MoveView(props: {
   const total = setsOf(item.dose);
   const secs = secondsOf(item.dose);
   const done = Math.min(sets[k] ?? 0, total);
-  const last = at === moves.length - 1;
 
   const go = (i: number) => { timer.stop(); props.onGo(i); };
+  // Skip past anything already done, and only finish once nothing is left after this one.
+  const isDone = (i: number) => (sets[moves[i].k] ?? 0) >= setsOf(moves[i].item.dose);
+  const after = moves.findIndex((_, i) => i > at && !isDone(i));
+  const last = after < 0;
   const next = () => {
     if (done < total) props.onSets(k, total);
     if (last) props.onFinish();
-    else go(at + 1);
+    else go(after);
   };
   useEffect(() => { window.scrollTo(0, 0); }, [at]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-28 pt-[max(22px,env(safe-area-inset-top))] md:max-w-[1180px] md:px-8">
       <header className="flex min-h-[44px] items-center justify-between gap-3">
-        <button onClick={props.onClose} className="eyebrow min-h-[44px]">← {props.title}</button>
+        <button onClick={props.onClose} className="eyebrow min-h-[44px]">← {props.back ?? props.title}</button>
         <span className="eyebrow">Move {at + 1} of {moves.length}</span>
       </header>
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[1.35fr_1fr] md:gap-7">

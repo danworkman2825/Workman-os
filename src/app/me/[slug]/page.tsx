@@ -25,6 +25,8 @@ import { AddFirstJob, DayPart } from "./day-part";
 import { HomeworkCard } from "./homework-card";
 import { homework } from "@/lib/homework";
 import { todayISO } from "@/lib/dates";
+import { TodayLine } from "@/components/training/today-card";
+import { trainingToday } from "@/lib/training/today";
 import { FitnessLine, TrainingCard } from "@/components/training/training-card";
 import { athletes } from "@/lib/training/load";
 import { MyBooksCard } from "@/components/reading/cards";
@@ -86,6 +88,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const chores = day.items.filter((i) => !i.fitness);
   const daily = chores.filter((i) => !isOnceAWeek(i));
   const choresDone = daily.filter((i) => i.done).length;
+  // One workout for the day. A kid on the set-by-set Gym keeps the fuller card.
+  const workout = athlete && !athlete.program.gymStyle ? trainingToday(athlete, day.items) : null;
   const fit = day.items.filter((i) => i.fitness);
   const fitLeft = fit.filter((i) => !i.done && !isOnceAWeek(i)).length;
   const groups = GROUPS.map((g) => ({ part: g.key, label: g.label, items: chores.filter(g.has) })).filter((g) => g.items.length);
@@ -115,9 +119,9 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const nextItem =
     nextUp(day.items.filter((i) => !i.id.startsWith("hw:")), now);
   const goalLeft = goal?.targetPoints ? Math.max(0, goal.targetPoints - pts) : null;
-  const train = nextItem?.fitness ? { href: `/train/${me.slug}` } : null;
+  const train = nextItem?.fitness ? { href: `/train/${me.slug}${workout ? "/today" : ""}` } : null;
   const nextSub = train
-    ? `${fitLeft} ${fitLeft === 1 ? "thing" : "things"} left on your training page.`
+    ? workout ? `${workout.title}, all in one go.` : `${fitLeft} ${fitLeft === 1 ? "thing" : "things"} left on your training page.`
     : nextItem
     ? isOnceAWeek(nextItem) ? "Any day this week" : `${PART_LABEL[nextItem.part]} · job ${choresDone + 1} of ${daily.length}`
     : clear
@@ -169,7 +173,7 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
             </DayPart>
           ))}
           {addFor && groups.length === 0 && <AddFirstJob addFor={addFor} pillars={on.mvscl} />}
-          {athlete ? <TrainingCard a={athlete} slug={me.slug} fit={fit} /> : fit.length > 0 && <Card className="p-4"><span className="eyebrow">Training</span><FitnessLine fit={fit} slug={me.slug} /></Card>}
+          {workout ? <TodayLine today={workout} slug={me.slug} /> : athlete ? <TrainingCard a={athlete} slug={me.slug} fit={fit} /> : fit.length > 0 && <Card className="p-4"><span className="eyebrow">Training</span><FitnessLine fit={fit} slug={me.slug} /></Card>}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">

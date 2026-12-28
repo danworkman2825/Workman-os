@@ -11,7 +11,7 @@ import { exercise } from "@/lib/gym/library";
 import { addDays, mondayOf } from "@/lib/gym/program";
 import { e1rm, fmtTime, itemName, targetText, type GymSession, type SetRow } from "@/lib/gym/progress";
 import { DOW } from "@/lib/training/customize";
-import { fmt, fmtDelta, shortDate, type Athlete, type SessionState } from "@/lib/training/engine";
+import { fmt, fmtDelta, shortDate, workoutToday, type Athlete, type SessionState } from "@/lib/training/engine";
 import { gymItems, planKeyOf } from "@/lib/training/gym";
 import type { Videos } from "@/lib/training/moves";
 import type { Session } from "@/lib/training/types";
@@ -24,7 +24,7 @@ type Props = {
   tab: string | string[] | undefined;
   /** A workout tapped in the week, to look at before starting it. */
   pick: string | string[] | undefined;
-  /** Today's fitness jobs and workout, above everything else on Today. */
+  /** The every-day fitness jobs, under today's workout. */
   fitness: ReactNode;
 };
 
@@ -55,10 +55,9 @@ export async function AthleteGym({ a, person, people, all, videos, back, asParen
           </nav>
         </div>
       </header>
-      {tab === "today" && fitness}
       {tab === "log" ? <Log a={a} person={person} history={history} sessions={sessions} />
         : tab === "plan" ? <Plan a={a} history={history} />
-        : <Today a={a} person={person} people={people} all={all} videos={videos} history={history} sessions={sessions} pick={typeof pick === "string" ? pick : undefined} />}
+        : <Today a={a} person={person} people={people} all={all} videos={videos} history={history} sessions={sessions} pick={typeof pick === "string" ? pick : undefined} fitness={fitness} />}
     </main>
   );
 }
@@ -78,7 +77,7 @@ function blocksOf(s: Pick<Session, "blocks">, history: SetRow[], easy?: boolean)
   }));
 }
 
-function Today({ a, person, people, all, videos, history, sessions, pick }: { a: Athlete; person: Person; people: Person[]; all: Map<string, Athlete>; videos: Videos; history: SetRow[]; sessions: GymSession[]; pick?: string }) {
+function Today({ a, person, people, all, videos, history, sessions, pick, fitness }: { a: Athlete; person: Person; people: Person[]; all: Map<string, Athlete>; videos: Videos; history: SetRow[]; sessions: GymSession[]; pick?: string; fitness: ReactNode }) {
   const { program, week } = a;
   const today = todayISO();
   const dow = weekdayIndex();
@@ -108,6 +107,8 @@ function Today({ a, person, people, all, videos, history, sessions, pick }: { a:
       )}
 
       <div className={COLS}>
+        <div className={COL}>
+        {!workoutToday(a) && fitness}
         <InkCard className="p-5">
           {s ? (
             <>
@@ -159,6 +160,8 @@ function Today({ a, person, people, all, videos, history, sessions, pick }: { a:
             </>
           )}
         </InkCard>
+        {workoutToday(a) && fitness}
+        </div>
 
         <div className={COL}>
           <Card className="p-4">

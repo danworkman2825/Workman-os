@@ -34,12 +34,13 @@ const training: AgentTool = {
     const a = await athleteFor(p.id);
     if (!a) return { content: `${p.displayName} doesn't have a training plan yet. Parents can start one on the Train screen.` };
     const next = a.next;
-    const drills = next ? next.blocks.flatMap((b) => b.items.map((i) => `${i.name} ${i.dose}`)).slice(0, 12).join("; ") : "";
+    const drills = next ? next.blocks.flatMap((b) => b.items.map((i) => `${i.name} ${i.dose}`)).join("; ") : "";
     const bests = a.bests.filter((b) => b.best !== null).map((b) => `${b.metric.label} ${fmt(b.metric, b.best)}`).join(", ");
     return {
       content: [
         `${p.displayName}: ${a.program.title} (${a.program.sport}), week ${a.weekNo} of ${a.program.weeks.length}. ${a.doneThisWeek} of ${a.sessions.length} sessions done this week. Week streak: ${a.weekStreak}.`,
         a.doneToday.length ? `Done today: ${a.doneToday.map((s) => s.title).join(", ")}.` : "",
+        a.daily ? `Every day: ${a.daily.session.title}, ${a.daily.session.minutes} min, ${a.daily.session.done ? "done today" : "not done yet today"}.` : "",
         next ? `Next session: ${next.title} (${next.focus}, about ${next.minutes} min). ${drills}.${next.swap ? ` No space or bad weather: ${next.swap}` : ""}` : "This week's sessions are all done.",
         bests ? `Personal bests: ${bests}.` : "",
         a.nextLevel ? `Next level: ${a.nextLevel.name} in ${a.nextLevel.inWeeks} week(s).` : "",
