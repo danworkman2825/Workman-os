@@ -2,21 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Lock, Search } from "lucide-react";
+import { Lock } from "lucide-react";
 import { GAMES, SPECIES_INFO, TOTAL_DINOS, type Dino, type GameId } from "@/lib/games/dinos";
 import { DinoArt, EggArt, LeafArt } from "@/components/games/dino-art";
 import { leafKeyFor, say, sound, useStoredNumber } from "@/components/games/kit";
 
 function GameIcon({ id }: { id: GameId }) {
   const box = "h-full w-full";
-  if (id === "spy") return <Search className={box} strokeWidth={2.4} aria-hidden />;
+  if (id === "spy") return <span aria-hidden className={`${box} block rounded-full border-[3px] border-white bg-cover bg-center`} style={{ backgroundImage: "url(/art/spy/valley-thumb.webp)" }} />;
   if (id === "match") return <DinoArt species="rex" color="orange" className={box} />;
-  if (id === "count") return <EggArt className={box} />;
-  if (id === "shadow") return <DinoArt species="tri" color="purple" shadow className={`${box} [--game-shadow:#ffffff66]`} />;
-  if (id === "feed") return <LeafArt color="#cfe6a8" className={box} />;
+  if (id === "count") return <EggArt className={`${box} mx-auto`} />;
+  if (id === "shadow") return <DinoArt species="tri" color="purple" className={`${box} brightness-0 invert opacity-70`} />;
+  if (id === "feed") return <LeafArt className={box} />;
   return (
-    <span className={`${box} flex items-center justify-end gap-[8%]`}>
-      {["#cfe6a8", "#ffd9a8", "#cfe6a8"].map((c, i) => <i key={i} className="block aspect-square w-[26%] rounded-full border-2 border-white" style={{ background: c }} />)}
+    <span className={`${box} flex items-center justify-end`}>
+      {(["green", "yellow", "green"] as const).map((c, i) => <DinoArt key={i} species="bronto" color={c} className="w-[38%] flex-none" />)}
     </span>
   );
 }
@@ -50,7 +50,7 @@ export function Valley({ personId, today, base, unlocked, left, buddy, slots }: 
           {GAMES.map((g) => {
             const tile = (
               <>
-                <span className="absolute right-3 top-3 h-[46%] w-[46%] text-white/90"><GameIcon id={g.id} /></span>
+                <span className="absolute right-2.5 top-2.5 h-[38%] w-[38%] text-white/90 md:right-3 md:top-3 md:h-[46%] md:w-[46%]"><GameIcon id={g.id} /></span>
                 <span className="display text-[19px] leading-tight md:text-[24px]">{g.name}</span>
                 <span className="text-[13px] font-bold text-white/80 md:text-[14px]">{g.skill}</span>
               </>
