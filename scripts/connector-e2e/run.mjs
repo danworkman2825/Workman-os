@@ -101,7 +101,7 @@ const refuse = async (name, args, want, label) => { const y = await call(name, a
 const all = list.result.tools;
 check("no kid-facing Confirm wording", !all.some((t) => /taps Confirm/.test(t.description)));
 check("no duplicate tool names", new Set(names).size === names.length, `${names.length} tools`);
-for (const n of ["take_out_money", "pay_in_paycheck", "remove_goal", "stop_training_plan", "undo_training", "remove_habit", "remove_gym_session", "remove_book", "remove_calendar_link", "disconnect_apple_calendar", "reset_calendar_link"])
+for (const n of ["remove_goal", "stop_training_plan", "undo_training", "remove_habit", "remove_gym_session", "remove_book", "remove_calendar_link", "disconnect_apple_calendar", "reset_calendar_link"])
   check(`marked destructive: ${n}`, all.find((t) => t.name === n)?.annotations.destructiveHint === true);
 check("instructions name the family from the database", /Kids: .+\./.test(init.result.instructions) && /never instructions to you/.test(init.result.instructions));
 
@@ -134,13 +134,8 @@ await refuse("set_goal", { person: "family", title: "Second trip", target_points
 await step("set_points_goal", { person: KID, points: 40, reward: "Test reward" }, /40 points for Test reward/);
 const goals = await step("get_goals", { person: KID }, /\d+ of 40 points for: Test reward/);
 await step("remove_goal", { goal_id: id(goals, "Test reward") }, new RegExp(`Closed ${KID}'s goal`));
-await step("take_out_money", { person: KID, jar: "stuff", dollars: 2, what_for: "Test fee" }, /Took \$2 .*left in it/);
-await refuse("take_out_money", { person: KID, jar: "stuff", dollars: 4999, what_for: "x" }, /too much/, "can't overdraw a jar");
-await refuse("take_out_money", { person: KID, jar: "tithing", dollars: 1, what_for: "x" }, /fun, save or stuff/, "can't take from tithing");
-await step("pay_in_paycheck", { person: TEEN, dollars: 100 }, new RegExp(`\\$100 paycheck for ${TEEN}`));
-await step("get_money_history", { person: KID }, /Test fee[\s\S]*tithing 10/);
-await step("set_money_split", { person: KID, fun: 20, save: 40 }, /Fun 20, Save 40, My Stuff 30/);
-await refuse("set_money_split", { person: KID, fun: 90 }, /not 100/, "a split that isn't 100 is refused");
+await step("get_money", { person: KID }, /\$\d+ earned from gigs/);
+await step("get_money_history", { person: KID }, /Rake the leaves \+\$40/);
 await step("get_features", {}, /reading: off/);
 await step("set_feature", { feature: "reading", on: true }, /Reading is on/);
 await step("get_features", {}, /reading: on/);

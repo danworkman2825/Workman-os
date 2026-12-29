@@ -121,7 +121,7 @@ export default async function Authorize({ searchParams }: PageProps<"/oauth/auth
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
               <li>See everything a parent sees: jobs, goals, money, calendar, moods and check-ins</li>
               <li>Add, change and remove things on every parent screen</li>
-              <li>Mark gigs paid and update the kids&apos; jars. No real money moves.</li>
+              <li>Mark gigs paid, which adds to what the kids have earned. No real money moves.</li>
             </ul>
             <p className="font-semibold">Some agents act without asking you first. Set that in {app} before you say yes.</p>
             <p className="text-muted">Only Mom and Dad can connect. Remove it any time in {app}&apos;s settings.</p>

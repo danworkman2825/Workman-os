@@ -10,13 +10,12 @@ import { isOnceAWeek, nextUp } from "@/lib/jobs";
 import { family } from "@/lib/family";
 import { clearToEarn, streaks } from "@/lib/insights";
 import { store } from "@/lib/store";
-import { dollars, JAR_LABEL, JAR_NOTE, JARS, PART_LABEL, type DayItem, type Part } from "@/lib/types";
+import { dollars, PART_LABEL, type DayItem, type Part } from "@/lib/types";
 import { themeFor } from "@/lib/kid-themes";
 import { familyGoalProgress, num } from "@/lib/goals";
 import { prizes } from "@/lib/prizes";
 import { features } from "@/lib/features";
-import { PaycheckCard } from "./paycheck-card";
-import { groupLines, lineLabel } from "@/lib/money";
+import { earnedTotals } from "@/lib/money";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
 import { loadPointsRow, PointsRow } from "./points-row";
@@ -55,18 +54,17 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const hwP = Promise.all([homework.items(hwToday), homework.days(hwToday)]);
   hwP.catch(() => {});
   const onP = features();
-  const [day, , streakMap, goals, gigs, balances, athletesAll, goalPts, on, viewerMe, lines, read, gigPts] = await Promise.all([
+  const [day, , streakMap, goals, gigs, earned, athletesAll, goalPts, on, viewerMe, read, gigPts] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
     family.goals(),
     family.gigs(),
-    family.balances(),
+    family.earned(),
     athletes(),
     family.goalPoints(),
     onP,
     store.me(),
-    family.ledger(60).catch(() => []),
     onP.then((f) => (f.reading ? loadReading() : null)),
     prizes.gigPoints(),
   ]);
@@ -98,10 +96,8 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const myGoals = goals.filter((g) => g.personId === me.id);
   const goal = myGoals.find((g) => g.targetPoints) ?? myGoals[0];
   const pts = goal?.targetPoints ? goalPts.get(goal.id) ?? 0 : 0;
-  const money = balances.get(me.id) ?? { tithing: 0, fun: 0, save: 0, stuff: 0 };
-  const myLines = groupLines(lines.filter((l) => l.personId === me.id)).slice(0, 4);
-  // A paycheck is logged from your own phone (or by Mom or Dad).
-  const canLogPay = me.role === "teen" && viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent");
+  const money = earnedTotals(earned).get(me.id) ?? 0;
+  const myEarned = earned.filter((e) => e.personId === me.id).slice(0, 5);
   // Anyone can open a kid's page on the kitchen iPad, so today's mood only shows to that kid's own phone and parents.
   const seesMood = Boolean(viewerMe && (viewerMe.id === me.id || viewerMe.role === "parent"));
   // Parents can add a job right here from their own phone. The database doesn't let the kitchen iPad or the kids change jobs.
@@ -242,33 +238,27 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
             )}
           </Card>
 
-          <Card className="px-4 py-3">
-            <div className="flex items-baseline justify-between">
-              <h3 className="display text-[20px]">My money</h3>
-              {money.tithing > 0 && <span className="text-xs font-bold text-muted">Tithing paid {dollars(money.tithing)}</span>}
+          <Card className="px-4 py-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="display text-[20px]">My money</h3>
+                <p className="text-[13px] text-muted">Earned from gigs</p>
+              </div>
+              <p className="flex-none text-[30px] font-extrabold leading-none">{dollars(money)}</p>
             </div>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {JARS.map((b) => (
-                <div key={b} className={`rounded-[10px] p-3 ${b === "stuff" ? "bg-volt text-onvolt" : "bg-soft"}`}>
-                  <p className="text-[11px] font-bold uppercase tracking-wide">{JAR_LABEL[b]}</p>
-                  <p className="text-xl font-extrabold">{dollars(money[b])}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted">{JAR_NOTE.stuff}</p>
-            {myLines.length > 0 && (
-              <ul className="mt-2">
-                {myLines.map((l, i) => (
-                  <li key={i} className="flex justify-between gap-3 border-t border-line py-2 text-[13px]">
-                    <span className="min-w-0 truncate font-semibold">{l.note}</span>
-                    <span className="flex-none text-right font-extrabold">{lineLabel(l)}</span>
+            {myEarned.length > 0 ? (
+              <ul className="mt-3">
+                {myEarned.map((e) => (
+                  <li key={`${e.at}-${e.title}`} className="flex justify-between gap-3 border-t border-line py-2.5 text-[14px]">
+                    <span className="min-w-0 truncate font-semibold">{e.title}</span>
+                    <span className="flex-none font-extrabold">+{dollars(e.cents)}</span>
                   </li>
                 ))}
               </ul>
+            ) : (
+              <p className="mt-2 text-[14px] text-muted">Finish a gig with a $ on it and it adds up here.</p>
             )}
           </Card>
-
-          {canLogPay && <PaycheckCard personId={me.id} name={me.displayName} />}
 
           {on.prizes && <PointsRow personId={me.id} slug={me.slug} data={pointsP} />}
 

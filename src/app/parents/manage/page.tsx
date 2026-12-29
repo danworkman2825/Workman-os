@@ -22,7 +22,7 @@ const field = "rounded-btn border border-line bg-canvas px-3 py-2.5 text-sm font
 const volt = "rounded-btn bg-volt px-4 py-2.5 text-sm font-black text-onvolt";
 
 /**
- * Parents › Manage: the setup that changes once in a while (goals, jars, gigs, the family goal,
+ * Parents › Manage: the setup that changes once in a while (goals, gigs, the family goal,
  * PINs, feature switches). Day-to-day actions live on /parents under Needs attention.
  */
 export default async function Manage() {
@@ -34,12 +34,10 @@ export default async function Manage() {
     store.responsibilities(),
     family.goals(),
     family.gigs(),
-    family.balances(),
+    family.earned(),
     onP.then((f) => (f.faith ? family.weeklyNote(weekStartISO()) : null)),
     prizes.gigPoints(),
     family.goalPoints(),
-    peopleP.then((ps) => family.splits(ps.filter((p) => p.role !== "parent" && p.role !== "kitchen"))),
-    family.ledger(40).catch(() => []),
     onP,
   ]);
   // Switched-off features don't load.
@@ -54,7 +52,7 @@ export default async function Manage() {
 
   if (!parent) redirect("/parents");
 
-  const [jobs, goals, gigs, balances, note, gigPts, goalPts, splits, lines, on] = await dataP;
+  const [jobs, goals, gigs, earned, note, gigPts, goalPts, on] = await dataP;
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const name = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? "Anyone";
   const goalRow = goals.find((g) => g.personId === null);
@@ -68,14 +66,14 @@ export default async function Manage() {
       <header>
         <Link href="/parents" className="text-[14px] font-bold text-muted">← Parents</Link>
         <h1 className="display mt-2 text-[34px]">Manage</h1>
-        <p className="mt-1 text-[15px] text-muted">Goals, jars, gigs and settings. The things you set once in a while.</p>
+        <p className="mt-1 text-[15px] text-muted">Goals, gigs and settings. The things you set once in a while.</p>
       </header>
 
       <HomeworkParents people={people} data={homeworkP} />
 
       <GoalsCard kids={kids} goals={goals} points={goalPts} />
 
-      <MoneyCard kids={kids} balances={balances} splits={splits} lines={lines} />
+      <MoneyCard kids={kids} earned={earned} />
 
       {/* Gigs */}
       <Card className="p-4">
