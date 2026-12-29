@@ -35,7 +35,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
   if (!allowed) redirect(`/who/${slug}`);
   const a = all.get(person.id);
   const asParent = me?.role === "parent" && me.id !== person.id;
-  const back = asParent ? "/parents/training" : `/me/${slug}`;
+  const back = asParent ? `/parents/training/${slug}` : `/me/${slug}`;
 
   if (!a) {
     return (
@@ -60,8 +60,8 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col gap-4 px-5 pb-12 pt-[max(22px,env(safe-area-inset-top))] md:max-w-[1100px] md:px-8">
       <header className="flex min-h-[32px] items-center justify-between gap-3">
-        <Link href={tab === "today" ? back : `/train/${slug}`} className="eyebrow flex min-h-[44px] items-center">← {tab !== "today" ? "Today" : asParent ? "Parents" : "My day"}</Link>
-        {asParent ? <Link href={`/parents/training/${slug}`} className="rounded-btn border border-ring bg-card px-3 py-2 text-xs font-bold">Change workouts</Link> : <span className="flex items-center gap-2 text-sm font-bold">{person.displayName}<Avatar initials={person.initials} size={32} color={colorFor(person.id, people)} /></span>}
+        <Link href={tab === "today" ? back : `/train/${slug}`} className="eyebrow flex min-h-[44px] items-center">← {tab !== "today" ? "Today" : asParent ? "Workouts" : "My day"}</Link>
+        {asParent ? <Link href={`/parents/training/${slug}`} className="rounded-btn border border-ring bg-card px-3 py-2 text-xs font-bold">Edit workouts</Link> : <span className="flex items-center gap-2 text-sm font-bold">{person.displayName}<Avatar initials={person.initials} size={32} color={colorFor(person.id, people)} /></span>}
       </header>
       <h1 className="display text-[36px] md:text-[44px]">{tab === "log" ? "What I've done" : tab === "records" ? "My records" : program.followAlong ? `Hi ${person.displayName}!` : "Today\u2019s workout"}</h1>
 

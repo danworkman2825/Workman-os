@@ -260,7 +260,7 @@ export default async function Parents() {
             title="Family calendar"
             sub={events.length ? `${events.length} event${events.length === 1 ? "" : "s"} in the next two weeks` : "Nothing in the next two weeks"}
           />
-          <Shortcut href="/parents/training" icon={Timer} tone={TONE.violet} title="Kids' training" sub="Plans, sessions, effort and records" />
+          <Shortcut href="/parents/training" icon={Timer} tone={TONE.violet} title="Kids' workouts" sub="Edit, add, remove, and see how it's going" />
           <Shortcut
             href="/parents/jobs"
             icon={ClipboardList}

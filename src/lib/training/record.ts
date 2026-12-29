@@ -80,10 +80,10 @@ export async function recordTraining(input: RecordInput, gym?: { onDate: string;
     await notify(parents, {
       title: `${kid.displayName} flagged pain`,
       body: `After ${hit.session.title}${note ? `: "${note}"` : ""}. Worth a check-in before the next session.`,
-      url: "/parents/training",
+      url: "/parents/training/progress",
     });
   else if (kid && prs.length)
-    await notify(parents, { title: `${kid.displayName} set a new best`, body: prs.join(" · "), url: "/parents/training" });
+    await notify(parents, { title: `${kid.displayName} set a new best`, body: prs.join(" · "), url: "/parents/training/progress" });
 
   // A job that's the same work ("20 min of soccer") is done too, so nobody does it twice.
   if ((gym?.onDate ?? todayISO()) === todayISO()) {

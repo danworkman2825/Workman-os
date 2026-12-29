@@ -125,10 +125,11 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
   if (program.daily) {
     const doneDays = new Set(mine.filter((l) => l.sessionKey.startsWith(prefix)).map((l) => l.sessionKey.slice(prefix.length)));
     const key = dailyKey(program, today);
+    const session = program.daily(weekNo);
     let streak = 0;
     for (let d = doneDays.has(today) ? today : addDaysISO(today, -1); doneDays.has(d); d = addDaysISO(d, -1)) streak++;
-    daily = {
-      session: { ...program.daily(weekNo), key, done: byKey.get(key) ?? null },
+    if (!session.removed || doneDays.has(today)) daily = {
+      session: { ...session, key, done: byKey.get(key) ?? null },
       streak,
       last7: Array.from({ length: 7 }, (_, i) => { const date = addDaysISO(today, i - 6); return { date, done: doneDays.has(date) }; }),
       total: doneDays.size,
@@ -136,7 +137,7 @@ export function buildAthlete(plan: TrainingPlan, logs: TrainingLog[], marks: Tra
   }
 
   let weekStreak = 0;
-  const full = (w: Week) => counted(w).every((s) => byKey.has(s.key));
+  const full = (w: Week) => counted(w).length > 0 && counted(w).every((s) => byKey.has(s.key));
   if (started) {
     let i = full(week) ? weekNo : weekNo - 1;
     while (i >= 1 && full(program.weeks[i - 1])) { weekStreak++; i--; }

@@ -39,7 +39,7 @@ export async function AthleteGym({ a, person, people, all, videos, back, asParen
         <div className="flex min-h-[36px] items-center justify-between gap-3">
           <Link href={back} className="eyebrow">← {asParent ? "Parents" : "My day"}</Link>
           <div className="flex items-center gap-2">
-            {asParent && <Link href={`/parents/training/${person.slug}`} className="rounded-btn border border-ring bg-card px-3 py-2 text-xs font-bold">Change workouts</Link>}
+            {asParent && <Link href={`/parents/training/${person.slug}`} className="rounded-btn border border-ring bg-card px-3 py-2 text-xs font-bold">Edit workouts</Link>}
             <span className="text-sm font-bold">{person.displayName}</span>
             <Avatar initials={person.initials} size={32} color={colorFor(person.id, people)} />
           </div>

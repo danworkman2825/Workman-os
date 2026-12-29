@@ -38,6 +38,8 @@ export type Session = {
   own?: boolean;
   /** From the plan, but changed by Mom or Dad. */
   edited?: boolean;
+  /** From the plan, but taken out by Mom or Dad. Only seen when it was already done. */
+  removed?: boolean;
 };
 
 export type Week = {

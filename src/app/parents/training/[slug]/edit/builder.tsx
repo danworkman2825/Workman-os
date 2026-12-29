@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui";
 import { Thumb, VideoPlayer } from "@/components/training/video";
 import { clock, moveKey, parseClock, parseYouTube, type Video, type Videos } from "@/lib/training/moves";
 import type { Block, Item } from "@/lib/training/types";
-import { backToOriginal, checkVideo, putAway, saveWorkout } from "../../actions";
+import { backToOriginal, checkVideo, removeWorkout, saveWorkout } from "../../actions";
 
 export type Start = {
   mode: "new" | "own" | "plan";
@@ -56,8 +56,9 @@ export function Builder({ kid, kids, start, videos: saved, known }: {
   const [minutes, setMinutes] = useState(String(start.minutes));
   const [days, setDays] = useState(start.days);
   const [who, setWho] = useState([kid.id]);
-  const [scope, setScope] = useState<"week" | "on">("week");
+  const [scope, setScope] = useState<"week" | "on">("on");
   const [changed, setChanged] = useState<Record<string, Video | null>>({});
+  const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<Row | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -112,7 +113,7 @@ export function Builder({ kid, kids, start, videos: saved, known }: {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[620px] flex-col px-5 pb-44 pt-[max(22px,env(safe-area-inset-top))]">
       <Link href={home} onClick={(e) => { if (touched && !confirm("Leave without saving?")) e.preventDefault(); }} className="-ml-2 self-start px-2 py-2 text-[14px] font-bold text-muted">← {kid.name}&apos;s workouts</Link>
-      <h1 className="display mt-1 text-[30px]">{start.mode === "new" ? "New workout" : start.mode === "own" ? "Edit workout" : "Change this workout"}</h1>
+      <h1 className="display mt-1 text-[30px]">{start.mode === "new" ? "New workout" : "Edit workout"}</h1>
 
       <label className={label} htmlFor="w-title">Name</label>
       <input id="w-title" value={title} maxLength={80} onChange={(e) => { edit(); setTitle(e.target.value); }} placeholder="Like Backyard speed" autoComplete="off" className={`${field} bg-card`} />
@@ -134,20 +135,20 @@ export function Builder({ kid, kids, start, videos: saved, known }: {
         </fieldset>
       )}
 
-      {start.mode !== "plan" && (
+      {start.daily ? <p className="mt-4 text-[14px] text-muted">{kid.name} does this one every day.</p> : (
         <fieldset className="mt-4">
-          <legend className="mb-1.5 text-[14px] font-bold">Days</legend>
-          <div className="flex flex-wrap gap-2">
-            {DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => { edit(); setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]); }} className={chip(days.includes(d))}>{l}</button>)}
+          <legend className="mb-1.5 text-[14px] font-bold">{start.mode === "plan" ? "Day" : "Days"}</legend>
+          <div className="grid grid-cols-7 gap-1.5">
+            {DAYS.map(([d, l]) => <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => { edit(); setDays(start.mode === "plan" ? [d] : days.includes(d) ? days.filter((x) => x !== d) : [...days, d]); }} className={`${chip(days.includes(d))} px-0! text-[13px]!`}>{l}</button>)}
           </div>
-          <p className="mt-1.5 text-[13px] text-muted">{days.length ? "It counts toward their week on these days." : "No days picked: it's an extra they can do any day."}</p>
+          {start.mode !== "plan" && <p className="mt-1.5 text-[13px] text-muted">{days.length ? "It counts toward their week on these days." : "No days picked: it's an extra they can do any day."}</p>}
         </fieldset>
       )}
 
       <label className={label} htmlFor="w-min">Minutes</label>
       <input id="w-min" inputMode="numeric" value={minutes} onChange={(e) => { edit(); setMinutes(e.target.value.replace(/\D/g, "").slice(0, 3)); }} className={`${field} max-w-[110px] bg-card`} />
 
-      <h2 className="mb-1.5 mt-5 text-[14px] font-bold">Moves</h2>
+      <h2 className="mb-1.5 mt-5 text-[14px] font-bold">Moves{rows.length > 0 && <span className="font-medium text-muted"> · tap one to change it or its video</span>}</h2>
       {rows.length > 0 && (
         <ul className="rounded-card border border-line bg-card px-3">
           {rows.map((r, i) => (
@@ -174,16 +175,24 @@ export function Builder({ kid, kids, start, videos: saved, known }: {
 
       {start.mode === "plan" && !start.daily && (
         <fieldset className="mt-4">
-          <legend className="mb-1.5 text-[14px] font-bold">If you change the moves, use this version</legend>
+          <legend className="mb-1.5 text-[14px] font-bold">Use these changes</legend>
           <div className="grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={scope === "on"} onClick={() => { edit(); setScope("on"); }} className={chip(scope === "on")}>Every week</button>
             <button type="button" aria-pressed={scope === "week"} onClick={() => { edit(); setScope("week"); }} className={chip(scope === "week")}>Just this week</button>
-            <button type="button" aria-pressed={scope === "on"} onClick={() => { edit(); setScope("on"); }} className={chip(scope === "on")}>Every week now</button>
           </div>
-          <p className="mt-1.5 text-[13px] text-muted">{scope === "week" ? "Next week goes back to the plan." : "This one stays the same each week instead of getting harder with the plan."} Videos stay with their moves either way.</p>
+          <p className="mt-1.5 text-[13px] text-muted">{scope === "week" ? "Next week goes back to the plan." : "It stays like this until you change it, instead of getting harder with the plan."} Videos stay with their moves either way.</p>
         </fieldset>
       )}
       {start.edited && <button type="button" disabled={busy} onClick={() => then(() => backToOriginal(kid.id, start.sessionKey!))} className="mt-3 min-h-11 text-[15px] font-bold text-muted">Go back to the plan&apos;s version</button>}
-      {start.mode === "own" && <button type="button" disabled={busy} onClick={() => then(() => putAway(start.workoutId!, true))} className="mt-3 min-h-11 text-[15px] font-bold text-muted">Put this workout away</button>}
+      {start.mode !== "new" && (asking ? (
+        <div ref={(el) => el?.scrollIntoView({ block: "center" })} role="group" aria-label="Remove this workout?" className="mt-4 rounded-card border border-line bg-card p-4">
+          <p className="text-[15px] font-bold">Remove {start.title}? You can bring it back any time.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" disabled={busy} onClick={() => setAsking(false)} className="min-h-12 rounded-btn border border-ring text-[15px] font-bold">Keep it</button>
+            <button type="button" disabled={busy} onClick={() => then(() => removeWorkout(kid.id, start.mode === "own" ? { workoutId: start.workoutId! } : { sessionKey: start.sessionKey! }))} className="min-h-12 rounded-btn bg-inv text-[15px] font-extrabold text-oninv">Remove</button>
+          </div>
+        </div>
+      ) : <button type="button" disabled={busy} onClick={() => setAsking(true)} className="mt-3 min-h-11 text-[15px] font-bold text-muted">Remove this workout</button>)}
 
       <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-canvas/95 px-5 py-3 backdrop-blur">
         <div className="mx-auto max-w-[580px]">

@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { getDays } from "@/lib/board";
-import { checkYouTube, backToPlan, putWorkoutAway, saveWorkoutAs } from "@/lib/training/edit";
+import { backToPlan, bringBack, checkYouTube, putWorkoutAway, removedFor, removeFromPlan, saveWorkoutAs } from "@/lib/training/edit";
 import { DOW, ownIdOf, slotOf } from "@/lib/training/customize";
 import { sessionByKey, type Athlete } from "@/lib/training/engine";
 import { athletes } from "@/lib/training/load";
@@ -45,6 +45,8 @@ const blocksProp = {
             parent: { type: "string", description: "What the helping parent does, if anything" },
             test: { type: "string", description: "Only for tests: a metric key already in the plan. Keep it when you edit a move that has one." },
             video: { type: "string", description: "Optional YouTube link for this move" },
+            video_start: clockProp("Where this move starts in the video"),
+            video_end: clockProp("Where this move ends in the video"),
           },
           ["name", "dose"],
         ),
@@ -88,7 +90,7 @@ function full(s: Pick<Session, "blocks">, videos: Videos): string {
 }
 
 /** Check a pasted link with YouTube before it goes in front of a kid. */
-async function video(link: string, from: string | null, to: string | null): Promise<{ v: Video; note: string }> {
+async function video(link: string, from: string | null, to: string | null, checked = new Map<string, Awaited<ReturnType<typeof checkYouTube>>>()): Promise<{ v: Video; note: string }> {
   const hit = parseYouTube(link);
   if (!hit) throw new ToolInputError(`"${link.slice(0, 80)}" isn't a YouTube link.`);
   const time = (raw: string | null, what: string) => {
@@ -100,7 +102,8 @@ async function video(link: string, from: string | null, to: string | null): Prom
   const start = time(from, "start") ?? hit.start;
   const end = time(to, "end");
   if (end !== null && end <= (start ?? 0)) throw new ToolInputError("The end has to come after the start.");
-  const ok = await checkYouTube(hit.id);
+  const ok = checked.get(hit.id) ?? (await checkYouTube(hit.id));
+  checked.set(hit.id, ok);
   if (!ok.ok) throw new ToolInputError(ok.error);
   return { v: { id: hit.id, title: ok.title, start: start || null, end }, note: ok.sure ? "" : " YouTube didn't answer, so check that it plays in the app." };
 }
@@ -111,13 +114,15 @@ async function readBlocks(input: Input): Promise<{ blocks: Block[]; videos: Reco
   const blocks = cleanBlocks(input.blocks);
   if (!blocks.length) throw new ToolInputError("Send at least one block with at least one move (name and dose).");
   const videos: Record<string, Video> = {};
+  // Many moves often come from one video, so it's only looked up once.
+  const checked = new Map<string, Awaited<ReturnType<typeof checkYouTube>>>();
   let note = "";
   for (const b of input.blocks as { items?: Input[] }[])
     for (const i of Array.isArray(b?.items) ? b.items : []) {
       const link = read.str(i, "video", 300);
       const name = read.str(i, "name", 120);
       if (!link || !name) continue;
-      const r = await video(link, null, null);
+      const r = await video(link, read.str(i, "video_start", 10), read.str(i, "video_end", 10), checked);
       videos[moveKey(name)] = r.v;
       note = r.note || note;
     }
@@ -141,7 +146,8 @@ const getWorkouts: AgentTool = {
     const day = allDays.find((d) => d.person.id === p.id);
     const today = day && trainingToday(a, day.items);
     const logged = new Map(a.recent.map((l) => [l.sessionKey, l.onDate]));
-    const own = list.filter((w) => w.personId === p.id && !w.slot);
+    const own = list.filter((w) => w.personId === p.id && !w.slot && !w.archived);
+    const gone = removedFor(list, p.id, a.program.key);
     const head = (s: Session) => {
       const id = ownIdOf(s.key);
       const from = id ? `built by a parent, workout_id ${id}` : `${s.edited ? "from the plan, changed by a parent" : "from the plan"}, session_key ${s.key}`;
@@ -153,9 +159,10 @@ const getWorkouts: AgentTool = {
         `${p.displayName}: ${a.program.title}, week ${n} of ${a.program.weeks.length} (${week.phase}).`,
         now ? `Today: ${today ? `${today.title}, ${today.minutes} min. ${today.parts.map((x, i) => `${i + 1}. ${x.title}${x.kind === "jobs" ? ` (fitness jobs: ${x.jobs.map((j) => `${j.title}, id ${j.id}`).join("; ")})` : x.jobs.length ? ` (also checks off: ${x.jobs.map((j) => `${j.title}, id ${j.id}`).join("; ")})` : ""}${x.done ? ", done" : ""}`).join(" ")}` : "rest day."}` : "",
         "Workouts:",
-        ...week.sessions.map((s) => `${head(s)}\n${full(s, videos)}`),
+        ...week.sessions.filter((s) => !s.removed).map((s) => `${head(s)}\n${full(s, videos)}`),
         daily ? `Every day: ${daily.title}, ${daily.minutes} min${daily.edited ? ", changed by a parent" : ""} [session_key ${daily.key}]\n${full(daily, videos)}` : "",
-        own.length ? `Built by parents:\n${own.map((w) => `- ${w.title}, ${dayList(w.days)}${w.archived ? ", put away" : ""} [workout_id ${w.id}]`).join("\n")}` : "",
+        own.length ? `Built by parents:\n${own.map((w) => `- ${w.title}, ${dayList(w.days)} [workout_id ${w.id}]`).join("\n")}` : "",
+        gone.length ? `Removed (restore_kid_workout brings one back):\n${gone.map((w) => `- ${w.title} [workout_id ${w.id}]`).join("\n")}` : "",
       ].filter(Boolean).join("\n"),
     };
   },
@@ -164,7 +171,7 @@ const getWorkouts: AgentTool = {
 const addWorkout: AgentTool = {
   name: "add_kid_workout",
   status: "Building a workout",
-  description: "Build a new workout for one or more kids, with every move, how much, a cue, rest and a YouTube video. On its days it joins that day's workout. To change what the plan already has on a day, use edit_kid_workout so the day doesn't get longer.",
+  description: "Build a new workout for one or more kids, with every move, how much, a cue, rest and a YouTube video. To build one from a video, watch it and send each drill as a move, with the link in video and that drill's video_start and video_end. Only list drills you really saw or read; if you can't get into the video, say so instead of guessing. On its days it joins that day's workout. To change what the plan already has on a day, use edit_kid_workout so the day doesn't get longer.",
   input_schema: obj(
     { people: { type: "array", minItems: 1, items: personProp }, title: { type: "string" }, focus: { type: "string", description: "One line on what it's for" }, minutes: { type: "integer", minimum: 1, maximum: 180 }, days: daysProp, blocks: blocksProp },
     ["people", "title", "minutes", "days", "blocks"],
@@ -196,7 +203,7 @@ const editWorkout: AgentTool = {
     title: { type: "string" },
     focus: { type: "string" },
     minutes: { type: "integer", minimum: 1, maximum: 180 },
-    days: { ...daysProp, description: `${daysProp.description} Only for a workout a parent built; plan days are set with set_training_plan.` },
+    days: { ...daysProp, description: `${daysProp.description} A plan workout takes exactly one day.` },
     blocks: blocksProp,
   }),
   access: { parent: "direct" },
@@ -208,7 +215,8 @@ const editWorkout: AgentTool = {
     const a = p && (await plan(p));
     const now = own ?? (a && slotOf(a.program, key!) ? sessionByKey(a.program, key!, a.plan.startedOn)?.session : null);
     if (!now) throw new ToolInputError("That session_key isn't in the plan. For a workout a parent built, use its workout_id.");
-    if (!own && input.days !== undefined) throw new ToolInputError("A plan workout's days are set with set_training_plan.");
+    const picked = days(input);
+    if (!own && picked && picked.length !== 1) throw new ToolInputError("A plan workout sits on one day. For more days, build one with add_kid_workout.");
     const b = await readBlocks(input);
     const title = read.str(input, "title", 80) ?? now.title;
     const on = input.scope === "from_now_on";
@@ -220,7 +228,7 @@ const editWorkout: AgentTool = {
       title,
       focus: typeof input.focus === "string" ? input.focus : now.focus,
       minutes: read.num(input, "minutes") ?? now.minutes,
-      days: own ? days(input) ?? own.days : [],
+      days: picked ?? own?.days ?? [],
       blocks: b?.blocks ?? now.blocks,
       videos: b?.videos ?? {},
     });
@@ -229,32 +237,50 @@ const editWorkout: AgentTool = {
   },
 };
 
+/** Which workout to take out: one a parent built, or one from the plan. */
+async function target(ctx: ToolContext, input: Input) {
+  if (read.str(input, "workout_id", 80)) {
+    const w = await saved(ctx, input);
+    return { personId: w.personId, title: w.title, workoutId: w.id };
+  }
+  const key = read.str(input, "session_key", 120);
+  if (!key) throw new ToolInputError("Send a workout_id, or a person and session_key. get_kid_workouts has them.");
+  const p = kid(ctx, input.person);
+  const a = await plan(p);
+  const s = slotOf(a.program, key) && sessionByKey(a.program, key, a.plan.startedOn)?.session;
+  if (!s || s.removed) throw new ToolInputError("That session_key isn't in the plan. Call get_kid_workouts.");
+  return { personId: p.id, title: s.title, sessionKey: key };
+}
+
 const removeWorkout: AgentTool = {
   name: "remove_kid_workout",
-  status: "Putting a workout away",
-  description: "Put away a workout a parent built, so it stops showing. Nothing is deleted: restore_kid_workout brings it back, and finished ones stay in the log. The parent taps Confirm first.",
-  input_schema: obj({ workout_id: { type: "string", description: "From get_kid_workouts" } }, ["workout_id"]),
+  status: "Removing a workout",
+  description: "Take a workout out so it stops showing: one a parent built (workout_id), or one from the plan or the every-day routine (person and session_key), from that week on. Nothing is deleted: restore_kid_workout brings it back, and finished ones stay in the log. The parent taps Confirm first.",
+  input_schema: obj({ workout_id: { type: "string", description: "From get_kid_workouts" }, person: personProp, session_key: { type: "string", description: "From get_kid_workouts" } }),
   access: { parent: "confirm" },
   async preview(ctx, input) {
-    const w = await saved(ctx, input);
-    return `Put away ${nameOf(ctx, w.personId)}'s "${w.title}"`;
+    const t = await target(ctx, input);
+    return `Remove ${nameOf(ctx, t.personId)}'s "${t.title}"`;
   },
   async run(ctx, input) {
-    const w = await saved(ctx, input);
-    await putWorkoutAway(w.id, true);
-    return did(`Put away ${nameOf(ctx, w.personId)}'s "${w.title}"`);
+    const t = await target(ctx, input);
+    if (t.workoutId) await putWorkoutAway(t.workoutId, true);
+    else await removeFromPlan(ctx.speaker.id, t.personId, t.sessionKey!);
+    return did(`Removed ${nameOf(ctx, t.personId)}'s "${t.title}"`);
   },
 };
 
 const restoreWorkout: AgentTool = {
   name: "restore_kid_workout",
   status: "Bringing a workout back",
-  description: "Bring back a workout that was put away.",
-  input_schema: obj({ workout_id: { type: "string", description: "From get_kid_workouts" } }, ["workout_id"]),
+  description: "Bring back a workout that was removed.",
+  input_schema: obj({ workout_id: { type: "string", description: "From the Removed list in get_kid_workouts" } }, ["workout_id"]),
   access: { parent: "direct" },
   async run(ctx, input) {
-    const w = await saved(ctx, input);
-    await putWorkoutAway(w.id, false);
+    const [list, all] = await Promise.all([workouts.all(), athletes()]);
+    const w = list.find((x) => x.id === read.str(input, "workout_id", 80));
+    if (!w || !removedFor(list, w.personId, all.get(w.personId)?.program.key ?? "").includes(w)) throw new ToolInputError("No removed workout with that id. Call get_kid_workouts.");
+    await bringBack(w.id);
     return did(`Brought back ${nameOf(ctx, w.personId)}'s "${w.title}"`);
   },
 };

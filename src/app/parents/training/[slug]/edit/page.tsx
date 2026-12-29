@@ -31,7 +31,7 @@ export default async function EditWorkout({ params, searchParams }: PageProps<"/
   } else if (s) {
     const hit = sessionByKey(a.program, s, a.plan.startedOn);
     if (!hit) notFound();
-    start = { mode: "plan", sessionKey: s, edited: Boolean(hit.session.edited), daily: Boolean(a.daily && s === a.daily.session.key), title: hit.session.title, focus: hit.session.focus, minutes: hit.session.minutes, days: [], blocks: hit.session.blocks };
+    start = { mode: "plan", sessionKey: s, edited: Boolean(hit.session.edited), daily: Boolean(a.daily && s === a.daily.session.key), title: hit.session.title, focus: hit.session.focus, minutes: hit.session.minutes, days: hit.session.dow === undefined ? [] : [hit.session.dow], blocks: hit.session.blocks };
   }
 
   // Every move the family already has, to pick from instead of typing it again.

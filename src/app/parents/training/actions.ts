@@ -1,7 +1,7 @@
 "use server";
 
 import { currentParent } from "@/lib/acting";
-import { backToPlan, checkYouTube, putWorkoutAway, saveWorkoutAs, type SaveInput, type SaveResult, type VideoCheck } from "@/lib/training/edit";
+import { backToPlan, bringBack, checkYouTube, putWorkoutAway, removeFromPlan, saveWorkoutAs, type SaveInput, type SaveResult, type VideoCheck } from "@/lib/training/edit";
 
 export async function checkVideo(id: string): Promise<VideoCheck> {
   if (!(await currentParent())) return { ok: false, error: "Parents only." };
@@ -14,9 +14,17 @@ export async function saveWorkout(input: SaveInput): Promise<SaveResult> {
   return saveWorkoutAs(me.id, input);
 }
 
-export async function putAway(id: string, away: boolean) {
+/** Take a workout out: one a parent built, or one from the plan. Both can be brought back. */
+export async function removeWorkout(personId: string, what: { workoutId: string } | { sessionKey: string }) {
+  const me = await currentParent();
+  if (!me) throw new Error("Parents only.");
+  if ("workoutId" in what) await putWorkoutAway(what.workoutId, true);
+  else await removeFromPlan(me.id, personId, what.sessionKey);
+}
+
+export async function restoreWorkout(id: string) {
   if (!(await currentParent())) throw new Error("Parents only.");
-  await putWorkoutAway(id, away);
+  await bringBack(id);
 }
 
 export async function backToOriginal(personId: string, sessionKey: string) {
