@@ -2,11 +2,11 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { todayISO } from "@/lib/dates";
 import { store } from "@/lib/store";
-import { slotOf } from "./customize";
+import { isRemoval, slotOf, versionFor } from "./customize";
 import { sessionByKey } from "./engine";
 import { athletes } from "./load";
 import { cleanBlocks, flatItems, moveKey, type Video } from "./moves";
-import { workouts } from "./workouts";
+import { workouts, type Workout } from "./workouts";
 
 /** Changing workouts and videos, shared by the Parents screens and the connector's tools. */
 
@@ -73,12 +73,15 @@ export async function saveWorkoutAs(parentId: string, input: SaveInput): Promise
     const week = at.week ?? hit.week.n;
     const s = hit.session;
     // Only adding videos? Then the plan stays the plan, and keeps getting harder on its own.
-    const same = s.title === title && s.focus === focus && s.minutes === minutes && JSON.stringify(cleanBlocks(s.blocks)) === JSON.stringify(blocks);
+    const day = days.length === 1 && at.slot !== "daily" ? days[0] : s.dow;
+    const same = day === s.dow && s.title === title && s.focus === focus && s.minutes === minutes && JSON.stringify(cleanBlocks(s.blocks)) === JSON.stringify(blocks);
     if (!same) {
+      // A day the parents picked sticks; otherwise it stays wherever the plan's training days put it.
+      const keep = day === s.dow || day === undefined ? versionFor(all, personId, a.program.key, at.slot, week)?.days ?? [] : [day];
       const toWeek = input.scope === "on" ? null : week;
-      const twin = all.find((w) => w.personId === personId && !w.archived && w.programKey === a.program.key && w.slot === at.slot && w.fromWeek === week && w.toWeek === toWeek);
-      if (twin) await workouts.update(twin.id, { title, focus, minutes, blocks });
-      else await workouts.create({ personId, title, focus, minutes, blocks, days: [], startOn: todayISO(), programKey: a.program.key, slot: at.slot, fromWeek: week, toWeek }, parentId);
+      const twin = all.find((w) => w.personId === personId && !w.archived && !isRemoval(w) && w.programKey === a.program.key && w.slot === at.slot && w.fromWeek === week && w.toWeek === toWeek);
+      if (twin) await workouts.update(twin.id, { title, focus, minutes, blocks, days: keep });
+      else await workouts.create({ personId, title, focus, minutes, blocks, days: keep, startOn: todayISO(), programKey: a.program.key, slot: at.slot, fromWeek: week, toWeek }, parentId);
     }
   } else {
     if (!personIds.length) return { ok: false, error: "Pick who it's for." };
@@ -106,6 +109,33 @@ export async function putWorkoutAway(id: string, away: boolean) {
   revalidatePath("/", "layout");
 }
 
+/** Take a workout out of the plan from this week on, for good. Nothing is deleted, and bringBack puts it back as it was. */
+export async function removeFromPlan(parentId: string, personId: string, sessionKey: string) {
+  const a = (await athletes()).get(personId);
+  const hit = a && sessionByKey(a.program, sessionKey, a.plan.startedOn);
+  const at = a && slotOf(a.program, sessionKey);
+  if (!a || !hit || !at) return;
+  const week = at.week ?? hit.week.n;
+  const s = hit.session;
+  const there = (await workouts.all()).some((w) => w.personId === personId && !w.archived && isRemoval(w) && w.programKey === a.program.key && w.slot === at.slot && w.fromWeek! <= week);
+  if (!there)
+    await workouts.create({ personId, title: s.title, focus: s.focus, minutes: s.minutes, blocks: [], days: [], startOn: todayISO(), programKey: a.program.key, slot: at.slot, fromWeek: week, toWeek: null }, parentId);
+  revalidatePath("/", "layout");
+}
+
+/** Everything a kid had that was taken out: the parents' own workouts, and ones from the plan they're on. */
+export function removedFor(all: Workout[], personId: string, programKey: string) {
+  return all.filter((w) => w.personId === personId && (w.slot ? isRemoval(w) && !w.archived && w.programKey === programKey : w.archived));
+}
+
+/** Bring back a workout that was taken out. */
+export async function bringBack(id: string) {
+  const w = (await workouts.all()).find((x) => x.id === id);
+  if (!w || (w.slot && !isRemoval(w))) return;
+  await workouts.update(id, { archived: Boolean(w.slot) });
+  revalidatePath("/", "layout");
+}
+
 /** Go back to the plan's own version from this week on. Past weeks keep what was done. */
 export async function backToPlan(personId: string, sessionKey: string) {
   const a = (await athletes()).get(personId);
@@ -114,7 +144,7 @@ export async function backToPlan(personId: string, sessionKey: string) {
   if (!a || !hit || !at) return;
   const week = at.week ?? hit.week.n;
   for (const w of await workouts.all()) {
-    if (w.personId !== personId || w.archived || w.programKey !== a.program.key || w.slot !== at.slot) continue;
+    if (w.personId !== personId || w.archived || isRemoval(w) || w.programKey !== a.program.key || w.slot !== at.slot) continue;
     if (w.fromWeek! > week || (w.toWeek !== null && w.toWeek < week)) continue;
     await workouts.update(w.id, w.fromWeek! < week ? { toWeek: week - 1 } : { archived: true });
   }

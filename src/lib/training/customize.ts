@@ -13,14 +13,17 @@ export function slotOf(program: Program, key: string): { slot: string; week: num
 export const ownKey = (id: string, week: number, dow: number) => `own-${id}-w${week}-d${dow}`;
 export const ownIdOf = (key: string) => key.match(/^own-(.+)-w\d+-d\d$/)?.[1] ?? null;
 
-const monFirst = (d: number) => (d + 6) % 7;
+/** A plan workout the parents took out is kept as a version with no moves in it. Putting that version away brings the workout back. */
+export const isRemoval = (w: Workout) => Boolean(w.slot) && w.blocks.length === 0;
+
+export const monFirst = (d: number) => (d + 6) % 7;
 export const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** Which of the parents' versions applies to a plan workout that week. The latest edit wins. */
-export function versionFor(workouts: Workout[], personId: string, programKey: string, slot: string, week: number): Workout | null {
+export function versionFor(workouts: Workout[], personId: string, programKey: string, slot: string, week: number, removals = false): Workout | null {
   return (
     workouts
-      .filter((w) => w.personId === personId && !w.archived && w.slot === slot && w.programKey === programKey && w.fromWeek! <= week && (w.toWeek === null || w.toWeek >= week))
+      .filter((w) => w.personId === personId && !w.archived && isRemoval(w) === removals && w.slot === slot && w.programKey === programKey && w.fromWeek! <= week && (w.toWeek === null || w.toWeek >= week))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
   );
 }
@@ -40,7 +43,8 @@ export function customize(program: Program, plan: TrainingPlan, workouts: Workou
 
   const version = <S extends Omit<Session, "key">>(s: S, slot: string, week: number): S => {
     const v = versionFor(mine, plan.personId, program.key, slot, week);
-    return v ? { ...s, title: v.title, focus: v.focus, minutes: v.minutes, blocks: v.blocks, edited: true } : s;
+    const removed = Boolean(versionFor(mine, plan.personId, program.key, slot, week, true));
+    return { ...s, ...(v ? { title: v.title, focus: v.focus, minutes: v.minutes, blocks: v.blocks, edited: true } : {}), ...(removed ? { removed } : {}) };
   };
 
   return {
@@ -50,11 +54,13 @@ export function customize(program: Program, plan: TrainingPlan, workouts: Workou
       const main = week.sessions.filter((s) => !s.optional);
       const sessions: Session[] = week.sessions.map((s) => {
         const i = main.indexOf(s);
+        const slot = slotOf(program, s.key)?.slot ?? "";
         // The plan's workouts sit on the days the parents picked, in order.
         const label = DOW.indexOf(s.day.slice(0, 3));
-        const dow = i < 0 ? undefined : main.length === planned.length ? planned[i] : label >= 0 ? label : undefined;
-        return { ...version(s, slotOf(program, s.key)?.slot ?? "", week.n), dow, ...(dow !== undefined ? { day: DOW[dow] } : {}) };
-      });
+        const moved = versionFor(mine, plan.personId, program.key, slot, week.n)?.days[0];
+        const dow = moved !== undefined ? moved : i < 0 ? undefined : main.length === planned.length ? planned[i] : label >= 0 ? label : undefined;
+        return { ...version(s, slot, week.n), dow, ...(dow !== undefined ? { day: DOW[dow] } : {}) };
+      }).filter((s) => !s.removed || logged.has(s.key));
       for (const w of own) {
         for (const dow of w.days.length ? w.days : [7]) {
           const key = ownKey(w.id, week.n, dow);
