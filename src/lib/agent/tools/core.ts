@@ -1,6 +1,7 @@
 import "server-only";
 import { getDays } from "@/lib/board";
 import { family } from "@/lib/family";
+import { earnedTotals } from "@/lib/money";
 import { clearToEarn } from "@/lib/insights";
 import { prizes } from "@/lib/prizes";
 import { notify } from "@/lib/push";
@@ -148,8 +149,8 @@ const goals: AgentTool = {
 
 const money: AgentTool = {
   name: "get_money",
-  status: "Checking the Fun, Save and My Stuff jars",
-  description: "Money in the Fun, Save and My Stuff jars (10% tithing comes off first; parents match what goes into My Stuff). Kids and Leo see only their own; parents can see anyone's or everyone's.",
+  status: "Adding up gig money",
+  description: "Money earned so far from paid gigs that had a $ on them. Kids and Leo see only their own; parents can see anyone's or everyone's.",
   input_schema: {
     type: "object",
     properties: { person: { type: "string", description: 'First name, "everyone" (parents only), or leave out for yourself' } },
@@ -157,11 +158,8 @@ const money: AgentTool = {
   },
   access: { parent: "direct", teen: "direct", kid: "direct", little: "direct" },
   async run(ctx, input) {
-    const balances = await family.balances();
-    const fmt = (p: Person) => {
-      const b = balances.get(p.id) ?? { tithing: 0, fun: 0, save: 0, stuff: 0 };
-      return `- ${p.displayName}: Fun ${dollars(b.fun)}, Save ${dollars(b.save)}, My Stuff ${dollars(b.stuff)} (tithing paid ${dollars(b.tithing)})`;
-    };
+    const totals = earnedTotals(await family.earned());
+    const fmt = (p: Person) => `- ${p.displayName}: ${dollars(totals.get(p.id) ?? 0)} earned from gigs`;
     if (read.str(input, "person") === "everyone") {
       if (!isParent(ctx)) throw new ToolInputError("Only Mom and Dad can see everyone's money.");
       return { content: ctx.people.filter((p) => p.role !== "parent").map(fmt).join("\n") };
@@ -294,7 +292,7 @@ const createGig: AgentTool = {
 const payGig: AgentTool = {
   name: "pay_gig",
   status: "Getting payday ready",
-  description: "Pay a finished gig (status done). Takes 10% tithing, splits the rest into the Fun, Save and My Stuff jars (with the parents' My Stuff match), and gives any points. The parent taps Confirm first.",
+  description: "Pay a finished gig (status done). Adds any $ to what the kid has earned and gives any points. Only updates the app's record; no real money moves. The parent taps Confirm first.",
   input_schema: { type: "object", properties: { gig_id: { type: "string" } }, required: ["gig_id"], additionalProperties: false },
   access: { parent: "confirm" },
   async preview(ctx, input) {

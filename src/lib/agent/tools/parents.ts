@@ -6,7 +6,6 @@ import { DIVISION_LABEL, type Division } from "@/lib/gym/library";
 import { gym } from "@/lib/gym/data";
 import { addDays, MAIN_LIFT_LABEL, mondayOf, type MainLift, type Profile } from "@/lib/gym/program";
 import { sexHint } from "@/lib/gym/who";
-import { groupLines, lineLabel } from "@/lib/money";
 import { mvscl } from "@/lib/mvscl";
 import { notify } from "@/lib/push";
 import { reading, type Book } from "@/lib/reading";
@@ -14,7 +13,7 @@ import { PARTS, whenLabel } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { PROGRAMS, programByKey } from "@/lib/training/programs";
 import { training } from "@/lib/training/store";
-import { dollars, JAR_LABEL, JARS, PILLAR_LABEL, PILLARS, type Bucket, type Part, type Person, type Pillar, type Split } from "@/lib/types";
+import { dollars, PILLAR_LABEL, PILLARS, type Part, type Person, type Pillar } from "@/lib/types";
 import { daysProp, readDays } from "./core";
 import { agentDb } from "../db";
 import { fmtWhen } from "../time";
@@ -22,7 +21,7 @@ import { findPerson, read, ToolInputError, type AgentTool, type JsonSchema, type
 
 /**
  * The rest of the Parents screens as tools, so an outside agent signed in as a parent can do what a
- * parent can do with their thumbs: goals, jars, switches, training plans, habits, gym setup, books,
+ * parent can do with their thumbs: goals, switches, training plans, habits, gym setup, books,
  * and kids' requests. Two things stay in the app on purpose: PINs, and the Apple ID password.
  */
 
@@ -58,11 +57,6 @@ function pickFrom<T extends { id: string }>(list: T[], input: Input, key: string
   const hit = list.find((x) => x.id === read.str(input, key, 80));
   if (!hit) throw new ToolInputError(`No match for that ${key}. Call ${from} for current ids.`);
   return hit;
-}
-function amount(input: Input): number {
-  const n = read.num(input, "dollars");
-  if (n === null || n <= 0 || n > 5000) throw new ToolInputError("dollars must be more than 0 and no more than 5000.");
-  return Math.round(n * 100);
 }
 function isoDate(input: Input, key: string): string | null {
   const v = read.str(input, key, 10);
@@ -196,95 +190,17 @@ const closeGoal = confirmed({
   },
 });
 
-// ---------------------------------------------------------------- money jars
+// ---------------------------------------------------------------- gig money
 
 const moneyHistory = direct({
   name: "get_money_history",
   status: "Looking at recent money",
-  description: "Recent money in and out of the kids' jars (gigs paid, paychecks, take-outs), plus how each kid's dollars split.",
+  description: "The paid gigs behind each kid's money, newest first, with the amount and date.",
   input_schema: obj({ person: { type: "string", description: "First name. Leave out for all kids." } }),
   async run(ctx, input) {
     const kids = input.person === undefined ? ctx.people.filter((p) => p.role !== "parent") : [kid(ctx, input)];
-    const [lines, splits] = await Promise.all([family.ledger(200), family.splits(kids)]);
-    const moves = groupLines(lines).filter((l) => kids.some((k) => k.id === l.personId)).slice(0, 25);
-    return {
-      content: [
-        "Recent:",
-        ...(moves.length ? moves.map((l) => `- ${fmtWhen(l.at)}, ${nameOf(ctx, l.personId)}: ${l.note} ${lineLabel(l)}`) : ["- Nothing yet."]),
-        "How each dollar splits (percent):",
-        ...kids.map((k) => `- ${k.displayName}: ${splitText(splits.get(k.id)!)}`),
-      ].join("\n"),
-    };
-  },
-});
-const splitText = (s: Split) => `tithing ${s.tithing}, Fun ${s.fun}, Save ${s.save}, My Stuff ${s.stuff}; parents add ${s.match}% on My Stuff`;
-
-function takeOutInput(ctx: ToolContext, input: Input) {
-  const p = kid(ctx, input);
-  const jar = read.str(input, "jar") as Bucket | null;
-  const note = read.str(input, "what_for", 60);
-  if (!jar || !(JARS as readonly string[]).includes(jar) || !note) throw new ToolInputError("Need a jar (fun, save or stuff) and what_for.");
-  return { p, jar, note, cents: amount(input) };
-}
-const takeOut = confirmed({
-  name: "take_out_money",
-  status: "Taking money out of a jar",
-  description: "Take money out of a kid's jar for something it paid for, like a sports fee out of My Stuff. This only updates the app's record; no real money moves.",
-  input_schema: obj(
-    { person: personProp, jar: { type: "string", enum: [...JARS], description: "fun, save, or stuff (My Stuff)" }, dollars: { type: "number" }, what_for: { type: "string", description: "The kid sees this" } },
-    ["person", "jar", "dollars", "what_for"],
-  ),
-  async preview(ctx, input) {
-    const x = takeOutInput(ctx, input);
-    return `Take ${dollars(x.cents)} out of ${x.p.displayName}'s ${JAR_LABEL[x.jar]} jar for ${x.note}`;
-  },
-  async run(ctx, input) {
-    const x = takeOutInput(ctx, input);
-    const have = (await family.balances()).get(x.p.id)?.[x.jar] ?? 0;
-    if (x.cents > have) throw new ToolInputError(`${x.p.displayName}'s ${JAR_LABEL[x.jar]} jar has ${dollars(have)}, so ${dollars(x.cents)} is too much.`);
-    await family.takeOut(x.p.id, x.jar, x.cents, x.note);
-    return did(`Took ${dollars(x.cents)} from ${x.p.displayName}'s ${JAR_LABEL[x.jar]} jar for ${x.note}`, ` ${dollars(have - x.cents)} left in it.`);
-  },
-});
-
-const paycheck = confirmed({
-  name: "pay_in_paycheck",
-  status: "Logging the paycheck",
-  description: "Log a paycheck from a kid's real job. It splits into their jars and the parents' match is added. Only updates the app's record.",
-  input_schema: obj({ person: personProp, dollars: { type: "number" }, note: { type: "string", description: 'Default "Paycheck"' } }, ["person", "dollars"]),
-  async preview(ctx, input) {
-    return `Log a ${dollars(amount(input))} paycheck for ${kid(ctx, input).displayName}`;
-  },
-  async run(ctx, input) {
-    const p = kid(ctx, input);
-    const c = amount(input);
-    await family.logPaycheck(p.id, c, read.str(input, "note", 80) ?? "Paycheck");
-    return did(`Logged a ${dollars(c)} paycheck for ${p.displayName}`);
-  },
-});
-
-const setSplit = direct({
-  name: "set_money_split",
-  status: "Changing the jar split",
-  description: "Change how a kid's dollars split. tithing + fun + save + stuff must add up to 100. match is what parents add on top of My Stuff, in percent. Anything left out stays the same.",
-  input_schema: obj(
-    { person: personProp, ...Object.fromEntries(["tithing", "fun", "save", "stuff"].map((k) => [k, { type: "integer", minimum: 0, maximum: 100 }])), match: { type: "integer", minimum: 0, maximum: 200 } },
-    ["person"],
-  ),
-  async run(ctx, input) {
-    const p = kid(ctx, input);
-    const now = (await family.splits([p])).get(p.id)!;
-    const pct = (k: keyof Split, max: number) => {
-      if (input[k] === undefined) return now[k];
-      const n = read.num(input, k);
-      if (n === null || n < 0 || n > max) throw new ToolInputError(`${k} must be 0 to ${max}.`);
-      return Math.round(n);
-    };
-    const s: Split = { tithing: pct("tithing", 100), fun: pct("fun", 100), save: pct("save", 100), stuff: pct("stuff", 100), match: pct("match", 200) };
-    const total = s.tithing + s.fun + s.save + s.stuff;
-    if (total !== 100) throw new ToolInputError(`Those add up to ${total}, not 100. Now it's ${splitText(now)}.`);
-    await family.setSplit(p.id, s);
-    return did(`${p.displayName}'s split: ${splitText(s)}`);
+    const paid = (await family.earned()).filter((e) => kids.some((k) => k.id === e.personId)).slice(0, 25);
+    return { content: paid.length ? paid.map((e) => `- ${fmtWhen(e.at)}, ${nameOf(ctx, e.personId)}: ${e.title} +${dollars(e.cents)}`).join("\n") : "No paid gigs yet." };
   },
 });
 
@@ -607,7 +523,7 @@ const changeLog = direct({
 
 export const parentTools: AgentTool[] = [
   listJobs, editJob, listRemovedJobs, restoreJob, moveGig, setPointsGoal, closeGoal,
-  moneyHistory, takeOut, paycheck, setSplit,
+  moneyHistory,
   getFeatures, switchFeature,
   trainingPlans, saveTrainingPlan, stopTrainingPlan, undoTraining,
   addHabit, removeHabit,

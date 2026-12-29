@@ -25,7 +25,7 @@ import { cookies } from "next/headers";
 
 /**
  * Parents: what needs you today, at the top, with one button each. Everything you set up once in a
- * while (goals, jars, gigs, the family goal, PINs, features) is on Parents › Manage.
+ * while (goals, gigs, the family goal, PINs, features) is on Parents › Manage.
  */
 export default async function Parents() {
   // Start the data with the sign-in check (one round trip, not two). Row security still
@@ -215,7 +215,7 @@ export default async function Parents() {
               </ul>
             )}
             {items.some((i) => i.key.startsWith("gig-")) && (
-              <p className="mt-2 rounded-btn bg-soft px-3 py-2.5 text-[13px] text-muted">Send it on Apple Cash, then tap Paid. 10% goes to tithing and the rest splits into their jars, with your My Stuff match.</p>
+              <p className="mt-2 rounded-btn bg-soft px-3 py-2.5 text-[13px] text-muted">Send any $ on Apple Cash, then tap Paid. It adds to what they&apos;ve earned.</p>
             )}
           </Card>
 
@@ -269,7 +269,7 @@ export default async function Parents() {
             sub="Add, edit, set days, bring back"
           />
           <Shortcut href="/draft" icon={Shuffle} tone={TONE.coral} title="Draft day" sub={draftDue(draft) ? (draft.lastOn ? "Time to trade house jobs" : "Hand out the house jobs together") : draft.nextOn ? `Next one ${longDate(new Date(`${draft.nextOn}T18:00:00Z`)).date}` : "Trade house jobs any time"} />
-          <Shortcut href="/parents/manage" icon={SlidersHorizontal} tone={TONE.teal} title="Manage" sub="Goals, money jars, gigs, family goal" />
+          <Shortcut href="/parents/manage" icon={SlidersHorizontal} tone={TONE.teal} title="Manage" sub="Goals, gigs, gig money, family goal" />
         </div>
       </div>
     </main>
