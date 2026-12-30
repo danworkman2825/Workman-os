@@ -58,14 +58,9 @@ export function PillarTag({ pillar }: { pillar: Pillar }) {
   );
 }
 
-/** The WORKMAN wordmark: 900 italic caps with a volt tab. */
+/** The WORKMAN FAMILY wordmark: 900 italic caps. */
 export function Wordmark({ size = 20 }: { size?: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="brand" style={{ fontSize: size }}>Workman</span>
-      <span className="h-[6px] w-6 rounded-sm bg-volt" aria-hidden />
-    </div>
-  );
+  return <span className="brand block whitespace-nowrap" style={{ fontSize: size }}>Workman Family</span>;
 }
 
 export function PillarPill({ letter }: { letter: string }) {
