@@ -44,6 +44,10 @@ const BERRIES = ["red", "purple", "blue", "orange", "yellow"] as const;
 export function BerryArt({ color, className = "" }: { color?: string; className?: string }) {
   return <span aria-hidden className={`${piece} aspect-square ${className}`} style={{ backgroundImage: clay(`berry-${nameOf(color, "red", BERRIES)}`) }} />;
 }
+export function NestArt({ className = "" }: { className?: string }) {
+  return <span aria-hidden className={`${piece} aspect-[2/1] ${className}`} style={{ backgroundImage: NEST }} />;
+}
+
 /** The nest the eggs sit in, and the hills along the bottom of every game. */
 export const NEST = clay("nest");
 export const HILLS = clay("hills");

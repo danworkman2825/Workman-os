@@ -32,7 +32,8 @@ import { MyBooksCard } from "@/components/reading/cards";
 import { loadReading } from "@/lib/reading";
 import { hasGames } from "@/lib/games/dinos";
 import { hatches } from "@/lib/games/hatches";
-import { EggCard } from "./egg-card";
+import { trailFor } from "@/lib/games/trail";
+import { Trail } from "./trail";
 
 /** Today's list in order. "Any time" jobs with set days are due today; once-a-week ones can wait. */
 const GROUPS: { key: Part | "week"; label: string; has: (i: DayItem) => boolean }[] = [
@@ -43,7 +44,7 @@ const GROUPS: { key: Part | "week"; label: string; has: (i: DayItem) => boolean 
   { key: "week", label: "This week", has: isOnceAWeek },
 ];
 
-export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
+export default async function MyDay({ params, searchParams }: PageProps<"/me/[slug]">) {
   const { slug } = await params;
   // One parallel round for everything this screen needs; the access check still gates the render.
   const respP = store.responsibilities();
@@ -106,9 +107,24 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
   const mine = gigs.filter((g) => g.claimedBy === me.id && (g.status === "claimed" || g.status === "done"));
   const open = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id));
 
-  // The little ones hatch a dinosaur when the day's jobs are done. Null until that table exists.
+  // The little ones can't read a list yet, so their page is a trail of pictures. The list is behind its Grown-ups button.
+  // Null until the hatch table exists.
   const myHatches = hasGames(me) && day.total > 0 ? await hatches(me.id) : null;
-  const hatchedToday = myHatches?.find((h) => h.onDate === hwToday)?.dino ?? null;
+  const listView = (await searchParams).view === "list";
+  if (myHatches && !listView) {
+    const todays = myHatches.find((h) => h.onDate === hwToday)?.dino ?? null;
+    return (
+      <Trail
+        personId={me.id}
+        today={hwToday}
+        base={`/me/${me.slug}`}
+        trainHref={`/train/${me.slug}${workout ? "/today" : ""}`}
+        stops={trailFor(me.id, hwToday, day.items)}
+        hatched={left === 0 ? todays : null}
+        buddy={todays ?? myHatches.at(-1)?.dino ?? null}
+      />
+    );
+  }
   const people = await store.people();
   const color = colorFor(me.id, people);
   const theme = themeFor(me.slug);
@@ -131,17 +147,19 @@ export default async function MyDay({ params }: PageProps<"/me/[slug]">) {
           <Avatar initials={me.initials} size={46} color={color} done={left === 0} />
           <h1 className="display truncate text-[26px] sm:text-[30px]">Hey, {me.displayName}!</h1>
         </div>
+        {myHatches ? (
+          <Link href={`/me/${me.slug}`} className="flex-none whitespace-nowrap rounded-btn border border-line bg-card px-3 py-2.5 text-[13px] font-bold">Back to the trail</Link>
+        ) : (
         <form action={doneForNow}>
           <button className="flex-none whitespace-nowrap rounded-btn border border-line bg-card px-3 py-2.5 text-[13px] font-bold">Done for now</button>
         </form>
+        )}
       </header>
       {streak > 0 && (
         <p className="-mt-1 flex items-center gap-1.5 text-[14px] font-bold"><Flame size={16} className="text-[#e0664f]" aria-hidden /> {streak}-day streak</p>
       )}
 
-      <NextJob id={train ? null : nextItem?.id ?? null} title={train ? "Time to train" : nextItem?.title ?? null} trainHref={train?.href ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} gamesHref={myHatches && left === 0 ? `/me/${me.slug}/games` : null} />
-
-      {myHatches && <EggCard personId={me.id} today={hwToday} done={day.done} total={day.total} hatched={left === 0 ? hatchedToday : null} href={`/me/${me.slug}/games`} />}
+      <NextJob id={train ? null : nextItem?.id ?? null} title={train ? "Time to train" : nextItem?.title ?? null} trainHref={train?.href ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} />
 
       {/* iPhone: one column. iPad: jobs on the left, everything else beside them. */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">

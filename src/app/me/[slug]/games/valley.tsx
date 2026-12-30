@@ -3,23 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { GAMES, SPECIES_INFO, TOTAL_DINOS, type Dino, type GameId } from "@/lib/games/dinos";
+import { GAMES, SPECIES_INFO, TOTAL_DINOS, type Dino } from "@/lib/games/dinos";
 import { DinoArt, EggArt, LeafArt } from "@/components/games/dino-art";
+import { GameIcon } from "@/components/games/game-icon";
 import { leafKeyFor, say, sound, useStoredNumber } from "@/components/games/kit";
-
-function GameIcon({ id }: { id: GameId }) {
-  const box = "h-full w-full";
-  if (id === "spy") return <span aria-hidden className={`${box} block rounded-full border-[3px] border-white bg-cover bg-center`} style={{ backgroundImage: "url(/art/spy/valley-thumb.webp)" }} />;
-  if (id === "match") return <DinoArt species="rex" color="orange" className={box} />;
-  if (id === "count") return <EggArt className={`${box} mx-auto`} />;
-  if (id === "shadow") return <DinoArt species="tri" color="purple" className={`${box} brightness-0 invert opacity-70`} />;
-  if (id === "feed") return <LeafArt className={box} />;
-  return (
-    <span className={`${box} flex items-center justify-end`}>
-      {(["green", "yellow", "green"] as const).map((c, i) => <DinoArt key={i} species="bronto" color={c} className="w-[38%] flex-none" />)}
-    </span>
-  );
-}
 
 export function Valley({ personId, today, base, unlocked, left, buddy, slots }: { personId: string; today: string; base: string; unlocked: boolean; left: number; buddy: Dino | null; slots: { dino: Dino; home: boolean; isNew: boolean }[] }) {
   const leaves = useStoredNumber(leafKeyFor(personId, today));
@@ -43,7 +30,7 @@ export function Valley({ personId, today, base, unlocked, left, buddy, slots }: 
         {!unlocked && (
           <Link href={base} className="flex items-center gap-3 rounded-card border border-line bg-card p-4">
             <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-soft"><Lock size={22} aria-hidden /></span>
-            <span className="text-[16px] font-bold">{left} more to go and the games open. Tap to see your day.</span>
+            <span className="text-[16px] font-bold">Each job opens one game. Finish all {left} left and you can play every game here.</span>
           </Link>
         )}
         <div className="grid grid-cols-2 gap-3">

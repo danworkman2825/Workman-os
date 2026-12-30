@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { canActFor } from "@/lib/acting";
 import { getDay } from "@/lib/board";
 import { todayISO } from "@/lib/dates";
+import { hasGames } from "@/lib/games/dinos";
 import { store } from "@/lib/store";
 import { athleteFor } from "@/lib/training/load";
 import { moveKey } from "@/lib/training/moves";
@@ -25,6 +26,7 @@ export default async function TodayPage({ params, searchParams }: PageProps<"/tr
     <TodayPlayer
       personId={person.id}
       slug={slug}
+      home={hasGames(person) ? `/me/${slug}` : `/train/${slug}`}
       date={todayISO()}
       session={today.session}
       parts={today.parts.map(({ title, keys, done, sessionKey }) => ({ title, keys, done, logged: Boolean(sessionKey) }))}
