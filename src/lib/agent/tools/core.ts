@@ -1,5 +1,6 @@
 import "server-only";
 import { getDays } from "@/lib/board";
+import { finishDayIfDone } from "@/lib/day-done";
 import { family } from "@/lib/family";
 import { earnedTotals } from "@/lib/money";
 import { clearToEarn } from "@/lib/insights";
@@ -100,7 +101,7 @@ const gigs: AgentTool = {
   async run(ctx) {
     const [all, pts] = await Promise.all([family.gigs(), prizes.gigPoints()]);
     const line = (g: (typeof all)[number]) =>
-      `- ${g.title}: ${gigPay(g.payCents, pts.get(g.id))}, ${PILLAR_LABEL[g.pillar]}${g.dueLabel ? `, due ${g.dueLabel}` : ""}, ${g.status}${g.claimedBy ? ` by ${nameOf(ctx, g.claimedBy)}` : ""}${g.forPerson ? `, only for ${nameOf(ctx, g.forPerson)}` : ""} [id ${g.id}]`;
+      `- ${g.title}: ${gigPay(g.payCents, pts.get(g.id))}, ${PILLAR_LABEL[g.pillar]}${g.dueLabel ? `, due ${g.dueLabel}` : ""}, ${g.status}${g.claimedBy ? ` by ${nameOf(ctx, g.claimedBy)}` : ""}${g.forPerson ? `, only for ${nameOf(ctx, g.forPerson)}` : ""}${g.repeats ? ", opens again after it's paid" : ""} [id ${g.id}]`;
     if (isParent(ctx)) return { content: all.length ? all.map(line).join("\n") : "No gigs posted." };
     const mine = all.filter((g) => g.claimedBy === ctx.speaker.id && g.status !== "paid");
     const open = all.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === ctx.speaker.id));
@@ -189,6 +190,8 @@ const markJob: AgentTool = {
     if (!r) throw new ToolInputError("No job with that id. Call get_jobs_today for the ids.");
     if (r.personId !== ctx.speaker.id && !isParent(ctx)) throw new ToolInputError("That's someone else's job. You can only check off your own.");
     await store.setDone(r, done, ctx.speaker.id);
+    // Same as a tap in the app: the last job of the day closes the ring.
+    if (done && !isOnceAWeek(r)) await finishDayIfDone(r.personId);
     const who = nameOf(ctx, r.personId);
     return { content: `${r.title} marked ${done ? "done" : "not done"} for ${who}.`, summary: `${done ? "Checked off" : "Unchecked"} ${r.title}${r.personId !== ctx.speaker.id ? ` for ${who}` : ""}` };
   },
@@ -255,6 +258,7 @@ const createGig: AgentTool = {
       pillar: pillarProp,
       for_person: { type: "string", description: "Only this kid can claim it (first name). Leave out for anyone." },
       due: { type: "string", description: 'Plain words, e.g. "Saturday" or "This week"' },
+      repeats: { type: "boolean", description: "true: once it's paid it opens again by itself, for work that keeps coming back (parents only)" },
     },
     required: ["title", "pay_dollars", "pillar"],
     additionalProperties: false,
@@ -270,8 +274,9 @@ const createGig: AgentTool = {
     if (forRef && !forPerson) throw new ToolInputError(`No one named "${forRef}".`);
     const points = Math.max(0, Math.min(500, Math.round(read.num(input, "points") ?? 0)));
     if (pay <= 0 && points <= 0) throw new ToolInputError("A gig pays dollars, points or both.");
+    const repeats = read.bool(input, "repeats") ?? false;
     const before = new Set((await family.gigs()).map((g) => g.id));
-    await family.addGig({ title, payCents: pay, pillar, forPerson: forPerson?.id ?? null, goalId: null, dueLabel: read.str(input, "due", 40) });
+    await family.addGig({ title, payCents: pay, pillar, forPerson: forPerson?.id ?? null, goalId: null, dueLabel: read.str(input, "due", 40), repeats });
     if (points > 0) {
       const made = (await family.gigs()).find((g) => !before.has(g.id) && g.title === title);
       if (made) await prizes.setGigPoints(made.id, points);
@@ -279,7 +284,7 @@ const createGig: AgentTool = {
     const pays = [pay > 0 ? dollars(pay) : null, points > 0 ? `${points} points` : null].filter(Boolean).join(" and ");
     const kids = ctx.people.filter((p) => p.role !== "parent" && (!forPerson || p.id === forPerson.id)).map((p) => p.id);
     await notify(kids, { title: "New gig", body: `${title}: ${pays}`, url: "/" });
-    return { content: `Posted "${title}" for ${pays}${forPerson ? ` (only ${forPerson.displayName})` : ""}.`, summary: `Posted gig: ${title}, ${pays}${forPerson ? ` for ${forPerson.displayName}` : ""}` };
+    return { content: `Posted "${title}" for ${pays}${forPerson ? ` (only ${forPerson.displayName})` : ""}.${repeats ? " It opens again each time it's paid." : ""}`, summary: `Posted gig: ${title}, ${pays}${forPerson ? ` for ${forPerson.displayName}` : ""}` };
   },
   async toRequest(ctx, input) {
     const title = read.str(input, "title", 80);

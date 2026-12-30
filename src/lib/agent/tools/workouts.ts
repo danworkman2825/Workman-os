@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
+import { finishToday, undoToday } from "@/app/train/actions";
 import { getDays } from "@/lib/board";
 import { backToPlan, bringBack, checkYouTube, putWorkoutAway, removedFor, removeFromPlan, saveWorkoutAs } from "@/lib/training/edit";
 import { DOW, ownIdOf, slotOf } from "@/lib/training/customize";
@@ -7,6 +8,7 @@ import { sessionByKey, type Athlete } from "@/lib/training/engine";
 import { athletes } from "@/lib/training/load";
 import { cleanBlocks, clock, flatItems, moveKey, parseClock, parseYouTube, type Video, type Videos } from "@/lib/training/moves";
 import { trainingToday } from "@/lib/training/today";
+import { todayISO } from "@/lib/dates";
 import type { Block, Session } from "@/lib/training/types";
 import { workouts, type Workout } from "@/lib/training/workouts";
 import type { Person } from "@/lib/types";
@@ -312,6 +314,57 @@ const resetWorkout: AgentTool = {
   },
 };
 
+async function todays(ctx: ToolContext, input: Input) {
+  const p = kid(ctx, input.person);
+  const [a, allDays] = await Promise.all([athletes().then((all) => all.get(p.id)), getDays()]);
+  const day = allDays.find((d) => d.person.id === p.id);
+  return { p, today: day ? trainingToday(a, day.items) : null };
+}
+
+const finishWorkoutToday: AgentTool = {
+  name: "finish_kid_workout",
+  status: "Finishing today's workout",
+  description:
+    "Mark a kid's whole workout for today as done in one go: the planned workout, the every-day routine and the fitness jobs. Use when they did all of it. For only part of it, use log_training or mark_job. Body \"pain\" alerts the other parent.",
+  input_schema: obj(
+    {
+      person: personProp,
+      effort: { type: "integer", minimum: 1, maximum: 10 },
+      body: { type: "string", enum: ["fresh", "good", "sore", "pain"] },
+      note: { type: "string" },
+      marks: { type: "object", description: 'Test results by metric key from get_training, e.g. {"fly30": "3.9"}', additionalProperties: { type: "string" } },
+    },
+    ["person"],
+  ),
+  access: { parent: "direct" },
+  async run(ctx, input) {
+    const { p, today } = await todays(ctx, input);
+    if (!today) throw new ToolInputError(`${p.displayName} has no workout today.`);
+    if (today.done) return { content: `${p.displayName}'s workout for today was already done.` };
+    const marks = typeof input.marks === "object" && input.marks ? Object.fromEntries(Object.entries(input.marks).map(([k, v]) => [k, String(v)])) : {};
+    const r = await finishToday({ personId: p.id, date: todayISO(), ticked: today.parts.flatMap((x) => x.keys), effort: read.num(input, "effort"), body: read.str(input, "body", 10), note: read.str(input, "note", 500), marks });
+    if (!r.ok) throw new ToolInputError(r.error);
+    return did(`${p.displayName} finished today's workout: ${today.title}`, r.prs.length ? ` New best: ${r.prs.join(", ")}!` : "");
+  },
+};
+
+const undoWorkoutToday: AgentTool = {
+  name: "undo_kid_workout",
+  status: "Taking back today's workout",
+  description: "Take back a kid's workout that was marked done today by mistake: the planned workout, the every-day routine, the fitness jobs, and any test results saved with them. The parent taps Confirm first.",
+  input_schema: obj({ person: personProp }, ["person"]),
+  access: { parent: "confirm" },
+  async preview(ctx, input) {
+    return `Take back ${(await todays(ctx, input)).p.displayName}'s workout for today`;
+  },
+  async run(ctx, input) {
+    const { p, today } = await todays(ctx, input);
+    if (!today?.parts.some((x) => x.done || x.jobs.some((j) => j.done))) throw new ToolInputError(`Nothing in ${p.displayName}'s workout is marked done today.`);
+    await undoToday(p.id);
+    return did(`Took back ${p.displayName}'s workout for today`);
+  },
+};
+
 /** Every move a kid could see right now, by key: this week's workouts, the every-day routine and fitness jobs. */
 async function currentMoves(ctx: ToolContext) {
   const [all, allDays] = await Promise.all([athletes(), getDays()]);
@@ -379,4 +432,4 @@ const removeVideo: AgentTool = {
   },
 };
 
-export const workoutTools: AgentTool[] = [getWorkouts, addWorkout, editWorkout, removeWorkout, restoreWorkout, resetWorkout, listVideos, setVideo, removeVideo];
+export const workoutTools: AgentTool[] = [getWorkouts, addWorkout, editWorkout, removeWorkout, restoreWorkout, resetWorkout, finishWorkoutToday, undoWorkoutToday, listVideos, setVideo, removeVideo];

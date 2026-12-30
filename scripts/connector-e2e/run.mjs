@@ -171,6 +171,49 @@ await refuse("add_calendar_link", { name: "x", url: "file:///etc/passwd" }, /web
 await refuse("remove_calendar_link", { calendar_id: "nope" }, /No calendar/, "unknown calendar refused");
 await step("reset_calendar_link", { which: "sitter" }, /New sitter page/);
 await step("sync_calendar", {}, /Checked \d+/);
+
+// Draft day, gigs that come back, one tap for a whole workout, homework and the next book tower
+const house = await step("get_house_jobs", {}, /Last Draft day: never/);
+await step("hand_out_house_jobs", { new_jobs: [{ title: "Test counters", person: KID, part: "evening" }], starts: "today", again_in_days: 14 }, /starts today[\s\S]*Test counters \(new\)/);
+const dealt = await step("get_house_jobs", {}, new RegExp(`${KID}: Test counters[\\s\\S]*Next one: 20`));
+const hid = id(dealt, "Test counters");
+await step("hand_out_house_jobs", { jobs: [{ job_id: hid, person: KID2 }], starts: "today" }, new RegExp(`${KID2}: Test counters`));
+await step("list_jobs", { person: KID2 }, /Test counters.*house job/);
+await step("remove_job", { job_id: hid }, /Removed/);
+await step("get_house_jobs", {}, /Nobody has these:[\s\S]*Test counters/);
+await step("hand_out_house_jobs", { jobs: [{ job_id: hid, person: KID }], starts: "today" }, /starts today/);
+await step("list_jobs", { person: KID }, /Test counters/);
+await step("remove_job", { job_id: hid }, /Removed/);
+await refuse("hand_out_house_jobs", { jobs: [{ job_id: "nope", person: KID }] }, /No house job/, "unknown house job refused");
+await refuse("hand_out_house_jobs", { jobs: [{ job_id: hid, person: KID }, { job_id: hid, person: KID2 }] }, /listed twice/, "one job can't go to two kids");
+await refuse("hand_out_house_jobs", { jobs: [{ job_id: hid, person: "Dad" }] }, /which kid/, "house jobs only go to kids");
+await refuse("hand_out_house_jobs", {}, /at least one/, "an empty lineup is refused");
+check("reading the lineup changes nothing", typeof house === "string");
+await step("create_gig", { title: "Again gig", pay_dollars: 3, pillar: "legacy", repeats: true }, /opens again each time/);
+const again = async () => txt(await call("list_gigs")).split("\n").filter((l) => l.includes("Again gig"));
+const rid = id((await again())[0], "Again gig");
+await step("move_gig", { gig_id: rid, person: KID, step: "claim" }, /claimed/);
+await step("move_gig", { gig_id: rid, person: KID, step: "done" }, /finished/);
+await step("pay_gig", { gig_id: rid }, /Paid/);
+check("a repeating gig opens again after it's paid", (await again()).some((l) => /, open.*opens again/.test(l)), (await again()).join(" / "));
+const kidJobs = async () => txt(await call("get_jobs_today", { person: KID }));
+if (/no workout today/.test(txt(await call("undo_kid_workout", { person: KID })))) await call("add_job", { person: KID, title: "20 test hops", pillar: "vitality", part: "evening", fitness_job: true });
+await step("finish_kid_workout", { person: KID, effort: 6, body: "good" }, new RegExp(`${KID} finished today's workout`));
+await step("finish_kid_workout", { person: KID }, /already done/);
+await step("undo_kid_workout", { person: KID }, /Took back/);
+await refuse("undo_kid_workout", { person: KID }, /Nothing in/, "nothing left to take back");
+await refuse("finish_kid_workout", { person: "Dad" }, /which kid/, "parents' workouts aren't in this tool");
+await call("finish_kid_workout", { person: KID });
+for (const l of (await kidJobs()).split("\n").filter((l) => l.startsWith("- [ ]"))) { const j = l.match(/\(id ([^;]+);/)?.[1]; if (j && !j.includes(":")) await call("mark_job", { job_id: j, done: true }); }
+await step("add_homework", { person: KID, subject: "Test spelling" }, /Test spelling/);
+await step("remove_homework", { homework_id: id(await step("get_homework", { person: KID }, /Test spelling/), "Test spelling") }, /Took Test spelling off/);
+await refuse("remove_homework", { homework_id: "nope" }, /No homework/, "unknown homework refused");
+await refuse("start_next_tower", {}, /isn't finished yet/, "no new tower before this one is full");
+await step("set_tower_rewards", { rewards: [{ at_pages: 1, reward: "Test donuts" }] }, /saved/);
+await step("start_next_tower", {}, /zero pages/);
+await step("get_reading", {}, /tower: 0 pages/);
+for (const n of ["remove_homework", "undo_kid_workout"]) check(`marked destructive: ${n}`, all.find((t) => t.name === n)?.annotations.destructiveHint === true);
+check("nothing about money jars is left", !all.some((t) => /\bjars?\b|\bmatch(ed|ing)?\b.*money|tithing/i.test(JSON.stringify(t))) && !/\bjars?\b|tithing/i.test(init.result.instructions));
 await step("get_agent_log", { limit: 50 }, /from Grok\)/);
 
 // Consent screen

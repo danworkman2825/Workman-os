@@ -14,7 +14,7 @@ export interface FamilyData {
   completionsSince(dateISO: string): Promise<{ responsibilityId: string; onDate: string }[]>;
   gigStep(gigId: string, personId: string, step: "claim" | "done" | "release"): Promise<void>;
   payGig(gigId: string): Promise<void>;
-  addGig(g: { title: string; payCents: number; pillar: Gig["pillar"]; forPerson: string | null; goalId: string | null; dueLabel: string | null }): Promise<void>;
+  addGig(g: { title: string; payCents: number; pillar: Gig["pillar"]; forPerson: string | null; goalId: string | null; dueLabel: string | null; repeats?: boolean }): Promise<void>;
   removeGig(id: string): Promise<void>;
   saveGoal(g: { id?: string; personId: string | null; title: string; detail: string | null; targetCents: number | null; pillar: Goal["pillar"]; targetCount?: number | null; bestCount?: number | null; targetPoints?: number | null; bonusPoints?: number; reward?: string | null }): Promise<void>;
   /** Points toward each active points goal, by goal id. */
@@ -161,7 +161,7 @@ const supaData: FamilyData = {
   async addGig(x) {
     const sb = await supabaseServer();
     check(await sb.from("wos_gigs").insert({
-      family_id: await fam(sb), title: x.title, pay_cents: x.payCents, pillar: x.pillar, for_person: x.forPerson, goal_id: x.goalId, due_label: x.dueLabel,
+      family_id: await fam(sb), title: x.title, pay_cents: x.payCents, pillar: x.pillar, for_person: x.forPerson, goal_id: x.goalId, due_label: x.dueLabel, repeats: x.repeats ?? false,
     }));
   },
   async removeGig(id) {
