@@ -1,5 +1,5 @@
 import "server-only";
-import { addBook, countBook, finishBook, notYet, rewardGiven, saveMarks } from "@/app/read/actions";
+import { addBook, countBook, finishBook, nextTower, notYet, rewardGiven, saveMarks } from "@/app/read/actions";
 import { loadReading, readToMe, type Book } from "@/lib/reading";
 import type { Person } from "@/lib/types";
 import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } from "../registry";
@@ -149,4 +149,26 @@ const givenTool: AgentTool = {
   },
 };
 
-export const readingTools: AgentTool[] = [getReading, startBookTool, finishBookTool, countTool, rewardsTool, givenTool];
+const nextTowerTool: AgentTool = {
+  name: "start_next_tower",
+  status: "Starting the next tower",
+  pillar: "mind",
+  description: "Parents: once the family book tower is full, start a new one at zero pages with the same rewards. Finished books stay on everyone's list. Can't be undone. The parent taps Confirm first.",
+  input_schema: { type: "object", properties: {}, additionalProperties: false },
+  access: { parent: "confirm" },
+  async preview() {
+    await fullTower();
+    return "Start the next book tower at zero pages";
+  },
+  async run() {
+    await fullTower();
+    await nextTower();
+    return { content: "Started the next book tower at zero pages.", summary: "Started the next book tower" };
+  },
+};
+async function fullTower() {
+  const { progress } = await loadReading();
+  if (!progress.full) throw new ToolInputError(`This tower isn't finished yet: ${nf(progress.pages)} pages so far.`);
+}
+
+export const readingTools: AgentTool[] = [getReading, startBookTool, finishBookTool, countTool, rewardsTool, givenTool, nextTowerTool];

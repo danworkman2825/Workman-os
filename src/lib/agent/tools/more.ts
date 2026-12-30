@@ -1,5 +1,5 @@
 import "server-only";
-import { addHomework, checkHomework, noHomeworkToday, setHomeworkDone } from "@/app/homework-actions";
+import { addHomework, checkHomework, noHomeworkToday, removeHomework, setHomeworkDone } from "@/app/homework-actions";
 import { answerPrize, askForPrize } from "@/app/prize-actions";
 import { logTraining } from "@/app/train/actions";
 import { todayISO, weekStartISO } from "@/lib/dates";
@@ -233,6 +233,29 @@ const doneHw: AgentTool = {
     return { content: `${item.subject} marked ${done ? "done" : "not done"}.`, summary: `${done ? "Finished" : "Reopened"} homework: ${item.subject}` };
   },
 };
+
+const removeHw: AgentTool = {
+  name: "remove_homework",
+  status: "Taking homework off the list",
+  pillar: "mind",
+  description: "Take a homework item off the list, for one written down by mistake. It can't be brought back. Get the id from get_homework. The parent taps Confirm first.",
+  input_schema: { type: "object", properties: { homework_id: { type: "string" } }, required: ["homework_id"], additionalProperties: false },
+  access: { parent: "confirm" },
+  async preview(ctx, input) {
+    const item = await homeworkItem(input);
+    return `Take "${item.subject}" off ${name(ctx, item.personId)}'s homework`;
+  },
+  async run(ctx, input) {
+    const item = await homeworkItem(input);
+    await removeHomework(item.id);
+    return { content: `Took ${item.subject} off ${name(ctx, item.personId)}'s homework.`, summary: `Removed homework for ${name(ctx, item.personId)}: ${item.subject}` };
+  },
+};
+async function homeworkItem(input: Record<string, unknown>) {
+  const item = (await homework.items("1970-01-01")).find((i) => i.id === read.str(input, "homework_id", 80));
+  if (!item) throw new ToolInputError("No homework with that id. Call get_homework.");
+  return item;
+}
 
 const noHw: AgentTool = {
   name: "no_homework_today",
@@ -541,7 +564,7 @@ const pulse: AgentTool = {
 
 export const moreTools: AgentTool[] = [
   getPrizes, askPrize, answerPrizeAsk, addPrize, removePrize, givePoints,
-  getHomework, addHw, doneHw, noHw, checkHw,
+  getHomework, addHw, doneHw, removeHw, noHw, checkHw,
   logSet, finishWorkout, liftHistory,
   logTrainingTool,
   checkinQuestions, getCheckins, saveCheckinTool, pulse,
