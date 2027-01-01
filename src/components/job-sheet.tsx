@@ -3,19 +3,19 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { removeJob, saveJob } from "@/app/actions";
 import { Avatar } from "@/components/ui";
-import { DAY_NAMES, EVERY_DAY, PARTS, partWord, sameDays, SCHOOL_DAYS, WEEKENDS } from "@/lib/jobs";
+import { cleanPoints, DAY_NAMES, EVERY_DAY, PARTS, partWord, sameDays, SCHOOL_DAYS, WEEKENDS } from "@/lib/jobs";
 import { PILLAR_LABEL, PILLARS, type Part, type Pillar, type Responsibility } from "@/lib/types";
 
 export type Kid = { id: string; name: string; initials: string; color: string };
-export type Draft = { id: string | null; title: string; personId: string; part: Part; days: number[]; onceAWeek: boolean; pillar: Pillar; house: boolean; fitness: boolean };
+export type Draft = { id: string | null; title: string; personId: string; part: Part; days: number[]; onceAWeek: boolean; pillar: Pillar; house: boolean; fitness: boolean; points: number };
 
 export const toDraft = (j: Responsibility): Draft => ({
-  id: j.id, title: j.title, personId: j.personId, part: j.part, days: j.days ?? (j.part === "weekly" ? [] : EVERY_DAY), onceAWeek: j.part === "weekly" && !j.days, pillar: j.pillar, house: j.house, fitness: j.fitness,
+  id: j.id, title: j.title, personId: j.personId, part: j.part, days: j.days ?? (j.part === "weekly" ? [] : EVERY_DAY), onceAWeek: j.part === "weekly" && !j.days, pillar: j.pillar, house: j.house, fitness: j.fitness, points: j.points,
 });
 
 /** A new job for someone, starting on a time of day. Every day unless it's a once-a-week one. */
 export const blankJob = (personId: string, part: Part, onceAWeek = false): Draft => ({
-  id: null, title: "", personId, part, days: onceAWeek ? [] : EVERY_DAY, onceAWeek, pillar: "character", house: false, fitness: false,
+  id: null, title: "", personId, part, days: onceAWeek ? [] : EVERY_DAY, onceAWeek, pillar: "character", house: false, fitness: false, points: 1,
 });
 
 const chip = (on: boolean) => `min-h-11 rounded-full border px-3 text-[14px] font-bold ${on ? "border-inv bg-inv text-oninv" : "border-ring bg-card"}`;
@@ -44,8 +44,9 @@ export function JobSheet({ start, kids = [], onlyFor, pillars, onClose, onSaved,
   const save = () => {
     if (!d.title.trim()) return setError("Give the job a name.");
     if (!d.onceAWeek && !d.days.length) return setError("Pick at least one day.");
+    if (cleanPoints(d.points) === null) return setError("Points need to be a whole number from 0 to 100.");
     run(async () => {
-      const r = await saveJob(d.id, { title: d.title, personId: d.personId, part: d.part, days: d.onceAWeek ? null : d.days, pillar: pillars ? d.pillar : undefined, house: d.house, fitness: d.fitness })
+      const r = await saveJob(d.id, { title: d.title, personId: d.personId, part: d.part, days: d.onceAWeek ? null : d.days, pillar: pillars ? d.pillar : undefined, house: d.house, fitness: d.fitness, points: d.points })
         .catch(() => ({ ok: false as const, reason: "That didn't save. Check your connection and try again." }));
       if (r.ok) onSaved(d.id ? "Saved" : "Added", d);
       else setError(r.reason);
@@ -89,6 +90,21 @@ export function JobSheet({ start, kids = [], onlyFor, pillars, onClose, onSaved,
           enterKeyHint="done"
           className="mt-2 w-full rounded-btn border border-ring bg-canvas px-3.5 py-3 text-[17px] font-semibold"
         />
+
+        <label className="mt-4 block text-[14px] font-bold" htmlFor="job-points">Points</label>
+        <input
+          id="job-points"
+          value={Number.isFinite(d.points) ? String(d.points) : ""}
+          inputMode="numeric"
+          onChange={(e) => {
+            const raw = e.target.value.replace(/\D/g, "");
+            set({ points: raw === "" ? Number.NaN : Number(raw) });
+          }}
+          placeholder="1"
+          autoComplete="off"
+          className="mt-2 w-full rounded-btn border border-ring bg-canvas px-3.5 py-3 text-[17px] font-semibold"
+        />
+        <p className="mt-1.5 text-[14px] text-muted">Most jobs are 1. A bigger job can be worth more.</p>
 
         {!onlyFor && <fieldset className="mt-4">
           <legend className="text-[14px] font-bold">Who</legend>

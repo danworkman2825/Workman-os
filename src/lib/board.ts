@@ -30,14 +30,14 @@ export async function getDays(): Promise<PersonDay[]> {
     // Homework is an evening job on school days, done when the list is clear or there's none today.
     if (hw && hasHomework(person))
       items.push({
-        id: `hw:${person.id}`, personId: person.id, title: "Homework", pillar: "mind", part: "evening", days: null, since: null, sortOrder: -1, house: false, fitness: false,
+        id: `hw:${person.id}`, personId: person.id, title: "Homework", pillar: "mind", part: "evening", days: null, since: null, sortOrder: -1, house: false, fitness: false, points: 1,
         done: homeworkDone(person.id, hw.items, hw.days, today),
       });
     // On a planned workout day the workout is part of the day too, next to the kid's fitness jobs.
     const workout = workoutToday(training.get(person.id));
     if (workout)
       items.push({
-        id: `tr:${person.id}`, personId: person.id, title: workout.session.title, pillar: "vitality", part: "evening", days: null, since: null, sortOrder: 0, house: false, fitness: true,
+        id: `tr:${person.id}`, personId: person.id, title: workout.session.title, pillar: "vitality", part: "evening", days: null, since: null, sortOrder: 0, house: false, fitness: true, points: 1,
         done: workout.done,
       });
     const daily = items.filter((i) => !isOnceAWeek(i));

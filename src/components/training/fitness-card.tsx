@@ -20,7 +20,7 @@ export function FitnessCard({ day, title }: { day: PersonDay | null; title: stri
       </div>
       <ul className="mt-1">
         {items.map((i) => (
-          <TaskRow key={i.id} id={i.id} title={isOnceAWeek(i) ? `${i.title} (any day this week)` : i.title} done={i.done} />
+          <TaskRow key={i.id} id={i.id} title={isOnceAWeek(i) ? `${i.title} (any day this week)` : i.title} done={i.done} points={i.points} />
         ))}
       </ul>
     </Card>

@@ -35,7 +35,7 @@ export function KidsRow({ days, goals, points }: { days: PersonDay[]; goals: Goa
   );
 }
 
-/** One goal per kid: X points earns a reward. 1 point per job checked off. */
+/** One goal per kid: X points earns a reward. Each job adds its own points. */
 export function GoalsCard({ kids, goals, points }: { kids: Person[]; goals: Goal[]; points: Map<string, number> }) {
   const reached = kids
     .map((k) => ({ k, g: goals.find((g) => g.personId === k.id && g.targetPoints) }))
@@ -44,7 +44,7 @@ export function GoalsCard({ kids, goals, points }: { kids: Person[]; goals: Goal
     <Card className="p-4">
       <div id="goals" className="flex items-baseline justify-between">
         <p className="eyebrow">Goals</p>
-        <span className="text-xs font-bold text-muted">1 point per job done</span>
+        <span className="text-xs font-bold text-muted">Each job adds its points</span>
       </div>
       {reached.map(({ k, g }) => (
         <div key={k.id} className="mt-2 flex items-center gap-3 rounded-card border border-ink p-3">

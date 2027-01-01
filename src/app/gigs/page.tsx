@@ -28,7 +28,7 @@ export default async function Gigs() {
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5d3ce]">Family goal · {familyGoal.title}</p>
           <p className="display mt-1 text-[32px]">{num(familyGoal.points)} <span className="text-[18px] text-[#c5d3ce]">of {num(familyGoal.target)} points</span></p>
           <div className="mt-3"><VoltBar pct={familyGoal.pct} /></div>
-          <p className="mt-3 text-[14px] text-[#c5d3ce]">{familyGoal.full ? "All filled up. You earned it!" : `${num(familyGoal.left)} to go. Every job anyone checks off adds a point.`}</p>
+          <p className="mt-3 text-[14px] text-[#c5d3ce]">{familyGoal.full ? "All filled up. You earned it!" : `${num(familyGoal.left)} to go. Every job anyone checks off adds that job's points.`}</p>
         </InkCard>
       ) : null}
 

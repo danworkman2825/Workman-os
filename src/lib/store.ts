@@ -3,7 +3,7 @@ import { todayISO, weekStartISO } from "./dates";
 import { DEMO_PIN, SEED_PEOPLE, SEED_RESPONSIBILITIES } from "./seed";
 import { cache } from "react";
 import { authUserId, hasSupabase, supabaseServer } from "./supabase";
-import { cleanDays, isOnceAWeek } from "./jobs";
+import { cleanDays, DEFAULT_JOB_POINTS, isOnceAWeek } from "./jobs";
 import type { Mood, Part, Person, Pillar, RemovedJob, Responsibility } from "./types";
 
 /** Everything the screens need. One implementation per backend. */
@@ -26,7 +26,7 @@ export interface Store {
   restoreResponsibility(id: string): Promise<void>;
 }
 
-export type JobInput = { personId: string; title: string; pillar: Pillar; part: Part; days: number[] | null; house: boolean; fitness: boolean };
+export type JobInput = { personId: string; title: string; pillar: Pillar; part: Part; days: number[] | null; house: boolean; fitness: boolean; points?: number };
 
 /** The job after an edit. A new kid or new days start counting today, so past days (and streaks) don't change. */
 function edited(r: Responsibility, patch: Partial<JobInput>): Responsibility {
@@ -83,7 +83,7 @@ const demoStore: Store = {
     demo.moods.set(`${personId}|${todayISO()}`, mood);
   },
   async addResponsibility(input) {
-    demo.resp.push({ ...input, days: cleanDays(input.part, input.days), since: todayISO(), id: `r${Date.now()}`, sortOrder: demo.resp.length });
+    demo.resp.push({ ...input, points: input.points ?? DEFAULT_JOB_POINTS, days: cleanDays(input.part, input.days), since: todayISO(), id: `r${Date.now()}`, sortOrder: demo.resp.length });
   },
   async removeResponsibility(id) {
     const r = demo.resp.find((x) => x.id === id);
@@ -146,11 +146,17 @@ const supaMe = cache(async (): Promise<Person | null> => {
   return people.find((p) => p.id === id) ?? null;
 });
 
-const JOB_COLS = "id, person_id, title, pillar, part, days, since, sort_order, house, fitness";
-type JobRow = { id: string; person_id: string; title: string; pillar: Pillar; part: Part; days: number[] | null; since: string | null; sort_order: number; house: boolean; fitness: boolean };
+const JOB_COLS = "id, person_id, title, pillar, part, days, since, sort_order, house, fitness, points";
+const JOB_COLS_LEGACY = "id, person_id, title, pillar, part, days, since, sort_order, house, fitness";
+type JobRow = { id: string; person_id: string; title: string; pillar: Pillar; part: Part; days: number[] | null; since: string | null; sort_order: number; house: boolean; fitness: boolean; points?: number | null };
 const toJob = (r: JobRow): Responsibility => ({
-  id: r.id, personId: r.person_id, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, sortOrder: r.sort_order, house: r.house, fitness: r.fitness,
+  id: r.id, personId: r.person_id, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, sortOrder: r.sort_order, house: r.house, fitness: r.fitness, points: r.points ?? DEFAULT_JOB_POINTS,
 });
+/** True when the points column isn't in the database yet (code deployed before the migration). */
+function missingPoints(e: unknown) {
+  const code = (e as { code?: string })?.code ?? "";
+  return code === "42703" || code === "PGRST204";
+}
 /** Row security hides a refused write as "no rows", so check that one really changed. */
 function changed(res: { data: unknown[] | null; error: unknown }) {
   if (res.error) throw res.error;
@@ -162,11 +168,10 @@ const supaStore: Store = {
   me: () => supaMe(),
   async responsibilities() {
     const sb = await supabaseServer();
-    const { data, error } = await sb
-      .from("wos_responsibilities")
-      .select(JOB_COLS)
-      .eq("active", true)
-      .order("sort_order");
+    const first = await sb.from("wos_responsibilities").select(JOB_COLS).eq("active", true).order("sort_order");
+    if (!first.error) return ((first.data ?? []) as JobRow[]).map(toJob);
+    if (!missingPoints(first.error)) throw first.error;
+    const { data, error } = await sb.from("wos_responsibilities").select(JOB_COLS_LEGACY).eq("active", true).order("sort_order");
     if (error) throw error;
     return ((data ?? []) as JobRow[]).map(toJob);
   },
@@ -214,7 +219,7 @@ const supaStore: Store = {
   async addResponsibility(input) {
     const sb = await supabaseServer();
     const { data: fam } = await sb.rpc("wos_my_family_id");
-    const { error } = await sb.from("wos_responsibilities").insert({
+    const row = {
       family_id: fam,
       person_id: input.personId,
       title: input.title,
@@ -225,8 +230,15 @@ const supaStore: Store = {
       sort_order: 100,
       house: input.house,
       fitness: input.fitness,
-    });
-    if (error) throw error;
+      points: input.points ?? DEFAULT_JOB_POINTS,
+    };
+    const { error } = await sb.from("wos_responsibilities").insert(row);
+    if (!error) return;
+    if (!missingPoints(error) || row.points !== DEFAULT_JOB_POINTS) throw error;
+    const { points, ...legacy } = row;
+    void points;
+    const retry = await sb.from("wos_responsibilities").insert(legacy);
+    if (retry.error) throw retry.error;
   },
   async removeResponsibility(id) {
     const sb = await supabaseServer();
@@ -234,27 +246,38 @@ const supaStore: Store = {
   },
   async editResponsibility(id, patch) {
     const sb = await supabaseServer();
-    const { data, error } = await sb.from("wos_responsibilities").select(JOB_COLS).eq("id", id).eq("active", true).maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error("No job with that id.");
-    const r = edited(toJob(data as JobRow), patch);
-    changed(
-      await sb
-        .from("wos_responsibilities")
-        .update({ person_id: r.personId, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, house: r.house, fitness: r.fitness })
-        .eq("id", id)
-        .select("id"),
-    );
+    let loaded = await sb.from("wos_responsibilities").select(JOB_COLS).eq("id", id).eq("active", true).maybeSingle();
+    if (loaded.error && missingPoints(loaded.error)) {
+      loaded = await sb.from("wos_responsibilities").select(JOB_COLS_LEGACY).eq("id", id).eq("active", true).maybeSingle();
+    }
+    if (loaded.error) throw loaded.error;
+    if (!loaded.data) throw new Error("No job with that id.");
+    const r = edited(toJob(loaded.data as JobRow), patch);
+    const row = { person_id: r.personId, title: r.title, pillar: r.pillar, part: r.part, days: r.days, since: r.since, house: r.house, fitness: r.fitness, points: r.points };
+    const saved = await sb.from("wos_responsibilities").update(row).eq("id", id).select("id");
+    if (!saved.error) {
+      changed(saved);
+      return;
+    }
+    if (!missingPoints(saved.error) || r.points !== DEFAULT_JOB_POINTS) throw saved.error;
+    const { points, ...legacy } = row;
+    void points;
+    changed(await sb.from("wos_responsibilities").update(legacy).eq("id", id).select("id"));
   },
   async removedResponsibilities() {
     const sb = await supabaseServer();
-    const { data, error } = await sb
+    const first = await sb
       .from("wos_responsibilities")
       .select(`${JOB_COLS}, removed_at`)
       .eq("active", false)
       .order("removed_at", { ascending: false, nullsFirst: false });
-    if (error) throw error;
-    return ((data ?? []) as (JobRow & { removed_at: string | null })[]).map((r) => ({ ...toJob(r), removedAt: r.removed_at }));
+    const rows = !first.error
+      ? first
+      : missingPoints(first.error)
+        ? await sb.from("wos_responsibilities").select(`${JOB_COLS_LEGACY}, removed_at`).eq("active", false).order("removed_at", { ascending: false, nullsFirst: false })
+        : first;
+    if (rows.error) throw rows.error;
+    return ((rows.data ?? []) as (JobRow & { removed_at: string | null })[]).map((r) => ({ ...toJob(r), removedAt: r.removed_at }));
   },
   async restoreResponsibility(id) {
     const sb = await supabaseServer();

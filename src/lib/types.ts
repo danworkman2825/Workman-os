@@ -29,6 +29,8 @@ export type Responsibility = {
   house: boolean;
   /** Checked off on the kid's training page instead of the daily list. Still part of finishing the day. */
   fitness: boolean;
+  /** Points this job is worth when checked off. Default 1. Goal totals use the job's current value. */
+  points: number;
 };
 
 export type RemovedJob = Responsibility & { removedAt: string | null };
@@ -75,7 +77,7 @@ export type Goal = {
   targetCount: number | null;
   bestCount: number | null;
   dueOn: string | null;
-  /** Points goals: every job checked off counts 1 point from startedOn. The family goal counts everyone's. */
+  /** Points goals: each job checked off adds that job's points from startedOn. The family goal counts everyone's. */
   targetPoints: number | null;
   reward: string | null;
   /** Points a parent put in by hand: a head start or a bonus. */

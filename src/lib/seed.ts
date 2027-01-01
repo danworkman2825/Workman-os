@@ -64,6 +64,7 @@ export const SEED_RESPONSIBILITIES: Responsibility[] = rows.map(([personId, titl
   sortOrder: i,
   house: pillar === "legacy",
   fitness: pillar === "vitality" && title !== "Brush teeth",
+  points: 1,
 }));
 
 /** Demo PIN for everyone who has one, until Supabase is connected. */

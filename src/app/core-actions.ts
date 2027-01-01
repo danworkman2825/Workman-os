@@ -23,7 +23,7 @@ export async function toggleFeature(key: Extra, on: boolean) {
   revalidatePath("/", "layout");
 }
 
-/** One goal per kid: X points (1 per job done) earns a reward. Saving starts the count over. */
+/** One goal per kid: X points (each job adds its own points) earns a reward. Saving starts the count over. */
 export async function savePointsGoal(form: FormData) {
   await requireParent();
   const personId = text(form.get("personId"));

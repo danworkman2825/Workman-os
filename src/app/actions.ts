@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { canActFor, currentParent, startActingAs, stopActing, viewer } from "@/lib/acting";
 import { notify } from "@/lib/push";
 import { hasSupabase, supabaseServer } from "@/lib/supabase";
-import { EVERY_DAY, isOnceAWeek, PARTS } from "@/lib/jobs";
+import { cleanPoints, DEFAULT_JOB_POINTS, EVERY_DAY, isOnceAWeek, PARTS } from "@/lib/jobs";
 import { store } from "@/lib/store";
 import { family } from "@/lib/family";
 import { finishDayIfDone } from "@/lib/day-done";
@@ -78,7 +78,7 @@ async function requireParent() {
   if (!(await currentParent())) throw new Error("Parents only.");
 }
 
-export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar; house: boolean; fitness: boolean };
+export type JobForm = { personId: string; title: string; part: Part; days: number[] | null; pillar?: Pillar; house: boolean; fitness: boolean; points?: number };
 type Saved = { ok: true } | { ok: false; reason: string };
 
 async function jobChange(work: () => Promise<void>): Promise<Saved> {
@@ -104,7 +104,9 @@ export async function saveJob(id: string | null, form: JobForm): Promise<Saved> 
   // Not cleanDays: it turns all seven days into null ("every day"), which isn't the same as none picked.
   if (form.days && !form.days.some((d) => EVERY_DAY.includes(d))) return { ok: false, reason: "Pick at least one day." };
   const pillar = form.pillar && PILLARS.includes(form.pillar) ? form.pillar : undefined;
-  const job = { personId: kid.id, title, part: form.part, days: form.days, house: form.house === true, fitness: form.fitness === true };
+  const points = form.points === undefined ? (id ? undefined : DEFAULT_JOB_POINTS) : cleanPoints(form.points);
+  if (form.points !== undefined && points === null) return { ok: false, reason: "Points need to be a whole number from 0 to 100." };
+  const job = { personId: kid.id, title, part: form.part, days: form.days, house: form.house === true, fitness: form.fitness === true, ...(points !== undefined && points !== null ? { points } : {}) };
   return jobChange(() =>
     id ? store.editResponsibility(id, pillar ? { ...job, pillar } : job) : store.addResponsibility({ ...job, pillar: pillar ?? "character" }),
   );

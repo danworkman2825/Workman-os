@@ -51,7 +51,7 @@ export function JobsEditor({ kids, jobs, removedCount, pillars }: { kids: Kid[];
                   <li key={j.id} className="flex items-center gap-3 border-t border-line py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[16px] font-bold">{j.title}</p>
-                      <p className="text-[14px] text-muted">{whenLabel(j)}{j.fitness ? " · Training page" : ""}</p>
+                      <p className="text-[14px] text-muted">{whenLabel(j)}{j.fitness ? " · Training page" : ""}{j.points !== 1 ? ` · ${j.points} pts` : ""}</p>
                     </div>
                     <button onClick={() => setDraft(toDraft(j))} aria-label={`Edit ${j.title}`} className="min-h-11 flex-none rounded-full border border-ring px-4 text-[14px] font-bold">Edit</button>
                   </li>

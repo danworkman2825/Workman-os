@@ -58,7 +58,7 @@ export default async function Manage() {
   const goalRow = goals.find((g) => g.personId === null);
   const familyGoal = familyGoalProgress(goals, goalPts);
   const kidIds = new Set(kids.map((k) => k.id));
-  const weekPoints = jobs.filter((j) => kidIds.has(j.personId)).reduce((n, j) => n + (j.days?.length ?? (j.part === "weekly" ? 1 : 7)), 0);
+  const weekPoints = jobs.filter((j) => kidIds.has(j.personId)).reduce((n, j) => n + (j.days?.length ?? (j.part === "weekly" ? 1 : 7)) * j.points, 0);
   const active = gigs.filter((g) => g.status === "open" || g.status === "claimed");
 
   return (
@@ -160,7 +160,7 @@ export default async function Manage() {
           <input type="hidden" name="pillar" value="legacy" />
           <SubmitButton pending="Saving" className={`${volt} ${goalRow ? "self-end" : "col-span-2"}`}>{goalRow ? "Save" : "Set goal"}</SubmitButton>
         </form>
-        <p className="mt-2 text-xs text-muted">1 point for every job anyone checks off, plus any points from gigs. It counts for their own goal too. All the kids&apos; jobs together are about {num(weekPoints)} points a week.</p>
+        <p className="mt-2 text-xs text-muted">Each job anyone checks off adds that job&apos;s points, plus any points from gigs. It counts for their own goal too. All the kids&apos; jobs together are about {num(weekPoints)} points a week.</p>
       </Card>
 
       {/* Come, Follow Me */}

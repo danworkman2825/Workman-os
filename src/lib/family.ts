@@ -35,7 +35,7 @@ function seedDemo(): Demo {
   const at = (h: number) => new Date(Date.now() + h * 3600 * 1000).toISOString();
   return {
     goals: [
-      { id: "g1", personId: null, title: "Family trip", detail: "Our next big trip. Every job adds a point.", pillar: "legacy", targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 500, bonusPoints: 375, reward: null, startedOn: null, reachedAt: null },
+      { id: "g1", personId: null, title: "Family trip", detail: "Our next big trip. Every job adds its points.", pillar: "legacy", targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 500, bonusPoints: 375, reward: null, startedOn: null, reachedAt: null },
       { id: "g2", personId: "rocky", title: "Pick Friday's dinner and movie", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 50, bonusPoints: 0, reward: "Pick Friday's dinner and movie", startedOn: null, reachedAt: null },
       { id: "g3", personId: "leo", title: "Day off from dishes", detail: null, pillar: null, targetCents: null, savedCents: 0, targetCount: null, bestCount: null, dueOn: null, targetPoints: 60, bonusPoints: 0, reward: "A Saturday with no dishes", startedOn: null, reachedAt: null },
     ],

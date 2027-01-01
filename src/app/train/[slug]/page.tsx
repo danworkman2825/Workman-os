@@ -90,7 +90,7 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
           <div className={COL}>
             <WeekStrip a={a} slug={slug} />
             {anyDay.length > 0 && (
-              <Card className="px-4 pb-1 pt-4"><span className="eyebrow">Any day this week</span><ul>{anyDay.map((i) => <TaskRow key={i.id} id={i.id} title={i.title} done={i.done} />)}</ul></Card>
+              <Card className="px-4 pb-1 pt-4"><span className="eyebrow">Any day this week</span><ul>{anyDay.map((i) => <TaskRow key={i.id} id={i.id} title={i.title} done={i.done} points={i.points} />)}</ul></Card>
             )}
             <nav className="flex flex-wrap justify-center gap-x-6 text-[15px] font-bold text-muted" aria-label="More">
               {[["?tab=log", "What I've done"], ["?tab=records", "My records"], ["/own", "Make my own"]].map(([to, label]) => <Link key={to} href={`/train/${slug}${to}`} className="flex min-h-[44px] items-center underline underline-offset-4">{label}</Link>)}
