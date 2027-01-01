@@ -21,7 +21,7 @@ import { TaskRow } from "./task-row";
 /** The school's own site. Until the exact address is set, this is the page where you search for your district. */
 const SCHOOL_URL = process.env.SCHOOL_PORTAL_URL || "https://infinitecampus.com/audience/parents-students/login-search";
 
-const TILE = "relative flex min-h-0 min-w-0 flex-col rounded-[24px] p-4";
+const TILE = "relative flex min-h-0 min-w-0 flex-col rounded-card p-4";
 const PLAIN = `${TILE} border border-line bg-card`;
 const GOAL = `${TILE} border border-[#1f9e6e]/25 bg-[color-mix(in_srgb,#1f9e6e_12%,var(--wos-card))]`;
 
@@ -84,9 +84,10 @@ export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clea
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[1.15fr_1.35fr_1fr_0.72fr] gap-3 [@media(max-height:720px)]:grid-rows-[0.95fr_1.5fr_1fr_0.7fr]">
         <GlanceTile
           title="Jobs"
-          className={`${TILE} col-span-2 justify-center border border-line bg-[#111214] text-white`}
+          className={`${TILE} isolate col-span-2 justify-center overflow-hidden bg-pine text-[#f9faf6]`}
           tile={
             <span className="flex items-center gap-5">
+              <span aria-hidden className="absolute -right-10 -top-10 -z-10 h-36 w-36 rounded-full border border-dashed border-volt/30" />
               <JobRing done={jobs.done} total={jobs.total} />
               <span className="min-w-0 flex-1">
                 <span className="eyebrow block !text-volt">Jobs</span>
@@ -107,12 +108,12 @@ export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clea
           ))}
         </GlanceTile>
 
-        <section className={`${TILE} bg-volt text-onvolt`}>
-          <Link href={train.href} className="absolute inset-0 rounded-[24px]" aria-label={`Training: ${train.title}`} />
-          <span className="eyebrow !text-onvolt">Train</span>
+        <section className={PLAIN}>
+          <Link href={train.href} className="absolute inset-0 rounded-card" aria-label={`Training: ${train.title}`} />
+          <span className="eyebrow">Train</span>
           <span className="display mt-2 line-clamp-2 flex-none text-[24px]">{train.title}</span>
           <span className="mt-auto text-[15px] font-semibold">{train.sub}</span>
-          {train.start && <Link href={train.start} className="relative mt-2 rounded-btn bg-[#111214] py-3 text-center text-[15px] font-extrabold text-white active:scale-[0.98]">Start</Link>}
+          {train.start && <Link href={train.start} className="relative mt-2 rounded-btn bg-volt py-3 text-center text-[15px] font-extrabold text-onvolt active:scale-[0.98]">Start</Link>}
         </section>
 
         <Link href="/calendar" className={`${PLAIN} transition active:scale-[0.98]`}>
@@ -198,7 +199,7 @@ function JobRing({ done, total }: { done: number; total: number }) {
   const r = 44, c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 104 104" className="h-[104px] w-[104px] flex-none [@media(max-height:720px)]:h-[84px] [@media(max-height:720px)]:w-[84px]" role="img" aria-label={`${done} of ${total} jobs done`}>
-      <circle cx="52" cy="52" r={r} fill="none" stroke="#33373a" strokeWidth="12" />
+      <circle cx="52" cy="52" r={r} fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="12" />
       {done > 0 && <circle cx="52" cy="52" r={r} fill="none" stroke="#D4FF3A" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(c * done) / total} ${c}`} transform="rotate(-90 52 52)" />}
       <text x="52" y="61" textAnchor="middle" fill="#fff" className="display" fontSize="26">{done}/{total}</text>
     </svg>

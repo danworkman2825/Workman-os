@@ -3,7 +3,7 @@ import { isSlug, nameFrom } from "@/lib/own-app";
 export async function GET(_: Request, { params }: RouteContext<"/my/[slug]/manifest">) {
   const { slug } = await params;
   if (!isSlug(slug)) return new Response("Not found", { status: 404 });
-  const icon = (size: number, purpose: string) => ({ src: `/my/${slug}/icon?size=${size}`, sizes: `${size}x${size}`, type: "image/png", purpose });
+  const icon = (size: number, purpose: string) => ({ src: `/my/${slug}/icon?v=2&size=${size}`, sizes: `${size}x${size}`, type: "image/png", purpose });
   return Response.json(
     {
       id: `/my/${slug}`,
