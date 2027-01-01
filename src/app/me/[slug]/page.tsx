@@ -34,6 +34,7 @@ import { hasGames } from "@/lib/games/dinos";
 import { hatches } from "@/lib/games/hatches";
 import { trailFor } from "@/lib/games/trail";
 import { Trail } from "./trail";
+import { Glance } from "./glance";
 
 /** Today's list in order. "Any time" jobs with set days are due today; once-a-week ones can wait. */
 const GROUPS: { key: Part | "week"; label: string; has: (i: DayItem) => boolean }[] = [
@@ -128,6 +129,30 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
   const people = await store.people();
   const color = colorFor(me.id, people);
   const theme = themeFor(me.slug);
+
+  // A teen's own phone gets their own app: everything at a glance. Parents and the kitchen iPad keep the full page.
+  if (me.role === "teen" && viewerMe?.id === me.id) {
+    const [hwItems, hwDays] = await hwP;
+    const hwDay = hwDays.find((x) => x.personId === me.id && x.onDate === hwToday);
+    return (
+      <Glance
+        day={day}
+        people={people}
+        groups={groups}
+        jobs={{ done: choresDone, total: daily.length, next: nextUp(chores, now) ?? null }}
+        athlete={athlete}
+        fitLeft={fit.filter((i) => !i.done && !isOnceAWeek(i) && !i.id.startsWith("tr:")).length}
+        clear={clear}
+        streak={streak}
+        gigs={{ mine, open, points: gigPts }}
+        money={{ total: money, recent: myEarned }}
+        goal={goal ? { goal, points: pts } : null}
+        familyGoal={familyGoal}
+        homework={{ today: hwToday, items: hwItems.filter((i) => i.personId === me.id), none: Boolean(hwDay?.noHomework), checkedBy: hwDay?.checkedBy ?? null }}
+        on={on}
+      />
+    );
+  }
   const nextItem =
     nextUp(day.items.filter((i) => !i.id.startsWith("hw:")), now);
   const goalLeft = goal?.targetPoints ? Math.max(0, goal.targetPoints - pts) : null;

@@ -160,7 +160,21 @@ export function Nav({ tabs, more = [] }: { tabs: NavItem[]; more?: NavItem[] }) 
   );
 }
 
+/** For someone whose own screen is their menu: one button back to it, and nothing on that screen itself. */
+export function BackHome({ href }: { href: string }) {
+  const path = usePathname();
+  if (path === href || HIDDEN.some((p) => path.startsWith(p))) return null;
+  return (
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <Link href={href} className="mx-auto flex h-14 max-w-[640px] items-center justify-center gap-2 text-[16px] font-extrabold">
+        <span className="flex h-8 w-12 items-center justify-center rounded-full bg-volt text-onvolt"><Icon name="home" size={20} /></span>
+        My screen
+      </Link>
+    </nav>
+  );
+}
+
 /** Same height as the bar, shown for the split second before the person's tabs load. */
 export function NavPlaceholder() {
-  return <div aria-hidden="true" className="fixed inset-x-0 bottom-0 z-50 h-[calc(56px+env(safe-area-inset-bottom))] border-t border-line bg-card/95" />;
+  return <div aria-hidden="true" data-nav-placeholder className="fixed inset-x-0 bottom-0 z-50 h-[calc(56px+env(safe-area-inset-bottom))] border-t border-line bg-card/95" />;
 }

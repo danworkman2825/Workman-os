@@ -1,4 +1,4 @@
-import { Nav, type NavItem } from "@/components/nav";
+import { BackHome, Nav, type NavItem } from "@/components/nav";
 import { family } from "@/lib/family";
 import { features } from "@/lib/features";
 import { store } from "@/lib/store";
@@ -7,7 +7,8 @@ import { store } from "@/lib/store";
  * Picks the bottom menu for whoever is holding the device. The app runs as a simple core:
  * Today, Calendar, Train, Goals and Wellbeing. Features a parent switched back on show under More.
  * - Dan and Sensi: Home (family), Calendar, Train (kids), Gym (their own), Parents.
- * - Leo and the kids: Home (family), Me (their own page), Train, Calendar.
+ * - A teen: no tabs. Their own screen has it all, and other screens get one button back to it.
+ * - The kids: Home (family), Me (their own page), Train, Calendar.
  * - The kitchen iPad: Board, Gigs, Calendar, Train, Parents.
  * Rendered inside <Suspense> in the root layout so it never holds up the page.
  */
@@ -34,6 +35,9 @@ export async function NavForViewer() {
     const more = extras(false);
     return more.length ? <Nav tabs={tabs} more={[parents, ...more]} /> : <Nav tabs={[...tabs, parents]} />;
   }
+
+  // A teen's own screen is the menu. Everywhere else, one button goes back to it.
+  if (me?.role === "teen") return <BackHome href={`/me/${me.slug}`} />;
 
   if (me) {
     const forMe = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id)).length;
