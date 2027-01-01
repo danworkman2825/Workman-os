@@ -10,6 +10,7 @@ import { canActFor } from "@/lib/acting";
 import { getDay } from "@/lib/board";
 import { weekdayIndex } from "@/lib/dates";
 import { DAY_NAMES, isOnceAWeek } from "@/lib/jobs";
+import { hasGames } from "@/lib/games/dinos";
 import { store } from "@/lib/store";
 import { DOW } from "@/lib/training/customize";
 import { BODY_LABEL, fmt, fmtDelta, KID_EFFORT, sessionByKey, shortDate, type Athlete } from "@/lib/training/engine";
@@ -80,7 +81,9 @@ export default async function TrainingHome({ params, searchParams }: PageProps<"
             )}
             {today && (
               <p className="px-1 text-[17px] font-bold">
-                {dayDone ? "Workout and jobs are done. It's game time!" : today.done ? "Workout's done. Finish your jobs, then it's game time." : "Finish this and your jobs, then it's game time."}
+                {hasGames(person)
+                  ? dayDone ? "Workout and jobs are done. All your games are open!" : today.done ? "Workout's done. It opened a game on your trail!" : "Finish this and it opens a game."
+                  : dayDone ? "Workout and jobs are done. It's game time!" : today.done ? "Workout's done. Finish your jobs, then it's game time." : "Finish this and your jobs, then it's game time."}
               </p>
             )}
           </div>

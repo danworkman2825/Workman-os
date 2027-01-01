@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Volume2, X } from "lucide-react";
+import { Footprints, Volume2, X } from "lucide-react";
 import { dinoName, type Dino, type GameId } from "@/lib/games/dinos";
 import { DinoArt, HILLS, LeafArt } from "./dino-art";
 
@@ -25,7 +25,7 @@ export function say(text: string) {
   }
 }
 /** iPad and iPhone only speak after a touch, so the first touch repeats whatever was missed. */
-function useVoiceUnlock() {
+export function useVoiceUnlock() {
   useEffect(() => {
     const again = () => {
       if (!heard && lastSaid) say(lastSaid);
@@ -85,6 +85,9 @@ export function writeNumber(key: string, n: number) {
     // Private mode: progress just lasts for this visit.
   }
 }
+/** Today's one play from a job's game, and whether that game has been announced yet. */
+export const ticketKey = (personId: string, day: string, stop: string) => `wos-ticket:${personId}:${day}:${stop}`;
+export const newsKey = (personId: string, day: string, stop: string) => `wos-ticket-seen:${personId}:${day}:${stop}`;
 export const leavesToday = (personId: string, day: string) => readNumber(leafKey(personId, day));
 export const levelOf = (personId: string, game: string) => readNumber(levelKey(personId, game));
 export const MAX_LEVEL = 5;
@@ -92,10 +95,18 @@ export const MAX_LEVEL = 5;
 // ---------- The frame every game sits in. ----------
 export type BoardProps = { level: number; buddy: Dino | null; done: () => void };
 /** `dinos` is how many dinosaurs are home so far; some games open more to explore as it grows. */
-export type GameProps = { personId: string; today: string; backHref: string; buddy: Dino | null; dinos: number };
+/** `ticket` is the job that opened this game. A ticket is good for one finished game; without one, play as much as you like. */
+export type GameProps = { personId: string; today: string; backHref: string; buddy: Dino | null; dinos: number; ticket?: string | null };
 
-export function GameFrame({ id, title, rounds, personId, today, backHref, buddy, children }: GameProps & { id: GameId; title: string; rounds: number; children: (p: BoardProps) => React.ReactNode }) {
+export function GameFrame({ id, title, rounds, personId, today, backHref, buddy, ticket = null, children }: GameProps & { id: GameId; title: string; rounds: number; children: (p: BoardProps) => React.ReactNode }) {
   const [state, setState] = useState(() => ({ level: Math.min(MAX_LEVEL, levelOf(personId, id)), round: 0, run: 0, won: false, leaves: leavesToday(personId, today) }));
+  // Only a finished game uses the ticket up, so leaving halfway (or a stray tap on the X) costs nothing.
+  const [spent] = useState(() => ticket !== null && readNumber(ticketKey(personId, today, ticket)) > 0);
+  useEffect(() => {
+    if (!spent) return;
+    const t = setTimeout(() => say(PLAYED_LINE), 250);
+    return () => clearTimeout(t);
+  }, [spent]);
   useVoiceUnlock();
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -103,6 +114,7 @@ export function GameFrame({ id, title, rounds, personId, today, backHref, buddy,
     if (state.round + 1 < rounds) return setState((s) => ({ ...s, round: s.round + 1 }));
     writeNumber(levelKey(personId, id), Math.min(MAX_LEVEL, state.level + 1));
     writeNumber(leafKey(personId, today), state.leaves + 1);
+    if (ticket !== null) writeNumber(ticketKey(personId, today, ticket), 1);
     sound.win();
     say(buddy ? `You did it! A leaf for your ${dinoName(buddy)}!` : "You did it!");
     setState((s) => ({ ...s, won: true, leaves: s.leaves + 1 }));
@@ -113,7 +125,7 @@ export function GameFrame({ id, title, rounds, personId, today, backHref, buddy,
     <div className="fixed inset-0 z-[80] flex touch-none select-none flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[max(12px,env(safe-area-inset-top))] text-ink">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[30dvh] bg-[length:100%_100%] bg-bottom bg-no-repeat opacity-70" style={{ backgroundImage: HILLS }} />
       <header className="relative flex flex-none items-center gap-3 px-4 md:px-6">
-        <Link href={backHref} aria-label="Back to Dino Valley" className="grid h-14 w-14 flex-none place-items-center rounded-[18px] border border-line bg-card">
+        <Link href={backHref} aria-label="Back" className="grid h-14 w-14 flex-none place-items-center rounded-[18px] border border-line bg-card">
           <X size={28} strokeWidth={2.6} aria-hidden />
         </Link>
         <h1 className="display min-w-0 flex-1 truncate text-[19px] md:text-[28px]">{title}</h1>
@@ -124,8 +136,14 @@ export function GameFrame({ id, title, rounds, personId, today, backHref, buddy,
         </div>
       </header>
       <div key={`${state.run}-${state.round}`} className="relative flex min-h-0 flex-1 flex-col">
-        {!state.won && children({ level: state.level, buddy, done })}
+        {!state.won && !spent && children({ level: state.level, buddy, done })}
       </div>
+      {spent && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-6 bg-pine px-6 text-center text-white">
+          <h2 className="display max-w-[560px] text-[30px] md:text-[44px]">{PLAYED_LINE}</h2>
+          <BackToTrail href={backHref} />
+        </div>
+      )}
       {state.won && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-pine/95 px-6 text-center text-white">
           <Confetti />
@@ -135,12 +153,23 @@ export function GameFrame({ id, title, rounds, personId, today, backHref, buddy,
             <LeafArt className="h-8 w-8" /> {state.leaves} {state.leaves === 1 ? "leaf" : "leaves"} today
           </p>
           <div className="mt-3 flex w-full max-w-[560px] flex-col gap-3 sm:flex-row">
+            {ticket !== null ? <BackToTrail href={backHref} /> : <>
             <button onClick={again} className="display h-[72px] flex-none rounded-[22px] bg-volt sm:flex-1 text-[24px] text-onvolt active:scale-[0.97]">Play again</button>
             <Link href={backHref} className="display grid h-[72px] flex-none place-items-center rounded-[22px] bg-white/15 sm:flex-1 text-[24px] active:scale-[0.97]">Dino Valley</Link>
+            </>}
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+const PLAYED_LINE = "You played this one! Finish all your jobs to play it again.";
+function BackToTrail({ href }: { href: string }) {
+  return (
+    <Link href={href} className="display flex h-[96px] w-full max-w-[420px] flex-none items-center justify-center gap-3 rounded-[28px] bg-volt text-[26px] text-onvolt active:scale-[0.97] sm:mx-auto">
+      <Footprints size={44} aria-hidden /> My trail
+    </Link>
   );
 }
 
@@ -236,6 +265,10 @@ const never = () => () => {};
 /** A number kept on this device (a level, today's leaves). Reads 0 on the server and until the page is live. */
 export function useStoredNumber(key: string) {
   return useSyncExternalStore(never, () => readNumber(key), () => 0);
+}
+/** Several kept yes/no marks at once, as a string of 1s and 0s. Null on the server and until the page is live. */
+export function useMarks(keys: string[]) {
+  return useSyncExternalStore<string | null>(never, () => keys.map((k) => (readNumber(k) > 0 ? "1" : "0")).join(""), () => null);
 }
 export const leafKeyFor = leafKey;
 /** Whether this device has already shown something once (today's hatch). Reads "yes" on the server so nothing flashes. */

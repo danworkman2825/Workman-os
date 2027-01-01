@@ -238,7 +238,7 @@ function Hunt({ scene, level, personId, done, backHref }: { scene: SpyScene; lev
 
         {/* What floats over the painting: way out, the clue, a hint, and a little map. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))] md:gap-3 md:px-4">
-          <Link href={backHref} aria-label="Back to Dino Valley" onPointerDown={(e) => e.stopPropagation()} className="pointer-events-auto grid h-14 w-14 flex-none place-items-center rounded-full bg-white text-[#112524] shadow-[0_4px_14px_rgba(0,0,0,.3)] md:h-16 md:w-16">
+          <Link href={backHref} aria-label="Back" onPointerDown={(e) => e.stopPropagation()} className="pointer-events-auto grid h-14 w-14 flex-none place-items-center rounded-full bg-white text-[#112524] shadow-[0_4px_14px_rgba(0,0,0,.3)] md:h-16 md:w-16">
             <X size={28} strokeWidth={2.6} aria-hidden />
           </Link>
           <button

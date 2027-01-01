@@ -15,6 +15,8 @@ const FEEL = [{ v: 2, label: "Easy" }, { v: 4, label: "Just right" }, { v: 6, la
 type Props = {
   personId: string;
   slug: string;
+  /** Where Close and All done lead: the training page, or a little one's own trail. */
+  home: string;
   date: string;
   session: Session;
   parts: { title: string; keys: string[]; done: boolean; logged: boolean }[];
@@ -33,7 +35,7 @@ type Props = {
 export function TodayPlayer(props: Props) {
   const { parts, session, videos } = props;
   const router = useRouter();
-  const home = `/train/${props.slug}`;
+  const { home } = props;
   const storeKey = `wos-train-${props.personId}-today-${props.date}`;
   const moves = session.blocks.flatMap((b, bi) => b.items.map((item, ii) => ({ k: `${bi}.${ii}`, item, block: b.title })));
   const nextOpen = (ticks: Set<string>, from = 0) => {
