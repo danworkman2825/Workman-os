@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/my/[slug]">): Pro
     description: "Put it on your phone.",
     robots: { index: false, follow: false },
     manifest: `/my/${slug}/manifest`,
-    icons: { apple: [{ url: `/my/${slug}/icon?size=180`, sizes: "180x180" }] },
+    icons: { apple: [{ url: `/my/${slug}/icon?v=2&size=180`, sizes: "180x180" }] },
     appleWebApp: { capable: true, title: nameFrom(slug), statusBarStyle: "default" },
   };
 }
@@ -29,7 +29,7 @@ export default async function MyApp({ params }: PageProps<"/my/[slug]">) {
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center gap-7 px-5 py-10">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/my/${slug}/icon?size=512`} alt="" width={120} height={120} className="mx-auto rounded-[27px]" />
+        <img src={`/my/${slug}/icon?v=2&size=512`} alt="" width={120} height={120} className="mx-auto rounded-[27px]" />
         <h1 className="display mt-6 text-[34px]">{nameFrom(slug)}&apos;s app</h1>
         <p className="mt-2 text-[17px] text-muted">Put it on your phone in three taps.</p>
       </div>
