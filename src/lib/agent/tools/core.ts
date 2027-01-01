@@ -7,7 +7,7 @@ import { clearToEarn } from "@/lib/insights";
 import { prizes } from "@/lib/prizes";
 import { notify } from "@/lib/push";
 import { store } from "@/lib/store";
-import { isOnceAWeek, PARTS, whenLabel } from "@/lib/jobs";
+import { cleanPoints, DEFAULT_JOB_POINTS, isOnceAWeek, PARTS, pointsTag, whenLabel } from "@/lib/jobs";
 import { dollars, gigPay, MOODS, PILLAR_LABEL, PILLARS, type Mood, type Part, type Person, type Pillar } from "@/lib/types";
 import { agentDb } from "../db";
 import { findPerson, read, ToolInputError, type AgentTool, type ToolContext } from "../registry";
@@ -60,14 +60,14 @@ const getDay: AgentTool = {
   name: "get_jobs_today",
   status: "Checking today's jobs",
   description:
-    "Today's jobs (responsibilities) for one person: each job's id, title, pillar, part of day and whether it's done, plus today's mood. Use before marking a job done.",
+    "Today's jobs (responsibilities) for one person: each job's id, title, pillar, part of day, points when they aren't 1, and whether it's done, plus today's mood. Use before marking a job done.",
   input_schema: { type: "object", properties: { person: personProp("Whose jobs") }, additionalProperties: false },
   access: { parent: "direct", teen: "direct", kid: "direct", little: "direct" },
   async run(ctx, input) {
     const who = target(ctx, input);
     const day = (await getDays()).find((d) => d.person.id === who.id);
     if (!day) return { content: `${who.displayName} has no jobs set up.` };
-    const lines = day.items.map((i) => `- [${i.done ? "x" : " "}] ${i.title} (id ${i.id}; ${whenLabel(i)}; ${PILLAR_LABEL[i.pillar]}${i.id.startsWith("tr:") ? "; today's workout, done when it's logged in training" : i.fitness ? "; on the training page" : ""})`);
+    const lines = day.items.map((i) => `- [${i.done ? "x" : " "}] ${i.title}${i.id.startsWith("hw:") || i.id.startsWith("tr:") ? "" : pointsTag(i.points)} (id ${i.id}; ${whenLabel(i)}; ${PILLAR_LABEL[i.pillar]}${i.id.startsWith("tr:") ? "; today's workout, done when it's logged in training" : i.fitness ? "; on the training page" : ""})`);
     return {
       content: `${who.displayName}: ${day.done} of ${day.total} daily jobs done. Clear to earn gigs: ${clearToEarn(day.items) ? "yes" : "not yet"}. Mood today: ${day.mood ?? "not tapped"}.\n${lines.join("\n") || "No jobs."}`,
     };
@@ -344,7 +344,7 @@ const setGoal: AgentTool = {
   status: "Setting the goal",
   pillar: "mind",
   description:
-    'Create a goal, or update one by goal_id. A goal is for one person or for the whole family (person "family"). Goals never use dollars. Use target_points for the family goal (a trip or anything the family works toward: every job anyone does adds 1 point) or target_count for a number to hit (e.g. juggle 50); best_count records a new personal best. Help people make goals specific and measurable. Kids and Leo: this becomes a request Mom and Dad approve.',
+    'Create a goal, or update one by goal_id. A goal is for one person or for the whole family (person "family"). Goals never use dollars. Use target_points for the family goal (a trip or anything the family works toward: every job anyone does adds that job\'s points) or target_count for a number to hit (e.g. juggle 50); best_count records a new personal best. Help people make goals specific and measurable. Kids and Leo: this becomes a request Mom and Dad approve.',
   input_schema: {
     type: "object",
     properties: {
@@ -418,7 +418,7 @@ const addToGoal: AgentTool = {
 const addJob: AgentTool = {
   name: "add_job",
   status: "Adding a job",
-  description: "Add a responsibility for someone, every day or on set days. part: morning, afternoon, evening, or weekly (any time of day).",
+  description: "Add a responsibility for someone, every day or on set days. part: morning, afternoon, evening, or weekly (any time of day). points is optional (default 1, whole number from 0 to 100).",
   input_schema: {
     type: "object",
     properties: {
@@ -429,6 +429,7 @@ const addJob: AgentTool = {
       days: daysProp,
       house_job: { type: "boolean", description: "true for shared work around the house that the family can hand to anyone on Draft day" },
       fitness_job: { type: "boolean", description: "true for exercise (pushups, a run, ball work). It shows on the kid's training page instead of the daily list and still counts toward finishing the day" },
+      points: { type: "integer", minimum: 0, maximum: 100, description: "Points this job is worth when checked off. Default 1." },
     },
     required: ["person", "title", "pillar", "part"],
     additionalProperties: false,
@@ -442,9 +443,11 @@ const addJob: AgentTool = {
     if (!p || !title || !pillar || !PILLARS.includes(pillar) || !part || !PARTS.includes(part)) throw new ToolInputError("Need person, title, pillar and part.");
     // Agents that connected before set days existed may still send one weekday for a weekly job.
     const old = part === "weekly" ? read.num(input, "weekday") : null;
-    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]), house: read.bool(input, "house_job") ?? false, fitness: read.bool(input, "fitness_job") ?? false };
+    const points = input.points === undefined ? DEFAULT_JOB_POINTS : cleanPoints(read.num(input, "points"));
+    if (points === null) throw new ToolInputError("points must be a whole number from 0 to 100.");
+    const job = { personId: p.id, title, pillar, part, days: readDays(input) ?? (old === null ? null : [old]), house: read.bool(input, "house_job") ?? false, fitness: read.bool(input, "fitness_job") ?? false, points };
     await store.addResponsibility(job);
-    return { content: `Added "${title}" to ${p.displayName}'s jobs: ${whenLabel(job)}.`, summary: `New job for ${p.displayName}: ${title} (${whenLabel(job)})` };
+    return { content: `Added "${title}" to ${p.displayName}'s jobs: ${whenLabel(job)}${pointsTag(points)}.`, summary: `New job for ${p.displayName}: ${title} (${whenLabel(job)})` };
   },
 };
 

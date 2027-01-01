@@ -9,6 +9,21 @@ type When = Pick<Responsibility, "part" | "days">;
 
 export const PARTS: Part[] = ["morning", "afternoon", "evening", "weekly"];
 export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+export const DEFAULT_JOB_POINTS = 1;
+export const JOB_POINTS_MIN = 0;
+export const JOB_POINTS_MAX = 100;
+
+/** Whole points from 0 to 100, or null when the value isn't usable. */
+export function cleanPoints(n: unknown): number | null {
+  const v = typeof n === "number" ? n : typeof n === "string" && n.trim() !== "" ? Number(n) : NaN;
+  if (!Number.isInteger(v) || v < JOB_POINTS_MIN || v > JOB_POINTS_MAX) return null;
+  return v;
+}
+
+/** " (5 pts)" when a job isn't the usual 1 point. */
+export function pointsTag(points: number) {
+  return points !== DEFAULT_JOB_POINTS ? ` (${points} pts)` : "";
+}
 export const SCHOOL_DAYS = [1, 2, 3, 4, 5];
 export const WEEKENDS = [0, 6];
 const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

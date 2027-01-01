@@ -10,7 +10,7 @@ import { THEME_ART, type KidTheme } from "@/lib/kid-themes";
  * The kid page's hero: one job at a time, with a big "I did it" button.
  * The rest of today's list sits underneath for anyone who wants to work out of order.
  */
-export function NextJob({ id, title, sub, name, goalLeft, theme = null, trainHref = null }: { id: string | null; title: string | null; sub: string; name: string; goalLeft: number | null; theme?: KidTheme | null; trainHref?: string | null }) {
+export function NextJob({ id, title, sub, name, goalLeft, theme = null, trainHref = null, points = 1 }: { id: string | null; title: string | null; sub: string; name: string; goalLeft: number | null; theme?: KidTheme | null; trainHref?: string | null; points?: number }) {
   const [pending, start] = useTransition();
   const all = !id && !trainHref;
   return (
@@ -47,7 +47,7 @@ export function NextJob({ id, title, sub, name, goalLeft, theme = null, trainHre
           >
             <Check size={20} strokeWidth={2.6} aria-hidden />
             {pending ? "Nice!" : "I did it!"}
-            <span className="rounded-full bg-pine/10 px-2 py-0.5 text-[13px]">+1</span>
+            <span className="rounded-full bg-pine/10 px-2 py-0.5 text-[13px]">+{points}</span>
           </button>
         )}
         {goalLeft !== null && goalLeft > 0 && <span className="rounded-full bg-pine/75 px-2.5 py-1 text-[14px] text-white/90">{goalLeft} to your goal</span>}

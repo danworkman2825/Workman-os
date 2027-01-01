@@ -159,7 +159,7 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
         <p className="-mt-1 flex items-center gap-1.5 text-[14px] font-bold"><Flame size={16} className="text-[#e0664f]" aria-hidden /> {streak}-day streak</p>
       )}
 
-      <NextJob id={train ? null : nextItem?.id ?? null} title={train ? "Time to train" : nextItem?.title ?? null} trainHref={train?.href ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} />
+      <NextJob id={train ? null : nextItem?.id ?? null} title={train ? "Time to train" : nextItem?.title ?? null} trainHref={train?.href ?? null} sub={nextSub} name={me.displayName} goalLeft={goalLeft} theme={theme} points={nextItem?.points ?? 1} />
 
       {/* iPhone: one column. iPad: jobs on the left, everything else beside them. */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
@@ -181,7 +181,7 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
                 i.id.startsWith("hw:") && hw ? (
                   <HomeworkCard key={i.id} personId={me.id} today={hw.today} items={hw.items} none={hw.none} checkedBy={hw.checkedBy} />
                 ) : (
-                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} />
+                  <TaskRow key={i.id} id={i.id} title={i.title} pillar={on.mvscl ? i.pillar : null} done={i.done} theme={theme} points={i.points} />
                 ),
               )}
             </DayPart>
@@ -230,7 +230,7 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
                 <div className="h-full rounded-full" style={{ width: `${familyGoal.pct}%`, background: TONE.green }} />
               </div>
               <p className="mt-2.5 text-[14px] text-muted">
-                {familyGoal.full ? "All filled up. You earned it!" : <><b className="text-ink">{num(familyGoal.left)} points to go.</b> Every job you do adds one.</>}
+                {familyGoal.full ? "All filled up. You earned it!" : <><b className="text-ink">{num(familyGoal.left)} points to go.</b> Every job you do adds its points.</>}
               </p>
             </Card>
           )}

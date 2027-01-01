@@ -7,7 +7,7 @@ import type { KidTheme } from "@/lib/kid-themes";
 import { PillarPill } from "@/components/ui";
 import { PILLAR_LETTER, type Pillar } from "@/lib/types";
 
-export function TaskRow({ id, title, pillar, done, theme = null }: { id: string; title: string; pillar?: Pillar | null; done: boolean; theme?: KidTheme | null }) {
+export function TaskRow({ id, title, pillar, done, theme = null, points = 1 }: { id: string; title: string; pillar?: Pillar | null; done: boolean; theme?: KidTheme | null; points?: number }) {
   const [optimistic, setOptimistic] = useOptimistic(done);
   const [, start] = useTransition();
   return (
@@ -32,9 +32,14 @@ export function TaskRow({ id, title, pillar, done, theme = null }: { id: string;
         </span>
         <span className={`flex-1 text-[15px] ${optimistic ? "text-muted line-through decoration-1" : "font-semibold"}`}>{title}</span>
         {pillar ? (
-          <PillarPill letter={PILLAR_LETTER[pillar]} />
+          <>
+            {points !== 1 && (
+              <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-bold ${optimistic ? "bg-volt text-onvolt" : "bg-soft text-muted"}`} aria-label={`${points} points`}>+{points}</span>
+            )}
+            <PillarPill letter={PILLAR_LETTER[pillar]} />
+          </>
         ) : (
-          <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-bold ${optimistic ? "bg-volt text-onvolt" : "bg-soft text-muted"}`} aria-label="1 point">+1</span>
+          <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-bold ${optimistic ? "bg-volt text-onvolt" : "bg-soft text-muted"}`} aria-label={`${points} ${points === 1 ? "point" : "points"}`}>+{points}</span>
         )}
       </button>
     </li>
