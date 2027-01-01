@@ -104,6 +104,47 @@ export type Gig = {
 export type FamilyEvent = { id: string; title: string; detail: string | null; startsAt: string };
 export type WeeklyNote = { heading: string; body: string | null };
 
+// ---------- School ----------
+export const WORK_STATUSES = ["missing", "late", "turned_in", "graded", "upcoming"] as const;
+export type WorkStatus = (typeof WORK_STATUSES)[number];
+/** One class in one term. */
+export type SchoolClass = {
+  id: string;
+  personId: string;
+  campusKey: string;
+  termName: string;
+  termStart: string | null;
+  termEnd: string | null;
+  courseName: string;
+  teacher: string | null;
+  period: string | null;
+  letter: string | null;
+  percent: number | null;
+  lastSyncedAt: string;
+  archived: boolean;
+};
+export type SchoolWork = {
+  id: string;
+  personId: string;
+  classId: string;
+  campusKey: string;
+  name: string;
+  dueOn: string | null;
+  status: WorkStatus;
+  score: number | null;
+  possible: number | null;
+  firstSeenAt: string;
+  /** When a sync showed it was no longer open. */
+  resolvedAt: string | null;
+  /** The kid tapped "I turned it in". It stays on the list until the school agrees. */
+  kidSaysDone: boolean;
+  pointsGiven: number;
+  archived: boolean;
+};
+export type Attendance = { id: string; personId: string; campusKey: string; onDate: string; period: string | null; course: string | null; kind: "absent" | "tardy"; excused: "true" | "false" | "unknown"; note: string | null };
+export type GradePoint = { classId: string; onDate: string; percent: number | null; letter: string | null };
+export type SyncLog = { id: string; personId: string; syncedAt: string; source: string; summary: string | null; status: "ok" | "partial" | "failed"; note: string | null };
+
 /** Per pillar this week: jobs done vs. jobs due so far. */
 export type PillarWeek = Record<Pillar, { done: number; due: number }>;
 

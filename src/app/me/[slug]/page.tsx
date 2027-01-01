@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { doneForNow } from "@/app/actions";
-import { Flame, TentTree, Trophy } from "lucide-react";
-import { Avatar, Card, colorFor, Puck, SectionHead, TONE } from "@/components/ui";
+import { Flame, GraduationCap, TentTree, Trophy } from "lucide-react";
+import { Avatar, Card, colorFor, Puck, SectionHead, Shortcut, TONE } from "@/components/ui";
 import { NextJob } from "./next-job";
 import { canActFor } from "@/lib/acting";
 import { currentPart, getDay } from "@/lib/board";
@@ -15,6 +15,7 @@ import { themeFor } from "@/lib/kid-themes";
 import { familyGoalProgress, num } from "@/lib/goals";
 import { prizes } from "@/lib/prizes";
 import { features } from "@/lib/features";
+import { schoolGlance } from "@/lib/school";
 import { earnedTotals } from "@/lib/money";
 import { GigRow } from "./gig-row";
 import { MoodTap } from "./mood-tap";
@@ -55,7 +56,7 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
   const hwP = Promise.all([homework.items(hwToday), homework.days(hwToday)]);
   hwP.catch(() => {});
   const onP = features();
-  const [day, , streakMap, goals, gigs, earned, athletesAll, goalPts, on, viewerMe, read, gigPts] = await Promise.all([
+  const [day, , streakMap, goals, gigs, earned, athletesAll, goalPts, on, viewerMe, read, gigPts, schoolAll] = await Promise.all([
     getDay(slug),
     respP,
     streaks(respP),
@@ -68,10 +69,13 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
     store.me(),
     onP.then((f) => (f.reading ? loadReading() : null)),
     prizes.gigPoints(),
+    schoolGlance().catch(() => null),
   ]);
   if (!day) notFound();
   if (!(await canActFor(day.person.id))) redirect(`/who/${slug}`);
   const athlete = athletesAll.get(day.person.id) ?? null;
+  // Only comes back for this kid's own phone and parents (the database decides).
+  const atSchool = schoolAll?.get(day.person.id) ?? null;
   const streak = streakMap.get(day.person.id) ?? 0;
   const me = day.person;
   const hw = day.items.some((i) => i.id.startsWith("hw:"))
@@ -186,6 +190,15 @@ export default async function MyDay({ params, searchParams }: PageProps<"/me/[sl
               )}
             </DayPart>
           ))}
+          {atSchool && (
+            <Shortcut
+              href={`/school/${me.slug}`}
+              icon={GraduationCap}
+              tone={TONE.blue}
+              title="School"
+              sub={[atSchool.missing && `${atSchool.missing} to catch up`, atSchool.due && `${atSchool.due} due this week`].filter(Boolean).join(" · ") || "All caught up"}
+            />
+          )}
           {addFor && groups.length === 0 && <AddFirstJob addFor={addFor} pillars={on.mvscl} />}
           {workout ? <TodayLine today={workout} slug={me.slug} /> : athlete ? <TrainingCard a={athlete} slug={me.slug} fit={fit} /> : fit.length > 0 && <Card className="p-4"><span className="eyebrow">Training</span><FitnessLine fit={fit} slug={me.slug} /></Card>}
         </div>
