@@ -121,14 +121,14 @@ export function Puck({ icon: I, tone, size = 44 }: { icon: LucideIcon; tone: str
   );
 }
 
-/** A tappable row card: icon, title, one line under it, chevron. With `pct`, a progress bar too. */
-export function Shortcut({ href, icon, tone, title, sub, pct, className = "" }: { href: string; icon: LucideIcon; tone: string; title: string; sub: string; pct?: number; className?: string }) {
+/** A tappable row card: icon, title, one line under it (`wrap` lets it run to two), chevron. With `pct`, a progress bar too. */
+export function Shortcut({ href, icon, tone, title, sub, pct, wrap, className = "" }: { wrap?: boolean; href: string; icon: LucideIcon; tone: string; title: string; sub: string; pct?: number; className?: string }) {
   return (
     <Link href={href} className={`flex items-center gap-3.5 rounded-card border border-line bg-card p-4 transition active:scale-[0.98] ${className}`}>
       <Puck icon={icon} tone={tone} />
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-bold">{title}</span>
-        <span className="block truncate text-[14px] text-muted">{sub}</span>
+        <span className={`block text-[14px] text-muted ${wrap ? "break-words" : "truncate"}`}>{sub}</span>
         {pct !== undefined && (
           <span className="mt-2 block h-2 overflow-hidden rounded-full bg-soft" aria-hidden>
             <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: tone }} />

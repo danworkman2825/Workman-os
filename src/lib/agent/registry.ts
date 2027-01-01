@@ -25,6 +25,8 @@ export type ToolResult = {
   /** Plain-words line for the chat ("Added Soccer, Thu 5:00 PM"). Set only when something changed. */
   summary?: string;
   isError?: boolean;
+  /** What the action log keeps instead of the full input, for tools that carry private records. */
+  logInput?: Record<string, unknown>;
 };
 
 export type JsonSchema = {

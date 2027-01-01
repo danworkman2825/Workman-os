@@ -13,8 +13,8 @@ export const KIND_LABEL: Record<Kind, string> = {
   conditioning: "Engine",
 };
 
-/** Tiny trend line for a metric. Volt dot on the best mark. */
-export function Spark({ values, lowerIsBetter, width = 96, height = 28 }: { values: number[]; lowerIsBetter?: boolean; width?: number; height?: number }) {
+/** Tiny trend line for a metric. Volt dot on the best mark, or on the newest one with `dot="latest"`. */
+export function Spark({ values, lowerIsBetter, dot = "best", width = 96, height = 28 }: { values: number[]; lowerIsBetter?: boolean; dot?: "best" | "latest"; width?: number; height?: number }) {
   if (values.length < 2) return <div style={{ width, height }} aria-hidden />;
   const min = Math.min(...values), max = Math.max(...values);
   const span = max - min || 1;
@@ -24,12 +24,11 @@ export function Spark({ values, lowerIsBetter, width = 96, height = 28 }: { valu
     const t = (v - min) / span;
     return 3 + (lowerIsBetter ? t : 1 - t) * (height - 6);
   };
-  const best = lowerIsBetter ? min : max;
-  const bi = values.lastIndexOf(best);
+  const bi = dot === "latest" ? values.length - 1 : values.lastIndexOf(lowerIsBetter ? min : max);
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible" aria-hidden>
       <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke="var(--wos-ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(bi)} cy={y(best)} r={4} fill="#D4FF3A" stroke="var(--wos-ink)" strokeWidth={1.5} />
+      <circle cx={x(bi)} cy={y(values[bi])} r={4} fill="#D4FF3A" stroke="var(--wos-ink)" strokeWidth={1.5} />
     </svg>
   );
 }

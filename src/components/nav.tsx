@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  * so it never scrolls sideways. Anything else sits under More.
  * Hidden on the PIN pad, sign-in, sitter and OAuth pages.
  */
-export type NavIcon = "home" | "cal" | "mvscl" | "gym" | "train" | "gigs" | "jarvis" | "parents" | "prizes" | "read" | "me" | "more";
+export type NavIcon = "home" | "cal" | "mvscl" | "gym" | "train" | "gigs" | "jarvis" | "parents" | "prizes" | "read" | "me" | "school" | "more";
 export type NavItem = { href: string; label: string; icon: NavIcon; note?: string; badge?: number };
 
 const PATHS: Record<NavIcon, React.ReactNode> = {
@@ -24,6 +24,7 @@ const PATHS: Record<NavIcon, React.ReactNode> = {
   prizes: <><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" /></>,
   read: <path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14" />,
   me: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
+  school: <path d="M2 9l10-5 10 5-10 5zM6 11.5V17c3.5 3 8.5 3 12 0v-5.5M22 9v6" />,
   more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
 };
 
