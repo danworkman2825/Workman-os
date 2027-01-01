@@ -98,7 +98,7 @@ language sql stable security definer set search_path = public as $$
   select p.id from wos_people p
   where p.family_id = wos_my_family_id()
     and (wos_is_parent() or p.auth_user_id = auth.uid()
-      or (wos_is_kitchen() and p.auth_user_id is null))
+      or (wos_agent_is_kitchen() and p.auth_user_id is null))
 $$;
 revoke all on function wos_school_people() from public, anon;
 grant execute on function wos_school_people() to authenticated;
