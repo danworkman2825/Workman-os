@@ -35,7 +35,7 @@ export function Icon({ name, size = 22 }: { name: NavIcon; size?: number }) {
   );
 }
 
-const HIDDEN = ["/draft", "/login", "/who/", "/sitter/", "/oauth/"];
+const HIDDEN = ["/draft", "/login", "/who/", "/sitter/", "/oauth/", "/my/"];
 
 function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
