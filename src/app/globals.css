@@ -84,6 +84,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Someone's own screen (me/[slug]/glance.tsx) fills the phone and has no bottom menu. */
+body:has([data-own-screen]) { padding-bottom: 0; }
+body:has([data-own-screen]) [data-nav-placeholder] { display: none; }
+
 /* Headings: Montserrat 800, sentence case, tight. */
 .display {
   font-family: var(--font-display);

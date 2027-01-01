@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/own-app";
 import { supabaseFetch } from "@/lib/supabase-fetch";
 
 // Keeps the Supabase session fresh and sends signed-out devices to /login.
@@ -30,9 +31,14 @@ export async function proxy(request: NextRequest) {
   const user = data?.claims?.sub ?? null;
 
   // The sitter page and the calendar feed are opened without signing in (they check their own link token).
-  const open = ["/login", "/sitter/", "/api/calendar/feed/", "/api/warm"].some((p) => request.nextUrl.pathname.startsWith(p));
+  // /my/ is the "put it on your phone" page: it shows no family data.
+  const open = ["/login", "/sitter/", "/my/", "/api/calendar/feed/", "/api/warm"].some((p) => request.nextUrl.pathname.startsWith(p));
   if (!user && !open) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    // Someone's own app opens to their page; come back to it after the code.
+    const next = safeNext(path);
+    if (next !== "/") login.searchParams.set("next", next);
+    return NextResponse.redirect(login);
   }
   return response;
 }
