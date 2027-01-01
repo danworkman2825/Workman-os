@@ -1,6 +1,7 @@
 import { BackHome, Nav, type NavItem } from "@/components/nav";
 import { family } from "@/lib/family";
 import { features } from "@/lib/features";
+import { schoolGlance } from "@/lib/school";
 import { store } from "@/lib/store";
 
 /**
@@ -8,7 +9,7 @@ import { store } from "@/lib/store";
  * Today, Calendar, Train, Goals and Wellbeing. Features a parent switched back on show under More.
  * - Dan and Sensi: Home (family), Calendar, Train (kids), Gym (their own), Parents.
  * - A teen: no tabs. Their own screen has it all, and other screens get one button back to it.
- * - The kids: Home (family), Me (their own page), Train, Calendar.
+ * - Kids: Home (family), Me (their own page), School (once their grades are coming in), Train, Calendar.
  * - The kitchen iPad: Board, Gigs, Calendar, Train, Parents.
  * Rendered inside <Suspense> in the root layout so it never holds up the page.
  */
@@ -41,13 +42,17 @@ export async function NavForViewer() {
 
   if (me) {
     const forMe = gigs.filter((g) => g.status === "open" && (!g.forPerson || g.forPerson === me.id)).length;
+    const hasSchool = (await schoolGlance().catch(() => null))?.has(me.id);
+    const calendar: NavItem = { href: "/calendar", label: "Calendar", icon: "cal" };
     const tabs: NavItem[] = [
       { href: "/", label: "Home", icon: "home" },
       { href: `/me/${me.slug}`, label: "Me", icon: "me", badge: forMe },
+      ...(hasSchool ? [{ href: `/school/${me.slug}`, label: "School", icon: "school" as const }] : []),
       { href: "/training", label: "Train", icon: "train" },
-      { href: "/calendar", label: "Calendar", icon: "cal" },
     ];
-    return <Nav tabs={tabs} more={extras(true)} />;
+    const more = extras(true);
+    // Five at most, counting More.
+    return hasSchool && more.length ? <Nav tabs={tabs} more={[calendar, ...more]} /> : <Nav tabs={[...tabs, calendar]} more={more} />;
   }
 
   const open = gigs.filter((g) => g.status === "open").length;

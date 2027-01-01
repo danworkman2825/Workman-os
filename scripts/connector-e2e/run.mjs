@@ -172,6 +172,31 @@ await refuse("remove_calendar_link", { calendar_id: "nope" }, /No calendar/, "un
 await step("reset_calendar_link", { which: "sitter" }, /New sitter page/);
 await step("sync_calendar", {}, /Checked \d+/);
 
+// School: one snapshot a day. Made-up classes for a kid who has none yet.
+check("school reads are marked read-only", ["school_get_summary", "school_list_assignments", "school_list_attendance"].every((n) => all.find((t) => t.name === n)?.annotations.readOnlyHint) && all.find((t) => t.name === "school_sync_snapshot")?.annotations.readOnlyHint === false);
+const iso = (n) => new Date(Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver" }).format(new Date())}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const snap = (over = {}) => ({
+  person_id: KID, term: { name: "Term 2", start: iso(-30), end: iso(30) },
+  classes: [{ course: "Biology", teacher: "Ms. Vale", period: 1, letter: "B", percent: 84 }, { course: "Geometry", period: "2", letter: "C", percent: "75%" }],
+  assignments: [{ class: "Biology", name: "Cell poster", due_date: iso(-4), status: "missing", campus_key: "b1" }, { class: "geometry", name: "Problem set 3", due_date: iso(-2), status: "missing" }, { class: "Biology", name: "Quiz 5", due_date: iso(3), status: "upcoming" }],
+  attendance: [{ date: iso(-5), period: 2, course: "Geometry", kind: "absent", excused: false }], ...over,
+});
+await refuse("school_get_summary", { person_id: "Dad" }, /No kid/, "school is only for kids");
+await step("school_get_summary", { person_id: KID }, /no classes/);
+await step("school_sync_snapshot", snap(), /2 classes, 3 assignments[\s\S]*New missing:[\s\S]*Cell poster[\s\S]*New attendance:[\s\S]*unexcused/);
+await step("school_sync_snapshot", snap(), /Nothing new since last time/);
+await step("school_list_assignments", { person_id: KID }, /^(- .*\n){2}- .*$/);
+await refuse("school_sync_snapshot", snap({ assignments: [] }), /Nothing was saved.*2 were missing/, "an empty list can't clear missing work by accident");
+await refuse("school_sync_snapshot", snap({ assignments: [{ class: "Art", name: "X", status: "missing" }] }), /isn't in classes/, "work for an unknown class refused");
+await refuse("school_sync_snapshot", snap({ attendance: [{ date: "2027-02-31", kind: "absent" }] }), /must be a date/, "a date that doesn't exist refused");
+await step("school_sync_snapshot", { person_id: KID, status: "failed", note: "Site was down" }, /failed read.*Nothing else changed/);
+await step("school_get_summary", { person_id: KID }, /failed: Site was down[\s\S]*Missing \(2\)[\s\S]*1 absent \(1 unexcused\)/);
+await step("school_sync_snapshot", snap({ classes: [{ course: "Biology", letter: "B+", percent: 88 }, { course: "Geometry", percent: 74 }], assignments: [snap().assignments[1]] }), /Cleared:\n- Cell poster[\s\S]*Biology: 84% to 88%/);
+await step("school_list_assignments", { person_id: KID, status: "missing" }, /^- Problem set 3[^\n]*$/);
+await step("school_list_attendance", { person_id: KID, from: iso(-10) }, /absent, Geometry, period 2, unexcused/);
+await step("school_list_attendance", { person_id: KID, from: iso(-3) }, /No absences/);
+await step("get_agent_log", { limit: 5 }, new RegExp(`School update for ${KID}`));
+
 // Draft day, gigs that come back, one tap for a whole workout, homework and the next book tower
 const house = await step("get_house_jobs", {}, /Last Draft day: never/);
 await step("hand_out_house_jobs", { new_jobs: [{ title: "Test counters", person: KID, part: "evening" }], starts: "today", again_in_days: 14 }, /starts today[\s\S]*Test counters \(new\)/);

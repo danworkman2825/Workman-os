@@ -9,6 +9,7 @@ import { TZ } from "@/lib/dates";
 import type { Features } from "@/lib/features";
 import { num, type familyGoalProgress } from "@/lib/goals";
 import type { HomeworkItem } from "@/lib/homework";
+import type { SchoolGlance } from "@/lib/school";
 import type { Athlete } from "@/lib/training/engine";
 import { dollars, type DayItem, type Earned, type Gig, type Goal, type Person, type PersonDay } from "@/lib/types";
 import { GigRow } from "./gig-row";
@@ -40,13 +41,15 @@ type Props = {
   familyGoal: ReturnType<typeof familyGoalProgress>;
   homework: { today: string; items: HomeworkItem[]; none: boolean; checkedBy: string | null };
   on: Features;
+  /** Null until the first school update comes in. */
+  school: SchoolGlance | null;
 };
 
 /**
  * Someone's own app, on their own phone: the whole day on one screen, no scrolling and no bottom menu.
  * Each tile opens what's behind it. The family board is one tap away.
  */
-export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clear, streak, gigs, money, goal, familyGoal, homework: hw, on }: Props) {
+export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clear, streak, gigs, money, goal, familyGoal, homework: hw, on, school }: Props) {
   const me = day.person;
   const left = jobs.total - jobs.done;
   const openHw = hw.items.filter((i) => !i.done).length;
@@ -163,10 +166,11 @@ export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clea
         <GlanceTile
           title="School"
           className={`${PLAIN} justify-center`}
-          tile={<><span className="text-[18px] font-extrabold">School</span><span className="text-[14px] text-muted">{openHw ? `${openHw} to finish` : "Homework, Campus"}</span></>}
+          tile={<><span className="text-[18px] font-extrabold">School</span><span className="text-[14px] text-muted">{schoolLine(school, openHw)}</span></>}
         >
           <ul className="mt-1">{homeworkCard}</ul>
-          <a href={SCHOOL_URL} target="_blank" rel="noreferrer" className="mt-4 flex min-h-[54px] items-center justify-center gap-2 rounded-btn bg-volt text-[16px] font-extrabold text-onvolt">
+          {school && <Link href={`/school/${me.slug}`} className="mt-4 flex min-h-[54px] items-center justify-center rounded-btn bg-volt text-[16px] font-extrabold text-onvolt">See my classes and what&apos;s due</Link>}
+          <a href={SCHOOL_URL} target="_blank" rel="noreferrer" className={`flex min-h-[54px] items-center justify-center gap-2 rounded-btn text-[16px] font-extrabold ${school ? "mt-2.5 border border-line" : "mt-4 bg-volt text-onvolt"}`}>
             Open Campus <ExternalLink size={18} aria-hidden />
           </a>
         </GlanceTile>
@@ -180,6 +184,14 @@ export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clea
       </div>
     </main>
   );
+}
+
+/** The one thing worth knowing: catching up first, then what's due, then the homework list. */
+function schoolLine(school: SchoolGlance | null, openHw: number) {
+  if (school?.missing) return `${school.missing} to catch up`;
+  if (school?.due) return `${school.due} due this week`;
+  if (openHw) return `${openHw} to finish`;
+  return school ? "All caught up" : "Homework, Campus";
 }
 
 function JobRing({ done, total }: { done: number; total: number }) {

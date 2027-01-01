@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ClipboardList, HeartHandshake, ListChecks, Moon, Shuffle, SlidersHorizontal, Sun, Timer } from "lucide-react";
+import { CalendarDays, ClipboardList, GraduationCap, HeartHandshake, ListChecks, Moon, Shuffle, SlidersHorizontal, Sun, Timer } from "lucide-react";
 import { doneForNow, payGig, setTheme } from "@/app/actions";
 import { goalReached } from "@/app/core-actions";
 import { checkHomework } from "@/app/homework-actions";
@@ -18,6 +18,7 @@ import { store } from "@/lib/store";
 import { dollars, type Person } from "@/lib/types";
 import { features } from "@/lib/features";
 import { loadReading } from "@/lib/reading";
+import { gradeText, schoolGlance } from "@/lib/school";
 import { BookYes, RewardGiven } from "./reading-parts";
 import { loadHomeworkParents } from "./homework-card";
 import { WellbeingCard } from "./core-cards";
@@ -41,6 +42,7 @@ export default async function Parents() {
     mvscl.moodHistory(42).catch(() => []),
     draftInfo(),
     features().then((f) => (f.reading ? loadReading() : null)),
+    schoolGlance().catch(() => null),
   ]);
   const homeworkP = loadHomeworkParents();
   homeworkP.catch(() => {});
@@ -74,7 +76,7 @@ export default async function Parents() {
     );
   }
 
-  const [days, goals, gigs, events, gigPts, goalPts, moods, draft, read] = await dataP;
+  const [days, goals, gigs, events, gigPts, goalPts, moods, draft, read, schoolAll] = await dataP;
   const hw = await homeworkP.catch(() => null);
   const kids = people.filter((p) => p.role !== "parent" && p.role !== "kitchen");
   const color = (p: Person) => colorFor(p.id, people);
@@ -253,6 +255,12 @@ export default async function Parents() {
             </ul>
           </InkCard>
 
+          {kids.map((k) => {
+            const s = schoolAll?.get(k.id);
+            return s && (
+              <Shortcut key={k.id} href={`/school/${k.slug}`} icon={GraduationCap} tone={TONE.green} wrap title="School" sub={`${k.displayName}: ${s.missing} missing${s.lowest ? `, lowest grade ${s.lowest.courseName} ${gradeText(s.lowest)}` : ""}`} />
+            );
+          })}
           <Shortcut
             href="/calendar"
             icon={CalendarDays}

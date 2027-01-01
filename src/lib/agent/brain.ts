@@ -116,7 +116,7 @@ export async function runTool(
     if (access === "request") return await sendRequest(ctx, tool, input, emit);
     const res = await tool.run(ctx, input);
     if (res.summary) {
-      const id = await agentDb.logAction({ personId: ctx.speaker.id, conversationId: ctx.conversationId, tool: tool.name, input, summary: res.summary, status: "done" });
+      const id = await agentDb.logAction({ personId: ctx.speaker.id, conversationId: ctx.conversationId, tool: tool.name, input: res.logInput ?? input, summary: res.summary, status: "done" });
       emit({ type: "action", action: { id, summary: res.summary, status: "done" } });
     }
     return { content: res.content, isError: res.isError };
