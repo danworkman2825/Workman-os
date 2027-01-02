@@ -64,6 +64,11 @@
   --wos-soft: #e3ebf6; --wos-ring: #c4d1e4; --wos-inv: #12305f; --wos-oninv: #ffffff; --wos-done: #1f6fd0;
   --color-volt: #ffcb2e; --color-onvolt: #14213d; --color-pine: #0f2650;
 }
+:root:has([data-kid-theme="track"]) {
+  --wos-canvas: #fbf3ee; --wos-card: #ffffff; --wos-line: #f0dcd1; --wos-ink: #2a1319; --wos-muted: #7a564f;
+  --wos-soft: #f7e6dc; --wos-ring: #e9cbbd; --wos-inv: #3a1720; --wos-oninv: #ffffff; --wos-done: #c8432a;
+  --color-volt: #ff7a45; --color-onvolt: #2a0d06; --color-pine: #2c111b;
+}
 :root[data-theme="dark"]:has([data-kid-theme="princess"]) {
   --wos-canvas: #1d0f1a; --wos-card: #2d1928; --wos-line: #4d2e44; --wos-ink: #fdeef6; --wos-muted: #d3a9c1;
   --wos-soft: #42263a; --wos-ring: #5e3a53; --wos-inv: #ffb9d9; --wos-oninv: #3b0f2b; --wos-done: #c93a86;
@@ -75,6 +80,10 @@
 :root[data-theme="dark"]:has([data-kid-theme="sports"]) {
   --wos-canvas: #0a1222; --wos-card: #142038; --wos-line: #293a5a; --wos-ink: #eef4ff; --wos-muted: #a6b7d3;
   --wos-soft: #1f2f4e; --wos-ring: #344a70; --wos-inv: #dbe7fb; --wos-oninv: #12264a; --wos-done: #2a78d8;
+}
+:root[data-theme="dark"]:has([data-kid-theme="track"]) {
+  --wos-canvas: #150b0f; --wos-card: #24151b; --wos-line: #43282f; --wos-ink: #fdf0ea; --wos-muted: #cfaea5;
+  --wos-soft: #341f26; --wos-ring: #553740; --wos-inv: #ffd2bd; --wos-oninv: #2a0d06; --wos-done: #d4502f;
 }
 
 body {

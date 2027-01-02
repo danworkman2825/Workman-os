@@ -10,6 +10,7 @@ import type { Features } from "@/lib/features";
 import { num, type familyGoalProgress } from "@/lib/goals";
 import type { HomeworkItem } from "@/lib/homework";
 import type { SchoolGlance } from "@/lib/school";
+import { THEME_ART, themeFor } from "@/lib/kid-themes";
 import type { Athlete } from "@/lib/training/engine";
 import { dollars, type DayItem, type Earned, type Gig, type Goal, type Person, type PersonDay } from "@/lib/types";
 import { GigRow } from "./gig-row";
@@ -51,6 +52,7 @@ type Props = {
  */
 export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clear, streak, gigs, money, goal, familyGoal, homework: hw, on, school }: Props) {
   const me = day.person;
+  const theme = themeFor(me.slug);
   const left = jobs.total - jobs.done;
   const openHw = hw.items.filter((i) => !i.done).length;
   const event = await nextEvent(me.id).catch(() => null);
@@ -87,9 +89,17 @@ export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clea
           className={`${TILE} isolate col-span-2 justify-center overflow-hidden bg-pine text-[#f9faf6]`}
           tile={
             <span className="flex items-center gap-5">
-              <span aria-hidden className="absolute -right-10 -top-10 -z-10 h-36 w-36 rounded-full border border-dashed border-volt/30" />
+              {theme ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={THEME_ART[theme]} alt="" aria-hidden className="absolute inset-y-0 right-0 -z-20 h-full w-[78%] object-cover object-[78%_100%]" />
+                  <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,var(--color-pine)_34%,color-mix(in_srgb,var(--color-pine)_84%,transparent)_54%,transparent_84%)]" />
+                </>
+              ) : (
+                <span aria-hidden className="absolute -right-10 -top-10 -z-10 h-36 w-36 rounded-full border border-dashed border-volt/30" />
+              )}
               <JobRing done={jobs.done} total={jobs.total} />
-              <span className="min-w-0 flex-1">
+              <span className={`min-w-0 flex-1 ${theme ? "pr-[26%]" : ""}`}>
                 <span className="eyebrow block !text-volt">Jobs</span>
                 <span className="display mt-1.5 block text-[26px]">{jobs.total === 0 ? "None today" : left === 0 ? "All done" : `${left} to go`}</span>
                 <span className="mt-1.5 line-clamp-2 text-[15px] leading-snug text-white/75">{jobs.next ? `Next: ${jobs.next.title}` : clear ? "Gigs are open." : "Training is all that's left."}</span>
@@ -102,7 +112,7 @@ export async function Glance({ day, people, groups, jobs, athlete, fitLeft, clea
             <section key={g.part} className="mt-3">
               <h3 className="eyebrow">{g.label}</h3>
               <ul>
-                {g.items.map((i) => i.id.startsWith("hw:") ? <div key={i.id} className="contents">{homeworkCard}</div> : <TaskRow key={i.id} id={i.id} title={i.title} done={i.done} points={i.points} />)}
+                {g.items.map((i) => i.id.startsWith("hw:") ? <div key={i.id} className="contents">{homeworkCard}</div> : <TaskRow key={i.id} id={i.id} title={i.title} done={i.done} theme={theme} points={i.points} />)}
               </ul>
             </section>
           ))}
@@ -200,7 +210,7 @@ function JobRing({ done, total }: { done: number; total: number }) {
   return (
     <svg viewBox="0 0 104 104" className="h-[104px] w-[104px] flex-none [@media(max-height:720px)]:h-[84px] [@media(max-height:720px)]:w-[84px]" role="img" aria-label={`${done} of ${total} jobs done`}>
       <circle cx="52" cy="52" r={r} fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="12" />
-      {done > 0 && <circle cx="52" cy="52" r={r} fill="none" stroke="#D4FF3A" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(c * done) / total} ${c}`} transform="rotate(-90 52 52)" />}
+      {done > 0 && <circle cx="52" cy="52" r={r} fill="none" stroke="var(--color-volt)" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(c * done) / total} ${c}`} transform="rotate(-90 52 52)" />}
       <text x="52" y="61" textAnchor="middle" fill="#fff" className="display" fontSize="26">{done}/{total}</text>
     </svg>
   );
@@ -258,7 +268,7 @@ function trainTile(a: Athlete | null, slug: string, fitLeft: number): { title: s
   return { title: "Rest day", sub: extra ?? `Next: ${a.next.title}, ${a.next.day}`, href, start: null };
 }
 
-const clock = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+const clock = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso)).replace(":00", "");
 
 /** The next thing on the calendar that's his or the whole family's, today or tomorrow. */
 async function nextEvent(personId: string) {
